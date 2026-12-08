@@ -9,7 +9,7 @@ import * as K from './kern.js'
 
 const NOOIT = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link', 'construction', 'proposed', 'raceway', 'bus_guideway', 'platform', 'elevator', 'abandoned', 'razed'])
 export const STRAND_FACTOR = 40 // strand mag alleen als er echt niets anders is
-export const ALLES_FACTOR = { primary: 2, primary_link: 2, secondary: 1.6, secondary_link: 1.6, tertiary: 1.25, tertiary_link: 1.25, steps: 1.3 }
+export const ALLES_FACTOR = { primary: 2, primary_link: 2, secondary: 1.6, secondary_link: 1.6, tertiary: 1.25, tertiary_link: 1.25, steps: 1.3, ferry: K.VEER_FACTOR }
 
 /**
  * De Overpass-vraag: alle wegen en paden plus de stranden binnen 'straal'
