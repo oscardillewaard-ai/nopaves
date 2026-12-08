@@ -27,16 +27,20 @@ POI = {
 }
 
 
+def is_museum(t):
+    """Een museum- of toeristenlijn (toeristisch of bewaard spoor, of een museum- of stoomtramstichting)."""
+    return (t.get('usage') in ('tourism', 'heritage') or t.get('railway:preserved') == 'yes' or 'tourism' in t
+            or any(w in (t.get('operator', '') + ' ' + t.get('network', '')).lower() for w in ('museum', 'smalspoor', 'stoomtrein', 'stichting')))
+
+
 def is_trein(t):
     """Waarschijnlijk een treinstation (NS of een andere spoorvervoerder), geen museumlijn.
 
     train=yes of een NS-operator wint altijd, ook als er een metro- of RandstadRail-perron bij hoort
     (Rotterdam Blaak, Schiedam Centrum, Den Haag Laan van NOI). Metro- en RandstadRail-haltes zonder
-    train=yes zijn geen trein; museumlijnen (toeristisch of bewaard) ook niet.
+    train=yes zijn geen trein; museumlijnen (toeristisch of bewaard) ook niet. Ook gebruikt door poi_pbf.py.
     """
-    museum = (t.get('usage') in ('tourism', 'heritage') or t.get('railway:preserved') == 'yes' or 'tourism' in t
-              or any(w in (t.get('operator', '') + ' ' + t.get('network', '')).lower() for w in ('museum', 'smalspoor', 'stoomtrein', 'stichting')))
-    return not museum and (t.get('train') == 'yes' or t.get('operator', '').startswith('NS') or t.get('network', '').startswith('NS'))
+    return not is_museum(t) and (t.get('train') == 'yes' or t.get('operator', '').startswith('NS') or t.get('network', '').startswith('NS'))
 
 
 def veer_voor_voet(t):
