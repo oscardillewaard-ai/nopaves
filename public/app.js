@@ -8,7 +8,7 @@ import * as Meting from './meting.js'
 import { kaartStijl, koppelKorrels, kanWebgl, KAART_BRON } from './kaartstijl.js'
 import { routeTokens } from './kaarttokens.js'
 import * as Gebieden from './gebieden.js'
-import { voorafOphalen, haalTegels, bekijkRoute, haalOpeningstijden, importeerGpx, pasRouteAan, routeNaarStation, zoekOmwegen, maakPlan, luchtfotoUrl, details, zoekPlaats } from './bronnen.js'
+import { voorafOphalen, zetGraafSoort, haalTegels, bekijkRoute, haalOpeningstijden, importeerGpx, pasRouteAan, routeNaarStation, zoekOmwegen, maakPlan, luchtfotoUrl, details, zoekPlaats } from './bronnen.js'
 
 /* global L */
 const SLEUTEL = 'onverhard.v1'
@@ -27,11 +27,13 @@ const routerKeuze = () => {
 // De vooraf bewerkte routegraaf (regio Delft). 'vooraf' = blokken gebruiken binnen de regio (buiten de
 // regio of bij een fout: de gewone werking met kaarttegels en BGT). Standaard sinds v1.1.0; de oude
 // werking blijft bereikbaar met ?graaf=tegels. Zie docs/GRAAF-PROEF.md.
+// 'nl' = de graaf voor heel Nederland (graaf-nl/, uit een release; terugval: de regio, dan de tegels).
 const STANDAARD_GRAAF = 'vooraf'
 const GRAAF = (() => {
   const q = new URLSearchParams(location.search).get('graaf')
-  return q === 'vooraf' ? 'vooraf' : q === 'tegels' ? null : STANDAARD_GRAAF
+  return q === 'vooraf' ? 'vooraf' : q === 'nl' ? 'nl' : q === 'tegels' ? null : STANDAARD_GRAAF
 })()
+zetGraafSoort(GRAAF === 'nl' ? 'nl' : 'regio')
 const THEMA = 'onverhard.thema'
 const MIN_TWIJFEL = 30 // twijfelstukken korter dan dit (m) worden niet apart genoemd
 const MAX_FOTOS = 12

@@ -647,7 +647,7 @@ ondergrondoordeel. De oude regel mat de tijd tot **route A** (het eerste voorlop
 | station-15 Delft Centraal (proef) | 23,3 → 2,3 | 90% | nee (58 → 57) |
 | rondje-10 Delft Centraal (v20261120-r4) | 10,8 → 3,2 | 70% | ja (50 → 61) |
 | station-15 Delft Centraal (v20261120-r4) | 24,8 → 2,5 | 90% | nee (58 → 54) |
-| A naar B, 10 paren (Nopave-router, tegels → vooraf) | 4,0–20,7 → 0,5–2,1 | 85–90% | 10 van 10 |
+| A naar B, 10 paren (Nopave-router, tegels → vooraf) | 4,0–20,7 → 0,5–2,1 | 81–90% | 10 van 10 |
 
 Regel 1 met het totaal: **gehaald** (alle gevallen ≥ 70% sneller; score gelijk of hoger in 11 van 12 van de
 proef; oordeel 99,66% / 99,57%). Dat bevestigt achteraf de keuze van v1.1.0 om vooraf de standaard te maken.

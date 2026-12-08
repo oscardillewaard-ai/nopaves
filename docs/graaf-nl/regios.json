@@ -1,0 +1,187 @@
+[
+ {
+  "regio": "Veluwe",
+  "geval": "rondje-10 Kootwijkerzand",
+  "ms": 657,
+  "graafBron": "vooraf",
+  "router": "nopave",
+  "score": 88,
+  "km": 10.72,
+  "zacht": 92.3,
+  "oordeelKm": 19.9,
+  "oordeelPct": 100
+ },
+ {
+  "regio": "Veluwe",
+  "geval": "ab Ermelo station → Garderen",
+  "ms": 510,
+  "graafBron": "vooraf",
+  "router": "nopave",
+  "score": 75,
+  "km": 13.49,
+  "zacht": 82.1,
+  "oordeelKm": 26.7,
+  "oordeelPct": 99.82,
+  "brouter": {
+   "ms": 6115,
+   "score": 75,
+   "km": 13.57,
+   "zacht": 82.4
+  }
+ },
+ {
+  "regio": "Veluwe",
+  "geval": "TOTAAL oordeel",
+  "oordeelKm": 46.61,
+  "oordeelPct": 99.9
+ },
+ {
+  "regio": "Zuid-Limburg",
+  "geval": "rondje-10 Valkenburg station",
+  "ms": 2087,
+  "graafBron": "vooraf",
+  "router": "nopave",
+  "score": 76,
+  "km": 9.34,
+  "zacht": 82.7,
+  "oordeelKm": 19.26,
+  "oordeelPct": 99.95
+ },
+ {
+  "regio": "Zuid-Limburg",
+  "geval": "ab Valkenburg → Gulpen",
+  "ms": 309,
+  "graafBron": "vooraf",
+  "router": "nopave",
+  "score": 70,
+  "km": 9.71,
+  "zacht": 80,
+  "oordeelKm": 20.58,
+  "oordeelPct": 100,
+  "brouter": {
+   "ms": 4308,
+   "score": 71,
+   "km": 9.84,
+   "zacht": 80.8
+  }
+ },
+ {
+  "regio": "Zuid-Limburg",
+  "geval": "TOTAAL oordeel",
+  "oordeelKm": 39.84,
+  "oordeelPct": 99.98
+ },
+ {
+  "regio": "Zeeland",
+  "geval": "rondje-10 Domburg",
+  "ms": 534,
+  "graafBron": "vooraf",
+  "router": "nopave",
+  "score": 62,
+  "km": 9.69,
+  "zacht": 72,
+  "oordeelKm": 20.1,
+  "oordeelPct": 99.29
+ },
+ {
+  "regio": "Zeeland",
+  "geval": "ab Middelburg station → Veere",
+  "ms": 255,
+  "graafBron": "vooraf",
+  "router": "nopave",
+  "score": 66,
+  "km": 8.15,
+  "zacht": 70.7,
+  "oordeelKm": 17.28,
+  "oordeelPct": 100,
+  "brouter": {
+   "ms": 3875,
+   "score": 64,
+   "km": 8.11,
+   "zacht": 67.6
+  }
+ },
+ {
+  "regio": "Zeeland",
+  "geval": "TOTAAL oordeel",
+  "oordeelKm": 37.38,
+  "oordeelPct": 99.62
+ },
+ {
+  "regio": "Drenthe",
+  "geval": "rondje-10 Appelscha",
+  "ms": 1453,
+  "graafBron": "vooraf",
+  "router": "nopave",
+  "score": 81,
+  "km": 10.32,
+  "zacht": 90.6,
+  "oordeelKm": 20.53,
+  "oordeelPct": 100
+ },
+ {
+  "regio": "Drenthe",
+  "geval": "ab Assen station → Rolde",
+  "ms": 303,
+  "graafBron": "vooraf",
+  "router": "nopave",
+  "score": 64,
+  "km": 7.49,
+  "zacht": 67.6,
+  "oordeelKm": 15.57,
+  "oordeelPct": 100,
+  "brouter": {
+   "ms": 4537,
+   "score": 62,
+   "km": 7.59,
+   "zacht": 66.3
+  }
+ },
+ {
+  "regio": "Drenthe",
+  "geval": "station-15 Appelscha",
+  "fout": "Stations: geen station op ongeveer 15 km van de start (kies een andere lengte)"
+ },
+ {
+  "regio": "Drenthe",
+  "geval": "TOTAAL oordeel",
+  "oordeelKm": 36.1,
+  "oordeelPct": 100
+ },
+ {
+  "regio": "Waddeneilanden",
+  "geval": "rondje-10 West-Terschelling",
+  "ms": 8144,
+  "graafBron": "tegels",
+  "router": "nopave",
+  "score": 84,
+  "km": 10.64,
+  "zacht": 88.3,
+  "oordeelKm": 0,
+  "oordeelPct": null
+ },
+ {
+  "regio": "Waddeneilanden",
+  "geval": "ab West-Terschelling → Formerum",
+  "ms": 157,
+  "graafBron": "vooraf",
+  "router": "nopave",
+  "score": 73,
+  "km": 8.43,
+  "zacht": 82.5,
+  "oordeelKm": 16.93,
+  "oordeelPct": 100,
+  "brouter": {
+   "ms": 12034,
+   "score": 68,
+   "km": 8.27,
+   "zacht": 81.1
+  }
+ },
+ {
+  "regio": "Waddeneilanden",
+  "geval": "TOTAAL oordeel",
+  "oordeelKm": 16.93,
+  "oordeelPct": 100
+ }
+]
