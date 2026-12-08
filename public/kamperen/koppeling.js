@@ -38,10 +38,10 @@ export function naarRoute(o, plan) {
 /**
  * Maak een routeer-functie voor planner.js. 'graaf' = de vlag van de app (vooraf, nl of null).
  * Varianten: 'standaard' (beste score binnen 15% van de kortste), 'kort' (bijna de kortste: ook asfalt
- * mag), 'groen' (via omwegen.js, zie daar).
+ * mag); 'groen' rekent planner.js (groeneOmweg). Met rondjeKm en één punt: een rondje vanaf dat punt.
  */
 export function maakRouteer({ graaf = 'nl', router = 'auto' } = {}) {
-  return async function routeer(punten, { variant = 'standaard', signal, meld = () => {}, alternatieven = 1 } = {}) {
+  return async function routeer(punten, { variant = 'standaard', signal, meld = () => {}, alternatieven = 1, rondjeKm = null } = {}) {
     const plan = await maakPlan({
       punten,
       graaf,
@@ -51,6 +51,7 @@ export function maakRouteer({ graaf = 'nl', router = 'auto' } = {}) {
       kaartje: false,
       alles: variant === 'kort',
       alternatieven,
+      ...(rondjeKm && punten.length === 1 ? { rondjeKm } : {}),
       signal,
       meld,
     })

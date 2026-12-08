@@ -136,21 +136,36 @@ export function alternatiefVoor(m, r, plekken, lijn, cum) {
  * Een voorstel uitrekenen: elke etappe opnieuw routeren VIA de gekozen slaapplekken (B3), met tijd uit het
  * eigen tempo. 'vanaf' en 'tot' (dagnummers) beperken het rekenen, bv. na het wisselen van een slaapplek
  * alleen de etappe ervoor en erna. Geeft een nieuwe lijst etappes (de oude blijven onveranderd).
+ * Een etappe met 'via' (lus) gaat langs die tussenpunten; lukt dat niet, dan zonder. Een etappe met
+ * 'rondje' (vaste camping) wordt een rondje vanaf de slaapplek. Variant 'groen' = een groene omweg (B5).
  */
 export async function rekenEtappes(trip, etappes, ctx, { vanaf = 1, tot = Infinity } = {}) {
   const meld = ctx.meld || (() => {})
   const uit = []
   for (const [i, e] of etappes.entries()) {
     const dag = i + 1
-    const van = i === 0 ? trip.start : { naam: etappes[i - 1].slaapplek.naam, coords: etappes[i - 1].slaapplek.coords }
+    const vorige = etappes[i - 1]
+    const van = e.rondje && e.slaapplek ? { naam: e.slaapplek.naam, coords: e.slaapplek.coords }
+      : i === 0 ? trip.start : { naam: vorige.slaapplek.naam, coords: vorige.slaapplek.coords }
     const naar = e.slaapplek ? { naam: e.slaapplek.naam, coords: e.slaapplek.coords } : trip.eind
     const nieuw = { ...e, dag, datum: datumVanDag(trip.startdatum, dag), van, naar }
     if (e.rust) {
       Object.assign(nieuw, { route: null, km: 0, tijd: { minuten: 0 } })
     } else if (dag >= vanaf && dag <= tot) {
       meld(`Dag ${dag}: route rekenen`)
-      const route = await ctx.routeer([van.coords, naar.coords], { soort: 'etappe', variant: e.variant || 'standaard', signal: ctx.signal, meld })
-      Object.assign(nieuw, { route, km: route.km, varianten: { ...(e.varianten || {}), [e.variant || 'standaard']: route } })
+      const v = e.variant || 'standaard'
+      let route
+      if (e.rondje) {
+        const lijst = await rondjes(trip, e, ctx)
+        route = lijst[(e.keuze ?? i) % lijst.length]
+      } else {
+        const punten = [van.coords, ...(e.via || []), naar.coords]
+        const anders = v === 'anders'
+        route = await routeerVia(ctx, punten, { soort: 'etappe', variant: v === 'kort' ? 'kort' : 'standaard', alternatieven: anders ? 3 : 1, signal: ctx.signal, meld })
+        if (anders) route = (route.andere && route.andere[e.keuze || 0]) || route
+        if (v === 'groen') route = await groeneOmweg(van.coords, naar.coords, route, trip.omweg || 0.5, ctx)
+      }
+      Object.assign(nieuw, { route, km: route.km, varianten: { ...(e.varianten || {}), [v]: route } })
     }
     if (nieuw.route) {
       const minPerKm = tempoOpDag(trip.tempo.minPerKm, dag, 0)
@@ -159,6 +174,101 @@ export async function rekenEtappes(trip, etappes, ctx, { vanaf = 1, tot = Infini
     uit.push(nieuw)
   }
   return uit
+}
+
+/** Routeren langs tussenpunten; lukt dat niet (bv. een tussenpunt in het water), dan zonder. */
+async function routeerVia(ctx, punten, opties) {
+  if (punten.length <= 2) return ctx.routeer(punten, opties)
+  try {
+    return await ctx.routeer(punten, opties)
+  } catch (fout) {
+    if (opties.signal && opties.signal.aborted) throw fout
+    const r = await ctx.routeer([punten[0], punten[punten.length - 1]], opties)
+    return { ...r, meldingen: [...(r.meldingen || []), 'Niet via het tussenpunt van de lus: daar was geen pad.'] }
+  }
+}
+
+// rondjes per routeer-functie en per camping en afstand: één keer rekenen voor alle dagen
+const RONDJES = new WeakMap()
+async function rondjes(trip, e, ctx) {
+  if (!RONDJES.has(ctx.routeer)) RONDJES.set(ctx.routeer, new Map())
+  const cache = RONDJES.get(ctx.routeer)
+  const km = e.doel || trip.dagKm
+  const sleutel = `${e.slaapplek.coords.join()}|${km}`
+  if (!cache.has(sleutel)) {
+    const aantal = Math.min(4, Math.max(2, etappesMetRondje(trip)))
+    const p = ctx.routeer([e.slaapplek.coords], { soort: 'rondje', rondjeKm: km, alternatieven: aantal, signal: ctx.signal, meld: ctx.meld })
+      .then((r) => [r, ...(r.andere || [])])
+    cache.set(sleutel, p)
+    p.catch(() => cache.delete(sleutel))
+  }
+  return cache.get(sleutel)
+}
+const etappesMetRondje = (trip) => (trip.etappes || []).filter((x) => x.rondje).length || trip.nachten || 1
+
+/**
+ * Groene omweg (B5): een route van a naar b die 'factor' langer is dan de gewone (0,5 = +50%), via een
+ * tussenpunt links of rechts van de rechte lijn; de kandidaat met het meeste onverhard en de lengte het dichtst
+ * bij het doel wint. Lukt het niet, dan de gewone route met een melding.
+ */
+export async function groeneOmweg(a, b, basis, factor, ctx) {
+  const d = Geo.afstand(a, b)
+  if (d < 500 || !(factor > 0)) return basis
+  const f = Math.max(1.1, (basis.km * 1000) / d)
+  const doelKm = basis.km * (1 + factor)
+  const h = Math.sqrt(Math.max(0, ((doelKm * 1000) / (2 * f)) ** 2 - (d / 2) ** 2))
+  const midden = Geo.puntLangs([a, b], d / 2)
+  const peil = Geo.peiling(a, b)
+  let beste = null
+  for (const kant of [90, -90]) {
+    const via = Geo.verplaats(midden, peil + kant, h)
+    let r
+    try {
+      r = await ctx.routeer([a, via, b], { soort: 'etappe', variant: 'standaard', signal: ctx.signal, meld: ctx.meld })
+    } catch (fout) {
+      if (ctx.signal && ctx.signal.aborted) throw fout
+      continue
+    }
+    const dubbel = Geo.overlapAandeel([r.coords]).aandeel
+    const score = (r.zacht || 0) - Math.abs(r.km - doelKm) / doelKm - 2 * dubbel
+    if (!beste || score > beste.score) beste = { r: { ...r, omweg: { doelKm, via, dubbel } }, score }
+  }
+  if (!beste || (beste.r.zacht || 0) < (basis.zacht || 0) - 0.05) {
+    return { ...basis, meldingen: [...(basis.meldingen || []), `Geen groene omweg gevonden die meer onverhard heeft; dit is de gewone route.`] }
+  }
+  return beste.r
+}
+
+/**
+ * Drie varianten van één dag naast elkaar (B4): zo onverhard mogelijk, zo kort mogelijk en een groene omweg,
+ * met hoeveel ze verschillen van de eerste. Verschilt een variant minder dan 'afwijkingVariant' (30%), dan
+ * zoeken we bij de router een ander alternatief; is er geen, dan zeggen we eerlijk hoeveel ze op elkaar lijken.
+ * @returns {Promise<Array<{ variant, route, verschil (0–1), genoeg: bool }>>}
+ */
+export async function variantenVan(trip, e, ctx) {
+  const punten = [e.van.coords, ...(e.via || []), e.naar.coords]
+  const opties = (variant, extra = {}) => ({ soort: 'etappe', variant, signal: ctx.signal, meld: ctx.meld, ...extra })
+  const standaard = (e.varianten && e.varianten.standaard) || await routeerVia(ctx, punten, opties('standaard'))
+  const kort = (e.varianten && e.varianten.kort) || await routeerVia(ctx, punten, opties('kort'))
+  const groen = (e.varianten && e.varianten.groen) || await groeneOmweg(e.van.coords, e.naar.coords, standaard, trip.omweg || 0.5, ctx)
+  const grens = trip.afwijkingVariant ?? 0.3
+  const verschil = (r) => 1 - Math.max(Geo.gedeeld(standaard.coords, r.coords), Geo.gedeeld(r.coords, standaard.coords))
+  let andere = null // alternatieven van de router, alleen als een variant te veel op de eerste lijkt
+  const uit = [{ variant: 'standaard', route: standaard, verschil: 0, genoeg: true }]
+  for (const [variant, r] of [['kort', kort], ['groen', groen]]) {
+    const v = verschil(r)
+    if (v >= grens) { uit.push({ variant, route: r, verschil: v, genoeg: true }); continue }
+    if (!andere) andere = (await routeerVia(ctx, punten, opties('standaard', { alternatieven: 3 }))).andere || []
+    const k = andere.findIndex((a, j) => verschil(a) >= grens && !uit.some((u) => u.variant === 'anders' && u.keuze === j))
+    if (k >= 0) uit.push({ variant: 'anders', keuze: k, inPlaatsVan: variant, route: andere[k], verschil: verschil(andere[k]), genoeg: true })
+    else uit.push({ variant, route: r, verschil: v, genoeg: false })
+  }
+  return uit
+}
+
+/** Hoeveel van de hele tocht loop je dubbel (lus en vaste camping)? */
+export function overlapTocht(etappes) {
+  return Geo.overlapAandeel(etappes.filter((e) => e.route).map((e) => e.route.coords))
 }
 
 /** Totalen van een tocht. */

@@ -1,16 +1,18 @@
 // Kampeerplanner: het datamodel van een tocht (B1), bewaren in de URL (deelbare link) en in localStorage,
 // met een versienummer zodat het later te migreren is. Framework-vrij, geen DOM.
 //
-// Trip { v, modus, start, eind, startdatum, nachten | kmPerDag, personen, hond, tent, vervoer, filters, tempo,
-//        vermoeidheid, omweg, maxOverlap, corridorKm, etappes[] }
-//   Etappe { slaapplek (id van de plek aan het eind; null op de laatste dag), variant, rust, boekstatus }
+// Trip { v, modus, start, eind, vast, startdatum, nachten | kmPerDag, dagKm, personen, hond, tent, vervoer, filters,
+//        tempo, vermoeidheid, omweg, maxOverlap, corridorKm, etappes[] }
+//   Etappe { slaapplek (id van de plek aan het eind; null op de laatste dag), variant, rust, boekstatus,
+//            via? ([lat, lon][]: tussenpunten, bij een lus), rondje? (vaste camping), keuze? (welk rondje) }
+// Modus 'lus': eind = start (de auto). Modus 'vast': start = eind = de vaste camping ('vast' heeft ook het id).
 // Routes zelf staan niet in de link (te groot); die rekent de app opnieuw uit.
 
 export const VERSIE = 1
 export const MODI = ['ab', 'lus', 'vast'] // A naar B in dagen, lus vanaf de auto, vaste camping met dagrondjes
 export const SOORTEN = ['Groene Boekje', 'Trekkersveld', 'Camping (OSM)']
 export const BOEKSTATUS = ['nog boeken', 'aangevraagd', 'bevestigd']
-export const VARIANTEN = ['kort', 'standaard', 'groen']
+export const VARIANTEN = ['kort', 'standaard', 'groen', 'anders'] // anders = een alternatief van de router ('keuze')
 
 /** Een nieuwe tocht met redelijke standaardwaarden. */
 export function nieuweTocht(over = {}) {
@@ -22,6 +24,8 @@ export function nieuweTocht(over = {}) {
     startdatum: null, // 'JJJJ-MM-DD'
     nachten: 2,
     kmPerDag: null, // zet je dit, dan volgt het aantal nachten uit de afstand
+    dagKm: 18, // lus en vaste camping: hoe ver per dag (dag 1; bij een lus daarna 'vermoeidheid' korter)
+    vast: null, // vaste camping: { id, naam, coords }
     personen: 2,
     hond: false,
     tent: true,
@@ -46,14 +50,20 @@ const datum = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d
 /** Maak een tocht geldig: onbekende velden weg, getallen binnen grenzen. Ook voor wat uit een link komt. */
 export function normaliseer(t) {
   const f = t.filters || {}
+  const modus = MODI.includes(t.modus) ? t.modus : 'ab'
+  const vast = punt(t.vast) && t.vast.id ? { id: String(t.vast.id), ...punt(t.vast) } : null
+  const start = modus === 'vast' ? (vast ? punt(vast) : null) : punt(t.start)
+  const eind = modus === 'ab' ? punt(t.eind) : start
   return {
     v: VERSIE,
-    modus: MODI.includes(t.modus) ? t.modus : 'ab',
-    start: punt(t.start),
-    eind: punt(t.eind),
+    modus,
+    start,
+    eind,
+    vast,
     startdatum: datum(t.startdatum),
     nachten: t.kmPerDag ? null : getal(t.nachten, 1, 21, 2),
     kmPerDag: t.kmPerDag ? getal(t.kmPerDag, 3, 80, 20) : null,
+    dagKm: getal(t.dagKm, 4, 60, 18),
     personen: getal(t.personen, 1, 20, 2),
     hond: !!t.hond,
     tent: t.tent !== false,
@@ -84,6 +94,9 @@ export function normaliseer(t) {
         variant: VARIANTEN.includes(e && e.variant) ? e.variant : 'standaard',
         rust: !!(e && e.rust),
         boekstatus: BOEKSTATUS.includes(e && e.boekstatus) ? e.boekstatus : 'nog boeken',
+        ...(e && Array.isArray(e.via) && e.via.length ? { via: e.via.filter((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)).slice(0, 5).map(([a, b]) => [+a, +b]) } : {}),
+        ...(e && e.rondje ? { rondje: true } : {}),
+        ...(e && (e.rondje || e.variant === 'anders') ? { keuze: getal(e.keuze, 0, 9, 0) } : {}),
       }))
       : [],
   }

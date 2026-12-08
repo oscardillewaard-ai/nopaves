@@ -112,3 +112,77 @@ export function verplaats([la, lo], peil, m) {
   const lo2 = rad(lo) + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2))
   return [(la2 * 180) / Math.PI, (((lo2 * 180) / Math.PI + 540) % 360) - 180]
 }
+
+/**
+ * Hoeveel van een tocht loop je dubbel? Lijnen (dagen) achter elkaar; een stukje telt als dubbel als je er
+ * minstens 'afstandMin' meter eerder al binnen 'marge' meter langs kwam. Geeft { aandeel (0–1), dubbelKm, totaalKm }.
+ */
+export function overlapAandeel(lijnen, { stap = 10, marge = 20, afstandMin = 300 } = {}) {
+  const alle = (lijnen || []).filter((l) => l && l.length > 1)
+  if (!alle.length) return { aandeel: 0, dubbelKm: 0, totaalKm: 0 }
+  const pr = projectie(alle[0][0])
+  const cel = new Map() // "cx,cy" → kleinste s (m) die er langs kwam
+  let s = 0
+  let basis = 0
+  let dubbel = 0
+  let n = 0
+  const bekijk = (x, y) => {
+    const cx = Math.floor(x / marge)
+    const cy = Math.floor(y / marge)
+    let eerder = false
+    for (let dx = -1; dx <= 1 && !eerder; dx++) {
+      for (let dy = -1; dy <= 1 && !eerder; dy++) {
+        const v = cel.get(cx + dx + ',' + (cy + dy))
+        if (v !== undefined && v < s - afstandMin) eerder = true
+      }
+    }
+    if (eerder) dubbel++
+    n++
+    const k = cx + ',' + cy
+    if (!cel.has(k)) cel.set(k, s)
+  }
+  for (const lijn of alle) {
+    let [px, py] = pr.naarXy(lijn[0])
+    let rest = 0
+    for (let i = 1; i < lijn.length; i++) {
+      const [x, y] = pr.naarXy(lijn[i])
+      const d = Math.hypot(x - px, y - py)
+      let t = rest
+      while (t < d) {
+        s = basis + t
+        bekijk(px + ((x - px) * t) / d, py + ((y - py) * t) / d)
+        t += stap
+      }
+      rest = t - d
+      basis += d
+      px = x
+      py = y
+    }
+  }
+  return { aandeel: n ? dubbel / n : 0, dubbelKm: (dubbel * stap) / 1000, totaalKm: (n * stap) / 1000 }
+}
+
+/** Welk deel van lijn b (0–1) loopt binnen 'marge' meter van lijn a? Voor het verschil tussen varianten. */
+export function gedeeld(a, b, { stap = 10, marge = 25 } = {}) {
+  if (!a || !b || a.length < 2 || b.length < 2) return 0
+  const pr = projectie(a[0])
+  const cel = new Set()
+  const langs = (lijn, f) => {
+    for (let i = 1; i < lijn.length; i++) {
+      const [x0, y0] = pr.naarXy(lijn[i - 1])
+      const [x1, y1] = pr.naarXy(lijn[i])
+      const d = Math.hypot(x1 - x0, y1 - y0)
+      for (let t = 0; t < d; t += stap) f(x0 + ((x1 - x0) * t) / (d || 1), y0 + ((y1 - y0) * t) / (d || 1))
+    }
+  }
+  langs(a, (x, y) => cel.add(Math.floor(x / marge) + ',' + Math.floor(y / marge)))
+  let raak = 0
+  let n = 0
+  langs(b, (x, y) => {
+    n++
+    const cx = Math.floor(x / marge)
+    const cy = Math.floor(y / marge)
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (cel.has(cx + dx + ',' + (cy + dy))) { raak++; return }
+  })
+  return n ? raak / n : 0
+}
