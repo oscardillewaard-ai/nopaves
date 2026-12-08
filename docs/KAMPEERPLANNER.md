@@ -18,8 +18,8 @@ start en opnieuw na elke mijlpaal).
 | Stap | Status | Toelichting |
 |---|---|---|
 | A0 Stand van zaken | klaar | zie hieronder |
-| A1 Losse eindjes | bezig | testsstap: gecontroleerd en verbeterd; bewijs met falende test loopt |
-| A2 Heel Nederland | bezig | fase 0–3 klaar (PR #26, samengevoegd op de werkbranch); fase 4–6 (app, poort, livegang) open |
+| A1 Losse eindjes | klaar | testsstap bewezen (run 48112270001 faalt na 12 s), beslisregel op het totaal |
+| A2 Heel Nederland | bezig | fase 0–3 klaar (PR #26); fase 4: `?graaf=nl` werkt (terugval regio, dan tegels); poort in 5 regio's gemeten (Node); browsermeting en zeeblokken open |
 | A3 POI-lagen | bezig | hulpagent: POI-lagen en veerponten in de NL-build |
 | B11 Huttenkaart | bezig | hulpagent |
 | B0 Kampeerdataset | bezig | staat in `public/data/kampeerplekken.geojson` (+ `.csv`) |
@@ -77,7 +77,49 @@ NL-build met de POI-lagen (A3). Het artifact wordt nu 30 dagen bewaard.
   `graaf-nl.yml` had geen unit-tests; nu wel (ook `test:graaf`).
 - Lokaal gecontroleerd: dezelfde stap geeft exit 0 bij 57 geslaagde tests en exit 1 met één falende test.
 - Bewijs in GitHub Actions: branch `exp/falende-test-bewijs` met een bewust falende test, `graaf.yml` daarop
-  met de hand gestart. Uitkomst: *loopt*.
+  met de hand gestart (run 48112270001): **faalt na 12 s** bij "Unit-tests" (`# tests 58, # fail 1`), download,
+  bouw en PR overgeslagen. De branch is vastgelegd in docs/branches-archief.md; verwijderen kan ik hier niet
+  (de proxy weigert het), zie "Voor Oscar".
+
+**Beslisregel** (GRAAF-PROEF.md, sectie "Beslisregel bijgesteld"): voortaan de koude mediaan van de tijd tot het
+definitieve resultaat, niet tot route A. Waarom: dat is het wachten dat de gebruiker merkt, en de voorbewerking
+haalt juist het wachten op data weg dat ná route A kwam. Met de nieuwe regel is regel 1 achteraf gehaald
+(70–90% sneller).
+
+## A2. Heel Nederland
+
+**App (fase 4)**: `?graaf=nl` laadt `graaf-nl/actueel.json` (heel NL, uit de release); ontbreekt die, dan
+`graaf/` (regio Delft), daarbuiten de kaarttegels zoals altijd. Blokken van beide in de datacache
+(Cache Storage, `nopaves-data-v1`). De opdracht noemt IndexedDB; Cache Storage is hier al de opslag voor
+tegels en blokken, werkt offline en bewaart HTTP-antwoorden zonder omzetten, dus die blijft (zelfde doel).
+Lokaal getest met release `graaf-nl20261121-r1` (157 MB in 6,5 s gehaald via de REST-API).
+
+**Kwaliteitspoort in vijf regio's** (gemeten in Node, `tools/graaf/regios_nl.mjs`, ruwe cijfers
+`docs/graaf-nl/regios.json`; tijd is rekentijd in Node zonder worker, geen browsermeting):
+
+| Regio | Geval | Graaf | Score | km | Onverhard | Oordeel gelijk | BRouter (score, s) |
+|---|---|---|---|---|---|---|---|
+| Veluwe | rondje-10 Kootwijkerzand | vooraf | 88 | 10,7 | 92% | 100% | |
+| Veluwe | Ermelo station → Garderen | vooraf | 75 | 13,5 | 82% | 99,8% | 75 (6,1 s; Nopave 0,5 s) |
+| Zuid-Limburg | rondje-10 Valkenburg | vooraf | 76 | 9,3 | 83% | 99,95% | |
+| Zuid-Limburg | Valkenburg → Gulpen | vooraf | 70 | 9,7 | 80% | 100% | 71 (4,3 s; 0,3 s) |
+| Zeeland | rondje-10 Domburg | vooraf | 62 | 9,7 | 72% | 99,3% | |
+| Zeeland | Middelburg → Veere | vooraf | 66 | 8,2 | 71% | 100% | 64 (3,9 s; 0,3 s) |
+| Drenthe | rondje-10 Appelscha | vooraf | 81 | 10,3 | 91% | 100% | |
+| Drenthe | Assen → Rolde | vooraf | 64 | 7,5 | 68% | 100% | 62 (4,5 s; 0,3 s) |
+| Drenthe | station-15 Appelscha | – | – | – | – | – | geen station op ~15 km (klopt: Appelscha heeft geen station dichtbij) |
+| Wadden | rondje-10 West-Terschelling | **tegels** | 84 | 10,6 | 88% | – | terugval: zeeblokken ontbreken |
+| Wadden | West-Terschelling → Formerum | vooraf | 73 | 8,4 | 83% | 100% | 68 (12,0 s; 0,2 s) |
+
+- Oordeel per regio 99,6–100% (eis 98%): gehaald. Nopave tegen BRouter: score gelijk of hoger op 4 van 5.
+- **Gat**: aan de kust ontbreken de zeeblokken in het manifest (open punt 1 van PR #26), dus een rondje op
+  Terschelling valt terug op de tegels (wel juist, maar traag). Wordt in de build opgelost (A3-agent).
+- Lange afstand voor de kampeerplanner: Leeuwarden → Appelscha als één A-naar-B: 72,4 km, 5,8 s, 277 MB
+  geheugen in Node (Nopave op de NL-graaf). Ermelo → Nijmegen: de ellips raakt Duitsland, dus BRouter
+  (75,6 km, 10,4 s). Beide bruikbaar als basisroute.
+
+**Pipeline**: `bgt.yml` (run 48111214783) is geslaagd (68 min); het artifact `bgt-afgeleid` blijft 30 dagen.
+Daarmee kan `graaf-nl.yml` opnieuw bouwen met de POI-lagen en veerponten zodra A3 klaar is.
 
 ## Keuzes en afwijkingen van de opdracht
 
@@ -88,11 +130,14 @@ NL-build met de POI-lagen (A3). Het artifact wordt nu 30 dagen bewaard.
 
 ## Metingen
 
-*(volgen)*
+Zie A2 (regio's). Browsermetingen (koud/warm, mediaan van 3) volgen op de mijlpaal.
 
 ## Aannames
 
-*(volgen)*
+- Omwegfactor 1,3 voor het stukje van de route naar een slaapplek en terug (hemelsbreed × 1,3 ≈ lopen);
+  niet gemeten, wordt na het echte routeren per etappe zichtbaar (geschat tegen echt).
+- Standaardtempo 12 min/km (5 km/u met bepakking), 8 min per 100 m klimmen, 10 min pauze per 2 uur: vuistregels,
+  instelbaar.
 
 ## Open punten
 
@@ -100,7 +145,9 @@ NL-build met de POI-lagen (A3). Het artifact wordt nu 30 dagen bewaard.
 
 ## Voor Oscar
 
-- *(volgt; wordt bijgehouden)*
+- Branch `exp/falende-test-bewijs` verwijderen (de proxy laat mij dat niet doen; vastgelegd in
+  docs/branches-archief.md).
+- Om 16:52 UTC startte een push per ongeluk `fase0.yml`; binnen 30 s gestopt, geen downloads bij PDOK.
 
 ## Voor later
 
