@@ -1,0 +1,36 @@
+/* Richting A: Veldboek, maar af. Dezelfde kleuren en letters als v1.3.0 (tokens.css), met minder kaders
+   en meer hiërarchie: de boekletter alleen voor het woordmerk, de hoofdknop en grote cijfers; alle andere
+   bediening in Karla. Het paneel is papier, wat je leest is een vlak, wat je aantikt een iets diepere tint.
+   Geladen ná _basis.css. */
+:root {
+  --vlak-2: #E0E3D6;
+  --knop: #DCE0D0;          /* aantikbaar: één tint dieper dan een leesvlak */
+  --rand: #BFC4AF;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --knop: #2A5842; } }
+:root[data-theme="dark"] { --knop: #2A5842; }
+
+/* letters: Karla voor bediening, Literata voor wat je onthoudt */
+.segment button, .snelkeuzes button, .startknoppen button, .andereknop, .eindknoppen button:not(.hoofd),
+[data-ui="nieuw"] #opties .kies, .meerlijst > button { font-family: var(--tekst); font-weight: 600; font-size: 16px; letter-spacing: 0; }
+.planknop, button.hoofd { font: 650 20px/1 var(--kop); }
+h2, details.blok > summary { font-size: 18px; }
+
+/* het woordmerk: 'pav' doorgestreept met een pad, niet met een haarlijn */
+.wm .pav::after { height: .09em; top: 56%; border-radius: 2px; transform: rotate(-4deg); }
+
+/* resultaat: de score blijft het hoofdpunt, de rest rustig */
+.kern .score { border-radius: var(--hoek-vlak); }
+.kern p.waarom { color: var(--inkt-2); }
+[data-ui="nieuw"] #opties .kies { border: 0; background: var(--knop); }
+.kern div.strook { border-width: 1px; }
+
+/* donker (Bosgroen): het frisgroen alleen voor de hoofdknop en het scorecijfer, geen groot limoenvlak */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kern .score { background: var(--vlak-2); color: var(--inkt); }
+  :root:not([data-theme="light"]) .kern .score b { color: var(--balk); }
+  :root:not([data-theme="light"]) .kern .score span { color: var(--inkt-2); }
+}
+:root[data-theme="dark"] .kern .score { background: var(--vlak-2); color: var(--inkt); }
+:root[data-theme="dark"] .kern .score b { color: var(--balk); }
+:root[data-theme="dark"] .kern .score span { color: var(--inkt-2); }
