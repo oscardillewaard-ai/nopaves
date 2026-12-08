@@ -84,7 +84,7 @@ h2, h3 { font-family: var(--kop); font-weight: var(--kop-gewicht); letter-spacin
 .resultaten li small { display: block; color: var(--inkt-3); font-size: 12px; }
 .resultaten li[aria-selected="true"], .resultaten li:hover { background: var(--vlak-2); }
 .stapper { display: inline-grid; grid-template-columns: var(--doel) 3.2em var(--doel); align-items: center; border: var(--lijn) solid var(--lijn-kleur); border-radius: var(--hoek); background: var(--vlak); }
-.stapper button { min-height: calc(var(--doel) - 3px); border: 0; background: none; font: var(--kop-gewicht) 20px/1 var(--kop); }
+.stapper button { min-height: var(--doel); border: 0; background: none; font: var(--kop-gewicht) 20px/1 var(--kop); }
 .stapper button:hover:not(:disabled) { background: var(--vlak-2); }
 .stapper button:disabled { color: var(--inkt-3); cursor: default; }
 .stapper output { text-align: center; font: var(--kop-gewicht) 19px/1 var(--kop); }
@@ -92,6 +92,7 @@ h2, h3 { font-family: var(--kop); font-weight: var(--kop-gewicht); letter-spacin
 .chip { min-height: var(--doel); padding: 6px 12px; display: inline-flex; align-items: center; gap: 8px; background: var(--vlak); border: var(--lijn) solid var(--lijn-kleur);
         border-radius: var(--hoek-pil); font-size: 15px; font-weight: 600; }
 .chip small { font-weight: 400; color: var(--inkt-3); }
+.chip:disabled { color: var(--inkt-3); border-style: dashed; cursor: default; }
 .chip[aria-pressed="true"] { background: var(--route); color: var(--route-inkt); border-color: var(--route); }
 .chip[aria-pressed="true"] small { color: var(--route-inkt); opacity: .85; }
 .schakel { display: flex; align-items: flex-start; gap: 10px; min-height: var(--doel); padding: 10px 0; cursor: pointer; font-size: 15px; }
@@ -300,15 +301,17 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
   .kamp-titel, .werkbalk [data-actie="paneel-links"], .werkbalk [data-actie="paneel-rechts"], .werkbalk [data-actie="reisgids"] { display: none; }
   .merk { font-size: 22px; }
   .werkbalk { gap: 0; }
-  .kolom.links { position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0; height: var(--sheet-h, 50dvh); border: 0; border-top: var(--lijn) solid var(--lijn-kleur);
+  .kolom.links { position: fixed; z-index: 1010; left: 0; right: 0; bottom: 0; height: var(--sheet-h, 50dvh); border: 0; border-top: var(--lijn) solid var(--lijn-kleur);
                  border-radius: var(--hoek-sheet) var(--hoek-sheet) 0 0; transition: height var(--duur-sheet) var(--curve); visibility: visible !important; }
   .kolom.links.sleept { transition: none; }
-  .sheetgreep { display: flex; justify-content: center; align-items: center; width: 100%; min-height: 28px; border: 0; background: var(--greep); flex: none; touch-action: none; }
+  .sheetgreep { display: flex; justify-content: center; align-items: center; width: 100%; min-height: var(--doel); border: 0; background: var(--greep); flex: none; touch-action: none; }
   .sheetgreep span { width: 44px; height: 5px; border-radius: 3px; background: var(--greep-streep); }
   #links-inhoud { padding-top: var(--r-1); padding-bottom: calc(var(--r-6) + env(safe-area-inset-bottom)); }
-  .kolom.rechts { position: fixed; z-index: 1100; inset: auto 0 0 0; width: auto; height: 88dvh; border: 0; border-top: var(--lijn) solid var(--lijn-kleur);
+  .kolom.rechts { position: fixed; z-index: 1110; inset: auto 0 0 0; width: auto; height: 88dvh; border: 0; border-top: var(--lijn) solid var(--lijn-kleur);
                   border-radius: var(--hoek-sheet) var(--hoek-sheet) 0 0; }
   .nood { bottom: calc(var(--sheet-h, 50dvh) + var(--r-3)); left: var(--r-2); }
+  .leaflet-bottom { bottom: var(--sheet-h, 50dvh); }
+  .leaflet-control-attribution { max-width: 70vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .totaal { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -319,3 +322,10 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
 .eindpin { width: auto; height: 28px; padding: 0 9px; border-radius: var(--hoek); font-size: 13px; }
 .kop:focus { outline: none; }
 .kop:focus-visible { outline: 3px solid var(--heide); }
+
+/* legenda in de soortknoppen: dezelfde vorm als op de kaart */
+.chip .vorm { width: 14px; height: 14px; border-radius: 50%; background: var(--vlak); border: 2px solid var(--inkt-2); flex: none; }
+.chip .vorm.gb { border-color: var(--onverhard); }
+.chip .vorm.tv { border-color: var(--route); border-radius: 3px; }
+.chip .vorm.osm { border-color: var(--inkt-3); border-style: dotted; }
+.chip[aria-pressed="true"] .vorm { border-color: var(--route-inkt); background: transparent; }

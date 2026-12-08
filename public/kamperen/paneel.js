@@ -14,7 +14,7 @@ import { uitlegTijd, duur } from './tijd.js'
 const ico = (naam) => `<svg aria-hidden="true"><use href="#i-${naam}"/></svg>`
 const pct = (x) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : 'onbekend')
 const LETTERS = 'ABCDEFGHIJ'
-const STATUS = { open: 'open', dicht: 'dicht', onbekend: 'open onbekend' }
+const STATUS = { open: 'open', dicht: 'dicht', onbekend: 'open: onbekend' }
 export const statusOp = (plek, datum) => (plek && datum ? openOp(plek.open, datum) : 'onbekend')
 const statusPil = (st, bron) => `<span class="status ${st}" title="${st === 'onbekend' ? 'Geen openingsdata bekend' : `Volgens ${esc(bron || 'de bron')}`}">${STATUS[st]}</span>`
 const SOORT_KORT = { 'Groene Boekje': 'Groene Boekje', Trekkersveld: 'Trekkersveld', 'Camping (OSM)': 'Camping' }
@@ -95,13 +95,13 @@ export function opzetHtml(st) {
     </details>
   </section>
   <section class="blok" aria-labelledby="k-slaap"><h3 id="k-slaap">Slaapplekken</h3>
-    <div class="chips" role="group" aria-label="Soort slaapplek">${SOORTEN.map((s) => `<button type="button" class="chip" data-actie="soort" data-soort="${esc(s)}" aria-pressed="${f.soorten.includes(s)}">${esc(SOORT_KORT[s])} <small>${nl(st.perSoort[s] || 0)}</small></button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="Soort slaapplek">${SOORTEN.map((s) => `<button type="button" class="chip" data-actie="soort" data-soort="${esc(s)}" aria-pressed="${f.soorten.includes(s) && (st.perSoort[s] || 0) > 0}"${st.alle.length && !st.perSoort[s] ? ` disabled title="${s === 'Camping (OSM)' ? 'De campings uit OpenStreetMap zijn niet geladen' : 'Geen plekken van deze soort geladen'}"` : ''}><i class="vorm ${s === 'Groene Boekje' ? 'gb' : s === 'Trekkersveld' ? 'tv' : 'osm'}" aria-hidden="true"></i>${esc(SOORT_KORT[s])} <small>${nl(st.perSoort[s] || 0)}</small></button>`).join('')}</div>
     ${schakel('f-open', 'Alleen open op mijn data', f.openOpDatum, { uitleg: t.startdatum ? 'Volgens de openingsdata van de plek zelf.' : 'Kies eerst een eerste dag.', uit: !t.startdatum })}
     ${schakel('f-onbekend', 'Plekken zonder openingsdata toch meenemen', f.onbekendToestaan, { uitleg: 'Van de meeste trekkersvelden is niet bekend wanneer ze open zijn. Bel of mail dan vooraf.' })}
     ${schakel('f-jaar', 'Alleen het hele jaar open', f.heleJaar)}
     <label class="veld"><span>Station in de buurt van de slaapplek</span><select id="f-station">${[[null, 'Maakt niet uit'], [3, 'Binnen 3 km'], [5, 'Binnen 5 km'], [10, 'Binnen 10 km']].map(([v, n]) => `<option value="${v ?? ''}"${f.maxStationKm === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     <div id="telling">${tellingHtml(st)}</div>
-    <p class="klein">Wild kamperen mag niet in Nederland. Voor het Groene Boekje heb je een Natuurkampeerkaart nodig.</p>
+    <p class="klein">De vorm op elke knop is die op de kaart. Wild kamperen mag niet in Nederland. Voor het Groene Boekje heb je een Natuurkampeerkaart nodig.</p>
   </section>
   ${st.fout ? `<div class="melding fout" role="alert">${ico('let-op')}<div><p>${esc(st.fout)}</p></div></div>` : ''}
   <button type="button" class="hoofdknop" data-actie="voorstellen"${klaar ? '' : ' aria-disabled="true"'}>Voorstellen maken</button>
