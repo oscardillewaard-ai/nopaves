@@ -1,0 +1,1020 @@
+// Kampeerplanner: de interface. Toestand, knoppen (data-actie), toetsenbord, kaart en opslag. Het rekenwerk
+// zit in de modules zonder DOM (planner.js, etappes.js, slaapplekken.js, ...); de HTML in paneel.js.
+
+import * as M from './model.js'
+import * as S from './slaapplekken.js'
+import * as P from './planner.js'
+import * as Geo from './geo.js'
+import * as H from './paneel.js'
+import { maakKaart, plekkenLaag, routeLaag } from './kaart.js'
+import { maakRouteer, laadStations, laadPoiLaag, laadDataset } from './koppeling.js'
+import { openOp, helejaar } from './seizoen.js'
+import { boekingslijst, telStatus } from './boeking.js'
+import { bewerkOpties } from './plan.js'
+import { maakTochtGpx, gpxBestandsnaam } from './gpx.js'
+import { reisgidsHtml } from './reisgids.js'
+import { dagWaarschuwingen, dagTijden, droogsteStuk } from './waarschuwing.js'
+import { maakSheet } from '../sheet.js'
+import { zoekPlaats, zetGraafSoort } from '../bronnen.js'
+
+/* global L */
+
+const $ = (s, r = document) => r.querySelector(s)
+const params = new URLSearchParams(location.search)
+const GRAAF = params.get('graaf') || 'nl'
+const ROUTER = params.get('router') || 'auto'
+zetGraafSoort(GRAAF === 'nl' ? 'nl' : 'regio')
+const routeer = maakRouteer({ graaf: GRAAF, router: ROUTER })
+const statusVan = (p, d) => openOp(p.open, d)
+
+// ---------- toestand ----------
+const leegZoek = () => ({ tekst: '', resultaten: [], open: false, index: -1, melding: '' })
+const st = {
+  trip: M.uitLink(location.hash) || M.laad(localStorage) || M.nieuweTocht(),
+  fase: 'opzet', // opzet | laden | voorstellen | plan
+  alle: [],
+  perId: new Map(),
+  stations: null,
+  filter: null,
+  perSoort: {},
+  zoek: { start: leegZoek(), eind: leegZoek() },
+  kies: null, // 'start' | 'eind': het volgende klikje op de kaart
+  bezig: null,
+  fout: null,
+  voorstel: null,
+  keuze: 0,
+  etappes: [],
+  dagNu: null,
+  rekent: new Set(),
+  details: null, // { soort: 'dag'|'plek'|'boeken'|'checklist'|'vergelijk'|'stations'|'buurt', ... }
+  alternatieven: [],
+  ongedaan: [],
+  afbreken: null,
+  eersteKeer: true,
+}
+
+const kamp = $('#kamp')
+const links = $('#links-inhoud')
+const rechts = $('#rechts-inhoud')
+const rechtsTitel = $('#rechts-titel')
+const menu = $('#contextmenu')
+
+// ---------- kaart ----------
+const { kaart, wisselThema } = maakKaart('kaart')
+const plekken = plekkenLaag(kaart, { opKlik: (p) => toonPlek(p) })
+const routes = routeLaag(kaart, {
+  opDag: (i) => kiesDag(i, { details: true }),
+  opNacht: (n, p) => toonPlek(p),
+})
+let sheet = null
+if (typeof maakSheet === 'function') sheet = maakSheet({ kaart, main: $('#links'), greep: $('#greep'), beginStand: 'half' })
+
+function passKaart(punten) {
+  const geldig = punten.filter((p) => p && Number.isFinite(p[0]))
+  if (geldig.length < 2) return
+  kaart.fitBounds(L.latLngBounds(geldig), { padding: [40, 40], maxZoom: 14 })
+}
+
+// ---------- opslag en ongedaan maken ----------
+function bewaar() {
+  st.trip = M.normaliseer(st.trip)
+  M.bewaar(st.trip, localStorage)
+  history.replaceState(null, '', `${location.pathname}${location.search}#${M.naarLink(st.trip)}`)
+}
+function onthoud() {
+  st.ongedaan.push({ trip: structuredClone(st.trip), etappes: st.etappes.slice(), fase: st.fase, voorstel: st.voorstel, keuze: st.keuze, dagNu: st.dagNu })
+  if (st.ongedaan.length > 30) st.ongedaan.shift()
+}
+function ongedaan() {
+  const v = st.ongedaan.pop()
+  if (!v) return
+  if (st.afbreken) st.afbreken.abort()
+  st.rekent.clear()
+  Object.assign(st, { trip: v.trip, etappes: v.etappes, fase: v.fase, voorstel: v.voorstel, keuze: v.keuze, dagNu: v.dagNu })
+  if (st.details && st.details.soort === 'dag' && !st.etappes[st.details.i]) st.details = null
+  bewaar()
+  filter()
+  alles()
+  toast('Ongedaan gemaakt')
+}
+
+// ---------- data ----------
+async function laadData() {
+  try {
+    const [ds, stations, osm] = await Promise.all([laadDataset(), laadStations(), laadPoiLaag('campings')])
+    let lijst = ds.features.map(S.uitDataset)
+    if (osm) lijst = S.voegSamen(lijst, S.uitOsmLaag(osm))
+    if (stations) lijst = S.metStations(lijst, stations)
+    st.alle = lijst
+    st.perId = new Map(lijst.map((p) => [p.id, p]))
+    st.stations = stations
+    st.perSoort = {}
+    for (const p of lijst) st.perSoort[p.categorie] = (st.perSoort[p.categorie] || 0) + 1
+    filter()
+    herstelPlan()
+  } catch (e) {
+    st.fout = `De slaapplekken laden niet (${e.message}). Controleer je verbinding en laad de pagina opnieuw.`
+  }
+  alles()
+}
+
+function filter() {
+  if (!st.alle.length) return
+  const t = st.trip
+  const nachten = t.startdatum ? P.nachtDatums(t, t.nachten || 1) : []
+  st.filter = S.filterPlekken(st.alle, t.filters, { nachten, openOp: statusVan, heleJaar: (p) => helejaar(p.open) })
+}
+
+/** Een bewaarde tocht met slaapplekken: meteen naar de dagplanning en de routes opnieuw rekenen. */
+function herstelPlan() {
+  const t = st.trip
+  if (!t.etappes.length || !t.start || !t.eind) return
+  const ontbreekt = t.etappes.filter((e) => e.slaapplek && !st.perId.has(e.slaapplek))
+  if (ontbreekt.length) {
+    st.fout = 'Een slaapplek uit deze tocht staat niet meer in de lijst. Maak opnieuw voorstellen.'
+    t.etappes = []
+    bewaar()
+    return
+  }
+  st.etappes = t.etappes.map((e) => ({ slaapplek: e.slaapplek ? st.perId.get(e.slaapplek) : null, variant: e.variant, rust: e.rust }))
+  st.fase = 'plan'
+  st.dagNu = 0
+  rekenPlan()
+}
+
+// ---------- tekenen ----------
+function alles() {
+  toonLinks()
+  toonRechts()
+  tekenKaart()
+  werkbalk()
+}
+
+function focusSleutel() {
+  const a = document.activeElement
+  if (!a || !(links.contains(a) || rechts.contains(a))) return null
+  if (a.id) return `#${CSS.escape(a.id)}`
+  const d = a.dataset
+  if (!d.actie) return null
+  return ['actie', 'i', 'wat', 'veld', 'd', 'soort', 's', 'v', 'id', 'nacht'].filter((k) => d[k] != null).map((k) => `[data-${k}="${CSS.escape(d[k])}"]`).join('')
+}
+function herstelFocus(sleutel) {
+  if (!sleutel) return
+  const el = document.querySelector(sleutel)
+  if (el && !el.disabled) el.focus({ preventScroll: true })
+}
+
+function toonLinks() {
+  const f = focusSleutel()
+  if (st.fase === 'laden') links.innerHTML = H.ladenHtml(st)
+  else if (st.fase === 'voorstellen') links.innerHTML = H.voorstellenHtml(st)
+  else if (st.fase === 'plan') links.innerHTML = H.planHtml(st)
+  else links.innerHTML = H.opzetHtml(st)
+  herstelFocus(f)
+  if (sheet) sheet.herbereken()
+}
+
+function toonRechts() {
+  const d = st.details
+  if (!d) {
+    kamp.dataset.rechts = 'dicht'
+    rechts.innerHTML = ''
+    $('[data-actie="paneel-rechts"]').setAttribute('aria-pressed', 'false')
+    return
+  }
+  const f = focusSleutel()
+  let titel = 'Details'
+  let html = ''
+  if (d.soort === 'dag' && st.etappes[d.i]) {
+    titel = `Dag ${d.i + 1}: ${H.dagTitel(st.etappes[d.i])}`
+    html = H.dagDetailsHtml(st, d.i)
+  } else if (d.soort === 'plek') {
+    titel = d.plek.naam
+    html = H.plekDetailsHtml(st, d.plek, st.fase === 'plan' ? bewerkOpties({ etappes: st.etappes }, d.plek) : null)
+  } else if (d.soort === 'boeken') {
+    titel = 'Boeken'
+    const rijen = boekRijen()
+    html = H.boekenHtml(st, rijen, telStatus(rijen))
+  } else if (d.soort === 'checklist') {
+    titel = 'Klaar voor vertrek'
+    html = H.checklistHtml(checklist(), afgevinkt())
+  } else if (d.soort === 'vergelijk' && st.voorstel) {
+    titel = 'Voorstellen naast elkaar'
+    html = H.vergelijkHtml(st)
+  } else if (d.soort === 'stations') {
+    titel = 'Dichtstbijzijnde station'
+    html = d.lijst ? H.stationsHtml(d.lijst, d.bron) : `<p class="leeg">${d.melding}</p>`
+  } else if (d.soort === 'buurt') {
+    titel = 'Slaapplekken in de buurt'
+    html = H.inDeBuurtHtml(st, d.lijst)
+  } else {
+    st.details = null
+    return toonRechts()
+  }
+  rechtsTitel.textContent = titel
+  rechts.innerHTML = html
+  kamp.dataset.rechts = 'open'
+  $('[data-actie="paneel-rechts"]').setAttribute('aria-pressed', 'true')
+  herstelFocus(f)
+}
+
+function tekenKaart() {
+  routes.wis()
+  const t = st.trip
+  const verborgen = new Set()
+  if (st.fase === 'voorstellen' && st.voorstel && st.voorstel.voorstellen.length) {
+    routes.neutraal(st.voorstel.basis.coords)
+    st.voorstel.voorstellen.forEach((v, i) => {
+      if (i === st.keuze) return
+      v.etappes.forEach((e) => { if (e.slaapplek) routes.nacht(e.dag, e.slaapplek, { klein: true }) })
+    })
+    const v = st.voorstel.voorstellen[st.keuze]
+    v.etappes.forEach((e) => {
+      if (!e.slaapplek) return
+      verborgen.add(e.slaapplek.id)
+      routes.nacht(e.dag, e.slaapplek)
+    })
+  } else if (st.fase === 'plan') {
+    let n = 0
+    st.etappes.forEach((e, i) => {
+      if (e.route) routes.dag(i, e.route)
+      if (e.slaapplek && !e.rust) {
+        n++
+        verborgen.add(e.slaapplek.id)
+        routes.nacht(n, e.slaapplek)
+      } else if (e.rust) n++
+    })
+    if (st.dagNu != null) routes.licht(st.dagNu)
+  }
+  if (st.nood && st.nood.route) routes.neutraal(st.nood.route.coords)
+  routes.startEind(t.start, t.eind)
+  const lijst = st.filter ? st.filter.over : st.alle
+  const datum = t.startdatum ? M.datumVanDag(t.startdatum, 1) : null
+  plekken.teken(lijst, { status: (p) => (datum ? statusVan(p, datum) : 'onbekend'), verborgen })
+}
+
+function werkbalk() {
+  const plan = st.fase === 'plan' && st.etappes.length > 0
+  const klaar = plan && st.rekent.size === 0
+  $('[data-actie="ongedaan"]').disabled = !st.ongedaan.length
+  for (const a of ['boeken', 'checklist']) $(`.werkbalk [data-actie="${a}"]`).disabled = !plan
+  for (const a of ['gpx-alles', 'reisgids']) $(`.werkbalk [data-actie="${a}"]`).disabled = !klaar
+}
+
+let toastTijd = null
+function toast(tekst) {
+  const el = $('#toast')
+  el.textContent = tekst
+  el.hidden = false
+  clearTimeout(toastTijd)
+  toastTijd = setTimeout(() => { el.hidden = true }, 3200)
+}
+
+function kaartmelding(tekst) {
+  const el = $('#kaartmelding')
+  el.hidden = !tekst
+  el.textContent = tekst || ''
+}
+
+const foutTekst = (e) => (e && e.message ? e.message.replace(/^Error: /, '') : String(e))
+
+// ---------- opzet ----------
+function wijzig(fn, { opnieuwTekenen = true } = {}) {
+  fn(st.trip)
+  if (st.fase === 'opzet') st.trip.etappes = []
+  bewaar()
+  filter()
+  if (opnieuwTekenen) toonLinks()
+  else { const el = $('#telling'); if (el) el.innerHTML = H.tellingHtml(st) }
+  tekenKaart()
+}
+
+const zoekTimers = {}
+function zoek(wat, tekst) {
+  const z = st.zoek[wat]
+  z.tekst = tekst
+  clearTimeout(zoekTimers[wat])
+  if (tekst.trim().length < 2) {
+    z.resultaten = []
+    z.open = false
+    z.melding = ''
+    return toonLinks()
+  }
+  zoekTimers[wat] = setTimeout(async () => {
+    const q = tekst.trim().toLowerCase()
+    // stations eerst (uit de graaf), dan de Locatieserver van PDOK
+    const stations = (st.stations || []).filter((s) => s.naam.toLowerCase().includes(q)).slice(0, 3)
+      .map((s) => ({ naam: `${s.naam} (station)`, soort: 'treinstation', punt: [s.lat, s.lon], station: true }))
+    let gevonden = []
+    try {
+      gevonden = await zoekPlaats(tekst)
+    } catch {
+      z.melding = 'Zoeken lukt nu niet. Kies het punt op de kaart.'
+    }
+    if (z.tekst !== tekst) return
+    z.resultaten = [...stations, ...gevonden.map((g) => ({ naam: g.naam, soort: g.soort, punt: g.punt }))].slice(0, 8)
+    z.open = true
+    z.index = -1
+    if (!z.resultaten.length && !z.melding) z.melding = 'Niets gevonden. Probeer een andere naam of kies op de kaart.'
+    else if (z.resultaten.length) z.melding = ''
+    toonLinks()
+  }, 250)
+}
+
+function zetPlaats(wat, plaats) {
+  wijzig((t) => { t[wat] = { naam: plaats.naam.replace(/ \(station\)$/, ''), coords: plaats.punt, station: !!plaats.station } })
+  st.zoek[wat] = leegZoek()
+  st.fout = null
+  toonLinks()
+  const t = st.trip
+  if (t.start && t.eind) passKaart([t.start.coords, t.eind.coords])
+  else kaart.setView(plaats.punt, Math.max(kaart.getZoom(), 11))
+  // focus naar het volgende lege veld, of de hoofdknop
+  const volgende = !t.start ? '#z-start' : !t.eind ? '#z-eind' : '[data-actie="voorstellen"]'
+  const el = $(volgende)
+  if (el) el.focus()
+}
+
+async function puntNaam(punt) {
+  const s = (st.stations || []).map((x) => ({ x, m: Geo.afstand(punt, [x.lat, x.lon]) })).sort((a, b) => a.m - b.m)[0]
+  if (s && s.m < 600) return { naam: s.x.naam, station: true }
+  try {
+    const r = await fetch(`https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse?lat=${punt[0].toFixed(5)}&lon=${punt[1].toFixed(5)}&rows=1&type=adres&type=weg&type=woonplaats`)
+    const d = await r.json()
+    const doc = d.response && d.response.docs && d.response.docs[0]
+    if (doc && doc.weergavenaam) return { naam: doc.weergavenaam, station: false }
+  } catch {
+    // geen naam: dan het punt zelf
+  }
+  return { naam: `Punt ${punt[0].toFixed(4)}, ${punt[1].toFixed(4)}`, station: false }
+}
+
+async function kiesOpKaart(wat, punt) {
+  const { naam, station } = await puntNaam(punt)
+  zetPlaats(wat, { naam, punt, station })
+}
+
+// ---------- voorstellen ----------
+let ladenFrame = null
+async function maakVoorstellen() {
+  const t = st.trip
+  if (!t.start || !t.eind) {
+    toast('Kies eerst een start en een eind.')
+    const el = $(!t.start ? '#z-start' : '#z-eind')
+    if (el) el.focus()
+    return
+  }
+  if (!st.filter) return toast('De slaapplekken laden nog even.')
+  if (st.afbreken) st.afbreken.abort()
+  const ac = new AbortController()
+  st.afbreken = ac
+  onthoud()
+  Object.assign(st, { fase: 'laden', bezig: { tekst: 'Basisroute rekenen', log: [] }, fout: null, details: null })
+  alles()
+  const meld = (x) => {
+    if (typeof x !== 'string' || !x) return
+    st.bezig.tekst = x
+    if (st.bezig.log[st.bezig.log.length - 1] !== x) st.bezig.log.push(x)
+    if (!ladenFrame) ladenFrame = requestAnimationFrame(() => { ladenFrame = null; if (st.fase === 'laden') toonLinks() })
+  }
+  try {
+    const v = await P.planVoorstellen(t, { plekken: st.filter.over, routeer, openOp: statusVan, meld, signal: ac.signal })
+    if (ac.signal.aborted) return
+    Object.assign(st, { voorstel: v, keuze: 0, fase: 'voorstellen' })
+    alles()
+    passKaart(v.basis.coords)
+    const kop = $('.kop', links)
+    if (kop) { kop.tabIndex = -1; kop.focus() }
+  } catch (e) {
+    if (ac.signal.aborted) return
+    st.fase = 'opzet'
+    st.fout = `Geen voorstel: ${foutTekst(e)}`
+    alles()
+  }
+}
+
+function kiesVoorstel(i) {
+  if (!st.voorstel || !st.voorstel.voorstellen[i]) return
+  st.keuze = i
+  toonLinks()
+  tekenKaart()
+  const v = st.voorstel.voorstellen[i]
+  passKaart([st.trip.start.coords, ...v.etappes.filter((e) => e.slaapplek).map((e) => e.slaapplek.coords), st.trip.eind.coords])
+}
+
+function werkUit(i) {
+  const v = st.voorstel.voorstellen[i]
+  onthoud()
+  st.trip.etappes = v.etappes.map((e) => ({ slaapplek: e.slaapplek ? e.slaapplek.id : null, variant: 'standaard', rust: false, boekstatus: 'nog boeken' }))
+  st.trip.nachten = v.etappes.filter((e) => e.slaapplek).length
+  bewaar()
+  st.etappes = v.etappes.map((e) => ({ slaapplek: e.slaapplek, variant: 'standaard', rust: false }))
+  Object.assign(st, { fase: 'plan', dagNu: 0, details: null, eersteKeer: true })
+  rekenPlan()
+}
+
+// ---------- dagplanning ----------
+/** Van, naar en datum voor alle dagen (zonder te routeren). */
+function vanNaar() {
+  const t = st.trip
+  st.etappes = st.etappes.map((e, i) => {
+    const vorige = st.etappes[i - 1]
+    const van = i === 0 ? t.start : { naam: vorige.slaapplek.naam, coords: vorige.slaapplek.coords }
+    const naar = e.slaapplek ? { naam: e.slaapplek.naam, coords: e.slaapplek.coords } : t.eind
+    return { ...e, dag: i + 1, datum: M.datumVanDag(t.startdatum, i + 1), van, naar }
+  })
+}
+
+const ctx = (signal) => ({ routeer, signal, meld: () => {} })
+
+/** Routes rekenen voor dag 'vanaf' t/m 'tot' (1-based), één dag tegelijk zodat je ze ziet verschijnen. */
+async function rekenPlan({ vanaf = 1, tot = Infinity } = {}) {
+  if (st.afbreken) st.afbreken.abort()
+  const ac = new AbortController()
+  st.afbreken = ac
+  const n = st.etappes.length
+  const eind = Math.min(tot, n)
+  vanNaar()
+  for (let d = vanaf; d <= eind; d++) {
+    const e = st.etappes[d - 1]
+    if (e.rust) continue
+    st.etappes[d - 1] = { ...e, route: null, tijd: null, fout: null }
+    st.rekent.add(d - 1)
+  }
+  alles()
+  for (let d = vanaf; d <= eind; d++) {
+    if (ac.signal.aborted) return
+    if (!st.rekent.has(d - 1)) continue
+    try {
+      const nieuw = await P.rekenEtappes(st.trip, st.etappes, ctx(ac.signal), { vanaf: d, tot: d })
+      if (ac.signal.aborted) return
+      st.etappes = nieuw
+    } catch (e) {
+      if (ac.signal.aborted) return
+      st.etappes[d - 1] = { ...st.etappes[d - 1], route: null, fout: foutTekst(e) }
+    }
+    st.rekent.delete(d - 1)
+    toonLinks()
+    tekenKaart()
+    werkbalk()
+    if (st.details && st.details.soort === 'dag' && st.details.i === d - 1) toonRechts()
+  }
+  if (st.eersteKeer) {
+    st.eersteKeer = false
+    passKaart(st.etappes.flatMap((e) => (e.route ? [e.route.coords[0], e.route.coords[e.route.coords.length - 1]] : [])).concat(st.etappes.flatMap((e) => (e.route ? e.route.coords.filter((_, k) => k % 50 === 0) : []))))
+  }
+  alles()
+}
+
+/** Datums, tijden en van/naar opnieuw zonder te routeren (na een rustdag of een andere datum). */
+async function vernieuw() {
+  vanNaar()
+  st.etappes = await P.rekenEtappes(st.trip, st.etappes, ctx(), { vanaf: Infinity })
+  alles()
+}
+
+function kiesDag(i, { details = false } = {}) {
+  if (i < 0 || i >= st.etappes.length) return
+  st.dagNu = i
+  if (details || (st.details && st.details.soort === 'dag')) st.details = { soort: 'dag', i }
+  toonLinks()
+  toonRechts()
+  routes.licht(i)
+  const e = st.etappes[i]
+  if (e.route) passKaart(e.route.coords.filter((_, k) => k % 10 === 0).concat([e.route.coords[e.route.coords.length - 1]]))
+  else if (e.slaapplek) kaart.setView(e.slaapplek.coords, Math.max(kaart.getZoom(), 12))
+}
+
+function synchroonNachten() {
+  st.trip.nachten = Math.max(1, st.trip.etappes.filter((e) => e.slaapplek).length)
+}
+
+function vervang(i, plek) {
+  onthoud()
+  const oud = st.trip.etappes[i].slaapplek
+  let tot = i + 2
+  st.trip.etappes[i].slaapplek = plek.id
+  st.trip.etappes[i].boekstatus = 'nog boeken'
+  st.etappes[i] = { ...st.etappes[i], slaapplek: plek }
+  // een rustdag erna staat op dezelfde plek
+  for (let k = i + 1; k < st.trip.etappes.length && st.trip.etappes[k].rust && st.trip.etappes[k].slaapplek === oud; k++) {
+    st.trip.etappes[k].slaapplek = plek.id
+    st.etappes[k] = { ...st.etappes[k], slaapplek: plek }
+    tot = k + 2
+  }
+  bewaar()
+  st.details = { soort: 'dag', i }
+  rekenPlan({ vanaf: i + 1, tot })
+}
+
+function rustdag(i) {
+  onthoud()
+  const e = st.trip.etappes[i]
+  st.trip.etappes.splice(i + 1, 0, { slaapplek: e.slaapplek, variant: 'standaard', rust: true, boekstatus: e.boekstatus })
+  st.etappes.splice(i + 1, 0, { slaapplek: st.etappes[i].slaapplek, variant: 'standaard', rust: true, route: null, km: 0, tijd: { minuten: 0 } })
+  synchroonNachten()
+  bewaar()
+  st.details = { soort: 'dag', i: i + 1 }
+  st.dagNu = i + 1
+  vernieuw()
+  toast('Rustdag toegevoegd')
+}
+
+function wegRustdag(i) {
+  onthoud()
+  st.trip.etappes.splice(i, 1)
+  st.etappes.splice(i, 1)
+  synchroonNachten()
+  bewaar()
+  st.details = null
+  st.dagNu = Math.max(0, i - 1)
+  vernieuw()
+}
+
+function wegNacht(i) {
+  onthoud()
+  let weg = 1
+  while (st.trip.etappes[i + weg] && st.trip.etappes[i + weg].rust) weg++
+  st.trip.etappes.splice(i, weg)
+  st.etappes.splice(i, weg)
+  synchroonNachten()
+  bewaar()
+  st.details = { soort: 'dag', i }
+  st.dagNu = i
+  rekenPlan({ vanaf: i + 1, tot: i + 1 })
+  toast('Nacht weggehaald: twee dagen zijn er nu één')
+}
+
+function extraNacht(na, plek) {
+  onthoud()
+  st.trip.etappes.splice(na, 0, { slaapplek: plek.id, variant: 'standaard', rust: false, boekstatus: 'nog boeken' })
+  st.etappes.splice(na, 0, { slaapplek: plek, variant: 'standaard', rust: false })
+  synchroonNachten()
+  bewaar()
+  st.details = { soort: 'dag', i: na }
+  st.dagNu = na
+  rekenPlan({ vanaf: na + 1, tot: na + 2 })
+}
+
+function variant(i, v) {
+  onthoud()
+  st.trip.etappes[i].variant = v
+  const e = st.etappes[i]
+  bewaar()
+  if (e.varianten && e.varianten[v]) {
+    st.etappes[i] = { ...e, variant: v, route: e.varianten[v] }
+    vernieuw()
+  } else {
+    st.etappes[i] = { ...e, variant: v }
+    rekenPlan({ vanaf: i + 1, tot: i + 1 })
+  }
+}
+
+function boekstatus(i, s) {
+  onthoud()
+  const id = st.trip.etappes[i].slaapplek
+  st.trip.etappes[i].boekstatus = s
+  // dezelfde plek in de nachten erna (rustdag) krijgt dezelfde status
+  for (let k = i + 1; k < st.trip.etappes.length && st.trip.etappes[k].slaapplek === id; k++) st.trip.etappes[k].boekstatus = s
+  bewaar()
+  toonLinks()
+  toonRechts()
+}
+
+/** Andere slaapplekken binnen 8 km van die van dag i, die door de filters komen. */
+function zoekAlternatieven(i) {
+  const e = st.etappes[i]
+  const lijst = (st.filter ? st.filter.over : st.alle)
+    .filter((p) => p.id !== e.slaapplek.id)
+    .map((p) => ({ plek: p, km: Geo.afstand(p.coords, e.slaapplek.coords) / 1000, status: e.datum ? statusVan(p, e.datum) : 'onbekend' }))
+    .filter((a) => a.km <= 8 && a.status !== 'dicht')
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 6)
+  st.alternatieven = lijst
+}
+
+// ---------- boeken, checklist, export ----------
+function gidsTrip() {
+  const t = st.trip
+  return {
+    naam: `${t.start ? t.start.naam : 'Start'} naar ${t.eind ? t.eind.naam : 'eind'}`,
+    startdatum: t.startdatum,
+    personen: t.personen,
+    hond: t.hond,
+    etappes: st.etappes.map((e, i) => ({
+      dag: i + 1,
+      datum: e.datum,
+      van: e.van,
+      naar: e.naar,
+      slaapplek: e.slaapplek ? { ...e.slaapplek, boekstatus: t.etappes[i] ? t.etappes[i].boekstatus : 'nog boeken' } : null,
+      km: e.route ? e.route.km : e.rust ? 0 : null,
+      onverhardPct: e.route ? 100 * (e.route.zacht || 0) : null,
+      stijgen: e.route ? e.route.stijgen : null,
+      dalen: e.route ? e.route.dalen : null,
+      tijdMin: e.tijd ? e.tijd.minuten : null,
+      waarschuwingen: dagWaarschuwingen(e, t).map((w) => w.tekst),
+      hoogte: e.route ? e.route.hoogte : null,
+      lijn: e.route && e.route.optie && e.route.optie.traject ? e.route.optie.traject.coords : e.route ? e.route.coords.map(([la, lo]) => [lo, la]) : null,
+    })),
+  }
+}
+
+function boekRijen() {
+  const g = gidsTrip()
+  const rijen = boekingslijst(g, { personen: st.trip.personen, hond: st.trip.hond })
+  // per rij de index van de eerste dag met die nacht (voor de statusknoppen)
+  const nachtIndex = []
+  st.etappes.forEach((e, i) => { if (e.slaapplek) nachtIndex.push(i) })
+  return rijen.map((r) => ({ ...r, i: nachtIndex[r.nachten[0] - 1] }))
+}
+
+const CHECK = 'nopaves.checklist.v1'
+function afgevinkt() {
+  try { return new Set(JSON.parse(localStorage.getItem(CHECK)) || []) } catch { return new Set() }
+}
+function vink(id, aan) {
+  const s = afgevinkt()
+  if (aan) s.add(id)
+  else s.delete(id)
+  try { localStorage.setItem(CHECK, JSON.stringify([...s])) } catch { /* geen opslag */ }
+}
+
+function checklist() {
+  const t = st.trip
+  const et = st.etappes
+  const items = []
+  const nachten = et.filter((e) => e.slaapplek && !e.rust)
+  if (nachten.some((e) => e.slaapplek.categorie === 'Groene Boekje')) items.push({ id: 'nkk', tekst: 'Natuurkampeerkaart mee', uitleg: 'Verplicht op terreinen uit het Groene Boekje.' })
+  const rijen = boekRijen()
+  const tel = telStatus(rijen)
+  items.push({ id: 'boeken', tekst: 'Alle nachten aangevraagd of bevestigd', uitleg: `${tel.bevestigd} van ${rijen.length} bevestigd, ${tel.aangevraagd} aangevraagd.` })
+  items.push({ id: 'gpx', tekst: 'GPX op je telefoon of horloge', uitleg: 'Elke dag een eigen track, met de slaapplekken als punt.' })
+  et.forEach((e, i) => {
+    const d = e.route ? droogsteStuk(e.route) : null
+    if (d && d.bekend && d.km > t.waterKm) items.push({ id: `water-${i}`, tekst: `Genoeg water voor dag ${i + 1}`, uitleg: `${Math.round(d.km)} km zonder drinkwater of winkel langs de route.` })
+    if (e.route && e.route.veerM > 0) items.push({ id: `veer-${i}`, tekst: `Vaartijden van de veerpont op dag ${i + 1} nagekeken` })
+    if (e.route && dagTijden(e, t.tempo).naDonker) items.push({ id: `lamp-${i}`, tekst: 'Hoofdlamp mee', uitleg: `Dag ${i + 1} eindigt na zonsondergang.` })
+  })
+  if (t.eind && st.stations) {
+    const s = S.dichtsteStation(t.eind.coords, st.stations)
+    if (s) items.push({ id: 'terug', tekst: 'Terugreis gepland', uitleg: `Station ${s.naam} ligt ${s.km.toLocaleString('nl-NL')} km (hemelsbreed) van het eind.` })
+  }
+  items.push({ id: 'weer', tekst: 'Weerbericht bekeken, de dag voor vertrek' })
+  items.push({ id: 'stroom', tekst: 'Telefoon opgeladen en een powerbank mee', uitleg: 'Bij nood: 112.' })
+  return items
+}
+
+function download(naam, tekst, type) {
+  const url = URL.createObjectURL(new Blob([tekst], { type }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = naam
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
+function gpx(dag = null) {
+  const g = gidsTrip()
+  download(gpxBestandsnaam(g.naam, dag), maakTochtGpx(g, { naam: g.naam, dag }), 'application/gpx+xml')
+  toast(dag == null ? 'GPX van de hele tocht gedownload' : `GPX van dag ${dag + 1} gedownload`)
+}
+
+function reisgids() {
+  const w = window.open('', '_blank')
+  if (!w) return toast('Je browser hield het nieuwe venster tegen. Sta pop-ups toe voor deze site.')
+  w.document.write(reisgidsHtml(gidsTrip(), { basisUrl: new URL('.', location.href).href, gemaakt: new Date().toISOString().slice(0, 10) }))
+  w.document.close()
+}
+
+// ---------- noodknop ----------
+async function nood() {
+  st.details = { soort: 'stations', melding: 'Je plek bepalen…' }
+  toonRechts()
+  if (!st.stations || !st.stations.length) {
+    st.details = { soort: 'stations', melding: 'Zonder de graaf van heel Nederland weet de planner niet waar de stations liggen. Zoek het dichtstbijzijnde station in je reisapp of bel bij nood 112.' }
+    return toonRechts()
+  }
+  let pos = null
+  let bron = 'kaart'
+  if (navigator.geolocation) {
+    try {
+      pos = await new Promise((ok, nee) => navigator.geolocation.getCurrentPosition((p) => ok([p.coords.latitude, p.coords.longitude]), nee, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }))
+      bron = 'gps'
+    } catch {
+      pos = null
+    }
+  }
+  if (!pos) {
+    const c = kaart.getCenter()
+    pos = [c.lat, c.lng]
+  }
+  const lijst = st.stations.map((s) => ({ naam: s.naam, coords: [s.lat, s.lon], km: Geo.afstand(pos, [s.lat, s.lon]) / 1000, peiling: Geo.peiling(pos, [s.lat, s.lon]) }))
+    .sort((a, b) => a.km - b.km).slice(0, 3)
+  st.nood = { pos, lijst }
+  st.details = { soort: 'stations', lijst, bron }
+  toonRechts()
+  routes.station(lijst[0])
+}
+
+async function routeNaarStation(i) {
+  const s = st.nood && st.nood.lijst[i]
+  if (!s) return
+  toast(`Route naar ${s.naam} rekenen…`)
+  try {
+    st.nood.route = await routeer([st.nood.pos, s.coords], { soort: 'etappe' })
+    tekenKaart()
+    routes.station(s)
+    passKaart(st.nood.route.coords)
+    toast(`${s.naam}: ${st.nood.route.km.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km lopen`)
+  } catch (e) {
+    toast(`Geen route: ${foutTekst(e)}`)
+  }
+}
+
+// ---------- contextmenu op de kaart ----------
+let menuPunt = null
+function openMenu(punt, x, y) {
+  menuPunt = punt
+  const items = [['start', 'Start hier'], ['eind', 'Eind hier'], ['buurt', 'Overnachting hier zoeken']]
+  menu.innerHTML = items.map(([a, t]) => `<button type="button" role="menuitem" data-menu="${a}">${t}</button>`).join('')
+  menu.hidden = false
+  const r = menu.getBoundingClientRect()
+  menu.style.left = `${Math.min(x, innerWidth - r.width - 8)}px`
+  menu.style.top = `${Math.min(y, innerHeight - r.height - 8)}px`
+  menu.querySelector('button').focus()
+}
+function sluitMenu() {
+  menu.hidden = true
+  menuPunt = null
+}
+menu.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-menu]')
+  if (!b || !menuPunt) return
+  const punt = menuPunt
+  sluitMenu()
+  const a = b.dataset.menu
+  if (a === 'start' || a === 'eind') {
+    if (st.fase !== 'opzet') { st.fase = 'opzet'; st.voorstel = null }
+    kiesOpKaart(a, punt)
+  } else {
+    const lijst = (st.filter ? st.filter.over : st.alle).map((p) => ({ plek: p, km: Geo.afstand(punt, p.coords) / 1000 })).filter((x) => x.km <= 5).sort((x, y) => x.km - y.km).slice(0, 8)
+    st.details = { soort: 'buurt', lijst }
+    toonRechts()
+  }
+})
+menu.addEventListener('keydown', (e) => {
+  const knoppen = [...menu.querySelectorAll('button')]
+  const i = knoppen.indexOf(document.activeElement)
+  if (e.key === 'ArrowDown') { e.preventDefault(); knoppen[(i + 1) % knoppen.length].focus() }
+  if (e.key === 'ArrowUp') { e.preventDefault(); knoppen[(i - 1 + knoppen.length) % knoppen.length].focus() }
+})
+kaart.on('contextmenu', (e) => openMenu([e.latlng.lat, e.latlng.lng], e.originalEvent.clientX, e.originalEvent.clientY))
+kaart.on('click', (e) => {
+  sluitMenu()
+  if (st.kies) {
+    const wat = st.kies
+    st.kies = null
+    kaartmelding('')
+    kiesOpKaart(wat, [e.latlng.lat, e.latlng.lng])
+  }
+})
+document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) sluitMenu() })
+
+// ---------- plek op de kaart ----------
+function toonPlek(p) {
+  st.details = { soort: 'plek', plek: p }
+  plekken.licht(p.id)
+  toonRechts()
+}
+
+// ---------- knoppen ----------
+const ACTIES = {
+  'paneel-links': (b) => {
+    const open = kamp.dataset.links !== 'dicht'
+    kamp.dataset.links = open ? 'dicht' : 'open'
+    b.setAttribute('aria-pressed', String(!open))
+    setTimeout(() => kaart.invalidateSize(), 50)
+  },
+  'paneel-rechts': () => {
+    if (st.details) st.details = null
+    else if (st.fase === 'plan') st.details = { soort: 'dag', i: st.dagNu ?? 0 }
+    else if (st.fase === 'voorstellen') st.details = { soort: 'vergelijk' }
+    else return toast('Kies een dag of een slaapplek op de kaart.')
+    toonRechts()
+    setTimeout(() => kaart.invalidateSize(), 50)
+  },
+  'sluit-details': () => { st.details = null; toonRechts(); setTimeout(() => kaart.invalidateSize(), 50) },
+  ongedaan,
+  link: async () => {
+    bewaar()
+    try {
+      await navigator.clipboard.writeText(location.href)
+      toast('Link gekopieerd. Wie hem opent, ziet dezelfde tocht.')
+    } catch {
+      toast('Kopiëren lukt niet: kopieer de adresbalk.')
+    }
+  },
+  boeken: () => { st.details = { soort: 'boeken' }; toonRechts() },
+  checklist: () => { st.details = { soort: 'checklist' }; toonRechts() },
+  vergelijk: () => { st.details = { soort: 'vergelijk' }; toonRechts() },
+  'gpx-alles': () => gpx(null),
+  'gpx-dag': (b) => gpx(+b.dataset.i),
+  reisgids,
+  nood,
+  'route-station': (b) => routeNaarStation(+b.dataset.i),
+  wissel: () => wijzig((t) => { [t.start, t.eind] = [t.eind, t.start] }),
+  'wis-plaats': (b) => {
+    wijzig((t) => { t[b.dataset.wat] = null })
+    const el = $(`#z-${b.dataset.wat}`)
+    if (el) el.focus()
+  },
+  'kies-op-kaart': (b) => {
+    st.kies = st.kies === b.dataset.wat ? null : b.dataset.wat
+    kaartmelding(st.kies ? `Klik op de kaart voor je ${st.kies === 'start' ? 'start' : 'eind'}. Esc om te stoppen.` : '')
+    toonLinks()
+  },
+  'kies-plaats': (b) => zetPlaats(b.dataset.wat, st.zoek[b.dataset.wat].resultaten[+b.dataset.i]),
+  stap: (b) => {
+    const veld = b.dataset.veld
+    const d = +b.dataset.d
+    wijzig((t) => {
+      if (veld === 'nachten') { t.nachten = Math.min(14, Math.max(1, (t.nachten || 2) + d)); t.kmPerDag = null }
+      if (veld === 'personen') t.personen = Math.min(12, Math.max(1, t.personen + d))
+    })
+  },
+  soort: (b) => wijzig((t) => {
+    const s = b.dataset.soort
+    t.filters.soorten = t.filters.soorten.includes(s) ? t.filters.soorten.filter((x) => x !== s) : [...t.filters.soorten, s]
+  }),
+  voorstellen: maakVoorstellen,
+  stop: () => {
+    if (st.afbreken) st.afbreken.abort()
+    st.fase = 'opzet'
+    alles()
+  },
+  'naar-opzet': () => {
+    if (st.afbreken) st.afbreken.abort()
+    onthoud()
+    st.rekent.clear()
+    Object.assign(st, { fase: 'opzet', details: null, etappes: [] })
+    st.trip.etappes = []
+    bewaar()
+    alles()
+  },
+  'naar-voorstellen': () => {
+    if (st.afbreken) st.afbreken.abort()
+    onthoud()
+    st.rekent.clear()
+    Object.assign(st, { fase: 'voorstellen', details: null })
+    alles()
+  },
+  'kies-voorstel': (b) => kiesVoorstel(+b.dataset.i),
+  'plan-voorstel': (b) => werkUit(+b.dataset.i),
+  dag: (b) => kiesDag(+b.dataset.i, { details: true }),
+  opnieuw: (b) => rekenPlan({ vanaf: +b.dataset.i + 1, tot: +b.dataset.i + 1 }),
+  variant: (b) => variant(+b.dataset.i, b.dataset.v),
+  boekstatus: (b) => boekstatus(+b.dataset.i, b.dataset.s),
+  'andere-plek': (b) => {
+    const i = +b.dataset.i
+    const open = !(st.details && st.details.anders)
+    if (open) zoekAlternatieven(i)
+    st.details = { soort: 'dag', i, anders: open }
+    toonRechts()
+  },
+  vervang: (b) => vervang(+b.dataset.i, st.perId.get(b.dataset.id)),
+  rustdag: (b) => rustdag(+b.dataset.i),
+  'weg-rustdag': (b) => wegRustdag(+b.dataset.i),
+  'weg-nacht': (b) => wegNacht(+b.dataset.i),
+  'vervang-nacht': (b) => {
+    const n = +b.dataset.nacht
+    let k = 0
+    const i = st.etappes.findIndex((e) => e.slaapplek && ++k === n)
+    if (i >= 0) vervang(i, st.perId.get(b.dataset.id))
+  },
+  'extra-nacht': (b) => extraNacht(+b.dataset.na, st.perId.get(b.dataset.id)),
+  'toon-plek': (b) => {
+    const p = st.perId.get(b.dataset.id)
+    if (!p) return
+    kaart.setView(p.coords, Math.max(kaart.getZoom(), 13))
+    toonPlek(p)
+  },
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-actie]')
+  if (!b || b.disabled) return
+  const f = ACTIES[b.dataset.actie]
+  if (f) f(b, e)
+})
+
+// velden
+document.addEventListener('input', (e) => {
+  const el = e.target
+  if (el.dataset.zoek) zoek(el.dataset.zoek, el.value)
+})
+document.addEventListener('change', (e) => {
+  const el = e.target
+  const id = el.id
+  if (el.dataset.check) return vink(el.dataset.check, el.checked)
+  const zonder = { opnieuwTekenen: false }
+  if (id === 'v-datum') wijzig((t) => { t.startdatum = el.value || null })
+  else if (id === 'v-hond') wijzig((t) => { t.hond = el.checked; t.filters.hond = el.checked }, zonder)
+  else if (id === 'v-tempo') wijzig((t) => { t.tempo.minPerKm = +el.value }, zonder)
+  else if (id === 'v-vertrek') wijzig((t) => { t.tempo.vertrek = el.value || '09:30' }, zonder)
+  else if (id === 'v-moe') wijzig((t) => { t.vermoeidheid = +el.value }, zonder)
+  else if (id === 'v-strook') wijzig((t) => { t.corridorKm = +el.value }, zonder)
+  else if (id === 'v-water') wijzig((t) => { t.waterKm = +el.value }, zonder)
+  else if (id === 'f-open') wijzig((t) => { t.filters.openOpDatum = el.checked }, zonder)
+  else if (id === 'f-onbekend') wijzig((t) => { t.filters.onbekendToestaan = el.checked }, zonder)
+  else if (id === 'f-jaar') wijzig((t) => { t.filters.heleJaar = el.checked }, zonder)
+  else if (id === 'f-station') wijzig((t) => { t.filters.maxStationKm = el.value ? +el.value : null }, zonder)
+})
+
+// zoekveld als combobox: pijltjes, Enter, Esc
+links.addEventListener('keydown', (e) => {
+  const el = e.target
+  if (!el.dataset || !el.dataset.zoek) return
+  const z = st.zoek[el.dataset.zoek]
+  if (!z.resultaten.length) return
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    z.open = true
+    z.index = (z.index + (e.key === 'ArrowDown' ? 1 : -1) + z.resultaten.length) % z.resultaten.length
+    toonLinks()
+  } else if (e.key === 'Enter') {
+    e.preventDefault()
+    zetPlaats(el.dataset.zoek, z.resultaten[Math.max(0, z.index)])
+  } else if (e.key === 'Escape' && z.open) {
+    e.stopPropagation()
+    z.open = false
+    toonLinks()
+  }
+})
+
+// hover in de dagenlijst: de dag licht op de kaart op
+links.addEventListener('mouseover', (e) => {
+  const li = e.target.closest('.dag')
+  if (li) routes.licht(+li.dataset.i)
+})
+links.addEventListener('mouseleave', () => routes.licht(st.dagNu))
+links.addEventListener('focusin', (e) => {
+  const li = e.target.closest('.dag')
+  if (li) routes.licht(+li.dataset.i)
+})
+
+// ---------- toetsenbord ----------
+const inVeld = (el) => el && (el.matches('input, select, textarea, [contenteditable]') || el.closest('#kaart'))
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!menu.hidden) return sluitMenu()
+    if (st.kies) { st.kies = null; kaartmelding(''); return toonLinks() }
+    if (st.details) { st.details = null; toonRechts(); return }
+    return
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !(e.target.matches && e.target.matches('input, textarea'))) {
+    e.preventDefault()
+    return ongedaan()
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || inVeld(e.target)) return
+  const cijfer = /^[1-9]$/.test(e.key) ? +e.key - 1 : null
+  if (st.fase === 'plan' && st.etappes.length) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); kiesDag(Math.min(st.etappes.length - 1, (st.dagNu ?? -1) + 1)) }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); kiesDag(Math.max(0, (st.dagNu ?? 1) - 1)) }
+    else if (cijfer != null) kiesDag(cijfer, { details: true })
+  } else if (st.fase === 'voorstellen' && st.voorstel) {
+    const n = st.voorstel.voorstellen.length
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); kiesVoorstel(Math.min(n - 1, st.keuze + 1)) }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); kiesVoorstel(Math.max(0, st.keuze - 1)) }
+    else if (cijfer != null && cijfer < n) kiesVoorstel(cijfer)
+  }
+})
+
+// thema: de kaart en de routelijnen volgen de tokens
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  let keuze = 'auto'
+  try { keuze = localStorage.getItem('onverhard.thema') || 'auto' } catch { /* geen opslag */ }
+  if (keuze !== 'auto') return
+  document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  wisselThema()
+  tekenKaart()
+})
+
+// een gedeelde link openen terwijl de pagina al open is
+addEventListener('hashchange', () => {
+  const t = M.uitLink(location.hash)
+  if (!t || JSON.stringify(M.normaliseer(t)) === JSON.stringify(st.trip)) return
+  st.trip = t
+  Object.assign(st, { fase: 'opzet', voorstel: null, etappes: [], details: null })
+  filter()
+  herstelPlan()
+  alles()
+})
+
+// ---------- start ----------
+if (st.trip.start && st.trip.eind) passKaart([st.trip.start.coords, st.trip.eind.coords])
+alles()
+laadData()
+// voor tests en foutzoeken (de Playwright-tests gebruiken de knoppen, niet dit)
+window.kamperen = { st }

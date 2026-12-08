@@ -18,6 +18,14 @@
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="styles.css" />
     <script>
+      // de kampeerplanner (nog achter een vlag): ?kamperen=1 gaat naar de eigen pagina, met de rest van de vlaggen en de tocht
+      if (new URLSearchParams(location.search).get('kamperen') === '1') {
+        const q = new URLSearchParams(location.search)
+        q.delete('kamperen')
+        location.replace('kamperen.html' + (q.toString() ? '?' + q : '') + location.hash)
+      }
+    </script>
+    <script>
       // thema meteen zetten, vóór de pagina zichtbaar wordt (geen witte flits)
       try {
         const k = localStorage.getItem('onverhard.thema') || 'auto'

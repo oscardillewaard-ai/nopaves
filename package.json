@@ -14,6 +14,7 @@
     "lint": "oxlint public",
     "test:mobiel": "node tests/test_web_nopaves.mjs test-uitvoer/mobiel mobiel",
     "test:desktop": "node tests/test_web_nopaves.mjs test-uitvoer/desktop desktop",
+    "test:kamperen-ui": "node tests/test_web_kamperen.mjs test-uitvoer/kamperen desktop && node tests/test_web_kamperen.mjs test-uitvoer/kamperen mobiel",
     "test:wandeling": "node tests/test_wandeling.mjs test-uitvoer/wandeling",
     "test:visueel": "playwright test"
   },

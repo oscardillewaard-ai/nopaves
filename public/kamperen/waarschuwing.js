@@ -1,0 +1,69 @@
+// Kampeerplanner: waarschuwingen en tijden per dag (B7). Framework-vrij, geen DOM.
+// Een etappe hier is wat planner.rekenEtappes teruggeeft: { dag, datum, van, naar, slaapplek, route, tijd }.
+// route.water = { punten: [{ soort, km, naam }], langsteZonder (m) } uit de app (graaf.waterLangs);
+// route.veerM = meters met de veerpont.
+
+import { zonOpOnder, klok } from './zon.js'
+
+const minuten = (hhmm) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || '')
+  return m ? +m[1] * 60 + +m[2] : null
+}
+const hhmm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`
+
+/**
+ * Vertrek, aankomst en zonsondergang van een dag (lokale tijd, Europe/Amsterdam).
+ * @returns {{ vertrek: string, aankomst: string|null, zonOnder: string|null, naDonker: boolean, krap: boolean }}
+ */
+export function dagTijden(e, tempo) {
+  const v = minuten(tempo && tempo.vertrek) ?? 9 * 60 + 30
+  const aankomstMin = e.tijd && Number.isFinite(e.tijd.minuten) && e.tijd.minuten > 0 ? v + e.tijd.minuten : null
+  let zonOnder = null
+  const plek = e.naar && e.naar.coords
+  if (e.datum && plek) {
+    const z = zonOpOnder(e.datum, plek)
+    if (z.onder) zonOnder = klok(z.onder)
+  }
+  const zonMin = minuten(zonOnder)
+  return {
+    vertrek: hhmm(v),
+    aankomst: aankomstMin == null ? null : hhmm(aankomstMin),
+    zonOnder,
+    naDonker: aankomstMin != null && zonMin != null && aankomstMin > zonMin,
+    krap: aankomstMin != null && zonMin != null && aankomstMin > zonMin - 60 && aankomstMin <= zonMin,
+  }
+}
+
+/**
+ * Het langste stuk zonder drinkwater of winkel op deze dag, in km, met waar het begint. Start en eind tellen als
+ * waterpunt: een camping of trekkersveld heeft een kraan (aanname; bij het Groene Boekje meestal ook).
+ */
+export function droogsteStuk(route) {
+  if (!route || !Number.isFinite(route.km)) return null
+  const punten = ((route.water && route.water.punten) || []).filter((p) => Number.isFinite(p.km)).map((p) => p.km).sort((a, b) => a - b)
+  const grens = [0, ...punten, route.km]
+  let beste = { km: 0, van: 0, tot: 0 }
+  for (let i = 1; i < grens.length; i++) {
+    const d = grens[i] - grens[i - 1]
+    if (d > beste.km) beste = { km: d, van: grens[i - 1], tot: grens[i] }
+  }
+  return { ...beste, bekend: !!route.water }
+}
+
+/** Waarschuwingen voor een dag: [{ soort: 'donker'|'krap'|'water'|'veer', tekst }]. */
+export function dagWaarschuwingen(e, trip) {
+  const uit = []
+  if (!e || e.rust || !e.route) return uit
+  const t = dagTijden(e, trip.tempo)
+  if (t.naDonker) uit.push({ soort: 'donker', tekst: `Aankomst rond ${t.aankomst}, na zonsondergang (${t.zonOnder}). Vertrek eerder of kies een kortere dag.` })
+  else if (t.krap) uit.push({ soort: 'krap', tekst: `Aankomst rond ${t.aankomst}, kort voor zonsondergang (${t.zonOnder}).` })
+  const droog = droogsteStuk(e.route)
+  const grens = trip.waterKm ?? 15
+  if (droog && droog.bekend && droog.km > grens) {
+    uit.push({ soort: 'water', tekst: `${Math.round(droog.km)} km zonder drinkwater of winkel langs de route (km ${Math.round(droog.van)} tot ${Math.round(droog.tot)}). Neem genoeg water mee.` })
+  }
+  if (e.route.veerM > 0) {
+    uit.push({ soort: 'veer', tekst: `Met de veerpont (${(e.route.veerM / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km over water). Kijk de vaartijden na: de laatste boot gaat soms vroeg, en buiten het seizoen vaart niet elke pont.` })
+  }
+  return uit
+}

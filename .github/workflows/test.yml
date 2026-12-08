@@ -61,6 +61,9 @@ jobs:
       - name: Playwright desktop
         run: npm run test:desktop
 
+      - name: Playwright kampeerplanner (pc en telefoon)
+        run: npm run test:kamperen-ui
+
       # Voorlopig niet-blokkerend: de wandeling hangt af van live diensten (BRouter, Overpass, PDOK), en de
       # basisbeelden van de visuele test zijn in de cloudomgeving gemaakt; kleine verschillen in letterweergave
       # tussen die Chromium en die van CI zijn mogelijk. De verschilbeelden staan in de bijlage

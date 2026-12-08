@@ -62,8 +62,14 @@ export function uitOsmLaag(laag) {
   const schuif = v[0] === 'lat' ? 0 : 2
   const i = (naam) => v.indexOf(naam)
   const get = (r, naam) => (i(naam) >= 0 ? r[i(naam) + schuif] ?? null : null)
-  return laag.items.map((r) => {
-    const osm = get(r, 'osm') || null
+  const sleutel = (x) => {
+    const m = /^(node|way|relation)\/(\d+)$/.exec(x || '')
+    return m ? m[1][0] + m[2] : x || null
+  }
+  // geen tenten, alleen groepen of niet openbaar: geen plek voor een trektocht
+  const bruikbaar = (r) => get(r, 'tents') !== 'no' && get(r, 'group_only') !== 'yes' && !['private', 'no', 'members'].includes(get(r, 'access'))
+  return laag.items.filter(bruikbaar).map((r) => {
+    const osm = sleutel(get(r, 'osm'))
     return {
       id: osm || 'o' + kortHash(String(r[0]) + String(r[1])),
       naam: get(r, 'naam') || 'Camping (naam onbekend)',
