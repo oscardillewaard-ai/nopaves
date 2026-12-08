@@ -1,0 +1,36 @@
+/* Richting C: Kaarthouder. De kaart is het papier, het paneel het instrument: altijd een donker
+   veenbruin paneel (ook overdag), met een zandkleurige hoofdknop en score. Zoals donkere bediening rond
+   een foto: de lichte kaart en de route springen eruit, het paneel wijkt. Literata voor woordmerk en
+   cijfers, Karla voor de rest. De kaart blijft de Veldboek-kaart (licht) of Bosgroen (donker).
+   Geladen ná _basis.css. */
+:root[data-theme] {
+  color-scheme: dark;
+  --pagina: #241E18; --vlak: #2D261F; --vlak-2: #382F27; --knop: #43392F; --rand: #4D4237;
+  --inkt: #F3EDE3; --inkt-2: #D6CAB8; --inkt-3: #BCAE98; --lijn-kleur: #BCAE98;
+  --balk: #E3B65A; --balk-tekst: #241E18; --balk-tekst-2: #4A3A1E;
+  --route: #E3B65A; --route-inkt: #241E18; --accent: #E3B65A; --accent-tekst: #241E18;
+  --heide: #E7A9CF; --nadruk-ring: rgb(231 169 207 / .3); --greep: var(--pagina); --greep-streep: #7A6A58;
+  --sluier: rgb(0 0 0 / .55); --schaduw-zwevend: 0 4px 16px rgb(20 14 8 / .35);
+  --fout-vlak: #4A231B; --fout-rand: #C2654F; --fout-inkt: #FFD6C9; --let-op-vlak: #43391A; --let-op-rand: #B39A3A;
+  --goed: #A8DDB0; --score-laag: #FFD6C9; --score-laag-tekst: #4A231B; --score-laag-cijfer: #6B1F12; --hoogtelijn: #E8C48A;
+  --station-vlak: #2D261F; --rouw: #241E18;
+}
+/* Leaflet-bediening en popups horen bij het paneel */
+.leaflet-bar a, .leaflet-bar a:hover, .kaartlagen button, .leaflet-control-layers { background: var(--vlak); color: var(--inkt); }
+.kaartlagen button:not([aria-pressed="true"]) { color: var(--inkt-3); }
+.leaflet-control-attribution { background: color-mix(in srgb, var(--pagina) 80%, transparent) !important; color: var(--inkt-2); }
+.leaflet-control-attribution a { color: var(--inkt-2); }
+.leaflet-control-layers-toggle { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3EDE3' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 8l10 5 10-5-10-5Z'/%3E%3Cpath d='m2 12 10 5 10-5'/%3E%3Cpath d='m2 16 10 5 10-5'/%3E%3C/svg%3E") !important; }
+
+/* letters */
+.segment button, .snelkeuzes button, .meerlijst > button, .startknoppen button, .andereknop, .eindknoppen button:not(.hoofd),
+[data-ui="nieuw"] #opties .kies { font-family: var(--tekst); font-weight: 600; font-size: 16px; }
+.planknop, button.hoofd { font: 650 20px/1 var(--kop); }
+
+/* score: een zandkleurig cijfer op het paneel, geen groot vlak */
+.kern .score { background: var(--vlak-2); color: var(--inkt); }
+.kern .score b { color: var(--balk); font-weight: 600; }
+.kern .score span { color: var(--inkt-2); }
+.wm .pav { color: var(--inkt-3); }
+.wm .pav::after { background: var(--balk); height: .09em; top: 56%; }
+.kern div.strook, .strook i, .strookleg i, .legenda i { border-color: var(--pagina); }

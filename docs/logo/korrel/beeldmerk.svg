@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="titel"><title id="titel">Nopav.es</title>
+<rect width="512" height="512" fill="#3E5A24"/>
+<clipPath id="vak"><rect width="512" height="512"/></clipPath><g clip-path="url(#vak)"><path d="M176 560 C150 430 372 392 334 262 C300 150 196 120 262 -48" fill="none" stroke="#26291F" stroke-width="150"/>
+  <path d="M176 560 C150 430 372 392 334 262 C300 150 196 120 262 -48" fill="none" stroke="#EADCB8" stroke-width="128"/>
+  <g fill="#7A6446"><circle cx="190" cy="470" r="10"/><circle cx="228" cy="430" r="8"/><circle cx="262" cy="398" r="11"/><circle cx="306" cy="360" r="8"/><circle cx="318" cy="300" r="10"/><circle cx="300" cy="240" r="8"/><circle cx="282" cy="192" r="11"/><circle cx="246" cy="150" r="8"/><circle cx="244" cy="96" r="10"/><circle cx="250" cy="40" r="8"/><circle cx="214" cy="512" r="9"/><circle cx="330" cy="330" r="7"/></g></g>
+</svg>
