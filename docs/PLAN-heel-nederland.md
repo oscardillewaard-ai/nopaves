@@ -320,3 +320,64 @@ server bij. De echte kosten zijn tijd en limieten:
 - **Kwaliteit buiten de Randstad:** de Nopave-router en het oordeel zijn alleen rond Delft gemeten; fase 5.
 - **Pages-verkeer** bij veel gebruikers: in de gaten houden.
 - **Release-bijlagen ophalen in de deploy:** nog niet getest (grootte, tijd, rechten van `GITHUB_TOKEN`).
+
+## A3: POI-lagen en veerponten
+
+Voor de meerdaagse kampeerplanner: POI-lagen uit hetzelfde OSM-extract, routes over veerponten, en (open punt 1
+hierboven) zeeblokken. Alles zit in de wekelijkse build `graaf-nl.yml`; nog niet in een echte run gedraaid.
+
+**POI-lagen** (`tools/graaf/poi_pbf.py`, knip-job, op het hele NL-extract na een voorfilter met `osmium tags-filter`):
+
+| Laag | Wat | Eruit |
+|---|---|---|
+| `stations` | railway=station/halt, public_transport=station + train=yes | museum- en toeristenlijnen, metro/tram/lightrail, dubbel (zelfde naam binnen 300 m); treinregel = `bron_pbf.py is_trein` (commit cc9cd63) |
+| `campings` | tourism=camp_site, nodes, ways en relaties (middelpunt) | |
+| `drinkwater` | amenity=drinking_water/water_point, fontein of kraan met drinking_water=yes | access=private/no, drinking_water=no |
+| `supermarkten` | shop=supermarket | |
+| `veerponten` | route=ferry (ways), lijn vereenvoudigd (10 m) | niets: foot staat erin |
+| `parkeren` | amenity=parking (middelpunt) | access=private/no/customers/delivery, langs de straat (street_side, lane, on_kerb), garageboxen |
+| `afsluitingen` | wegen met access:conditional, foot:conditional of seasonal (≠ no), lijn vereenvoudigd (5 m) | snelwegen, in aanleg, opgeheven |
+
+- Formaat `poi/<laag>.json`: `{laag, versie, bron, osmDatum, velden, aantal, items}`, één item per regel,
+  `[lat, lon, "way/96574676", ...velden]`; lat/lon op 5 decimalen; ontbrekend = `null`; `website` is
+  website/contact:website/url, `telefoon` phone/contact:phone. Groter dan 1,5 MB gzip: tegels op zoom 10
+  (`<laag>/z10_x_y.json`, index met `indeling` in `<laag>.json`).
+- `poi/stats.json`: per laag aantal, node/way/relatie, overgeslagen met reden en per veld het aandeel gevuld. In de
+  step summary van de knip-job. Basis voor "hoe compleet is OSM".
+- In de release: `<versie>/poi/` (zelfde versiemap als de blokken: nieuwe versie = nieuw adres, geen oude cache), en
+  in `actueel.json` het veld `poi: {<laag>: {bestand, aantal, bytes, sha256, [indeling]}}` plus `poiStats`.
+  `haal_release.sh` controleert ook die hashes (`controleer.mjs`).
+- **Grootte (aanname, niet gemeten):** stations ~0,4k, campings ~2–3k, drinkwater ~2–4k, supermarkten ~6k,
+  veerponten ~0,3k, afsluitingen ~5–15k items: samen enkele honderden kB gzip. `parkeren` is de grote: geschat
+  100–200k items na het filter, ~2–4 MB gzip, dus waarschijnlijk in tegels. De echte run moet het laten zien.
+
+**Veerponten in de graaf:**
+
+- `bron_pbf.py` geeft route=ferry-ways waar voetgangers mee mogen (zelfde regel als `alleenMetKaartje`) door als
+  weg met `highway=ferry`; `osmtags.mjs` laat highway=ferry, foot, duration en seasonal door.
+- Blok: vlag `VEER = 32` (bit 5 van de Uint8 was vrij; geen breuk in NPG1, oude blokken en oude app-versies merken
+  niets). Klasse onbekend, één vast oordeel "veerpont: geen ondergrond" (bron `veer`): over water is niets
+  onverhard of verhard; met de vlag kan de app de meters veer apart tellen en uit de score laten. BGT en AHN
+  worden over het water overgeslagen (geen tussenhoogtes). Manifest: `totaal.veer` en `totaal.veerMeter`.
+- Kosten: `kostenfactor` geeft 2 (`VEER_FACTOR`) voor elke klasse; BRouter-profiel (klassiek en trail):
+  `route=ferry` 2 in plaats van 10000, en met een toegangskaart blijft een pont met foot=no verboden.
+  **Aanname:** geen vaste kosten voor de wachttijd; 2× is goedkoper dan asfalt (4), dus een pontje wint van een
+  asfaltbrug van gelijke lengte. Oude app-versies rekenen een pont als onbekend (2,5).
+
+**Zeeblokken (open punt 1):** de knip-job haalt `netherlands.poly` (Geofabrik, terugval openstreetmap.fr) en
+`wegtegels.py` telt de z12-blokken met minstens één highway in het NL-extract. `samenvoeg.mjs` zet een leeg blok
+met `"zee": true` voor elk blok met het midden binnen die polygoon, buiten alle provincies en zonder weg (`totaal.zee`).
+Een blok met een weg buiten de provincies is land in België of Duitsland: daar blijft de terugval op de tegels.
+Gemeten doel: een rondje vanaf West-Terschelling (53,36, 5,219) moet op de graaf blijven.
+
+**Getest** (`npm run test:pbf`, in CI met pyosmium): een test-PBF (`tests/maak_test_pbf.py`) door `poi_pbf.py`
+(alle lagen, wat eruit moet, middelpunten van vlak en multipolygoon, contact:website/url, stats; voorfilter geeft
+dezelfde bestanden; opdelen in tegels), `wegtegels.py` (zelfde nummering als `osmtegels.js`), `bron_pbf.py` ->
+`laadElementen` -> `bouwGraaf` (pont met foot=no eruit, veerstuk factor 2, de router steekt over in plaats van 9 km
+om), de vlag in NPG1 en de kosten in `bouwVoorafGraaf`, zeeblokken in `voegSamen`, en de hash-controle met een
+kapot bestand. `npm run test:unit` (kosten en profiel) en `npm run test:graaf` blijven groen.
+
+**Nog te zien in de echte Action:** tijd en geheugen van `poi_pbf.py` en vooral `wegtegels.py` (leest alle
+knooppunten van NL; geschat ~3 GB, een paar minuten), de echte aantallen en of `parkeren` opgedeeld wordt, of
+Geofabrik de polygoon geeft, hoeveel zeeblokken er komen, en of BRouter het profiel met `route=ferry` aanneemt
+(de waarde `ferry` staat in de lookups van BRouter; niet tegen de server getest).
