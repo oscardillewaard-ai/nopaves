@@ -4,7 +4,8 @@
 # processen tegelijk. Daarna de oordeeltoets: geeft het afgeleide bestand op vier vakken in de regio Delft
 # hetzelfde ondergrondoordeel als de vectortegels (eis >= 98% per vak)?
 #
-# Niets gaat live. Uitkomst: samenvatting in de run en het artifact bgt-afgeleid (7 dagen).
+# Niets gaat live. Uitkomst: samenvatting in de run en het artifact bgt-afgeleid (30 dagen, zodat
+# graaf-nl.yml een paar weken opnieuw kan bouwen zonder nieuwe download bij PDOK).
 name: BGT omzetten
 
 on:
@@ -94,5 +95,5 @@ jobs:
         with:
           name: bgt-afgeleid
           path: ~/bgt/
-          retention-days: 7
+          retention-days: 30
           compression-level: 0

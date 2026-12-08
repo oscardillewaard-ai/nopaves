@@ -2,3 +2,4 @@ node_modules/
 test-uitvoer/
 .DS_Store
 __pycache__/
+public/graaf-nl/
