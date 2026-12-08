@@ -35,6 +35,15 @@ jobs:
       - name: Graaf samenvoegen (provincies -> heel NL, op de graaf van de regio Delft)
         run: npm run test:graaf
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: POI-lagen, veerponten en zeeblokken (klein test-PBF met pyosmium)
+        run: |
+          pip install osmium
+          npm run test:pbf
+
       - name: Lint
         run: npm run lint
 

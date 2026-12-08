@@ -2,14 +2,21 @@
 // NL, in hetzelfde formaat (NPG1) en met hetzelfde soort manifest als nu, zodat de app hem zonder wijziging
 // leest (buiten de dekking valt de app vanzelf terug op de kaarttegels).
 //
-//   node --max-old-space-size=12000 tools/graaf/samenvoeg.mjs --versie nlJJJJMMDD-rN --uit <map> [--grenzen <map met .poly>] <provinciemap> ...
+//   node --max-old-space-size=12000 tools/graaf/samenvoeg.mjs --versie nlJJJJMMDD-rN --uit <map> [--grenzen <map met .poly>]
+//        [--land netherlands.poly --wegtegels wegtegels.json] [--poi <map uit poi_pbf.py>] <provinciemap> ...
 //
 // Een provinciemap bevat <versie>/manifest.json en de blokken (bouw.mjs --uit). Wat er gebeurt:
 //   1. blokken met dezelfde (x, y) uit twee provincies (op de grens) worden één blok: knopen samen op lat/lon,
 //      wegstukken samen op OSM-id + begin- en eindknoop, tabellen (tags, oordelen) opnieuw genummerd;
 //   2. de rand (knopen die ook in een ander blok voorkomen, met de richting van die buren) wordt voor heel NL
 //      opnieuw bepaald: een provincie kent de blokken van haar buren niet;
-//   3. één manifest (NPG1) met alle blokken en de stations (zonder dubbele).
+//   3. één manifest (NPG1) met alle blokken en de stations (zonder dubbele);
+//   4. zeeblokken (met --land en --wegtegels): een leeg blok met "zee": true voor elk blok waarvan het midden
+//      binnen de polygoon van het extract ligt (Geofabrik netherlands.poly: territoriale wateren en een kleine
+//      marge over de landsgrens), buiten alle provinciegrenzen, en waarin het NL-extract geen enkele weg heeft
+//      (wegtegels.py). Zo ziet de app de Noordzee en de Waddenzee als gedekt en leeg; een blok met een weg buiten
+//      de provincies is land in België of Duitsland, en daar valt de app terecht terug op de kaarttegels;
+//   5. de POI-lagen (met --poi, tools/graaf/poi_pbf.py) gaan mee in <versie>/poi/ en in het manifest (veld poi).
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -161,6 +168,71 @@ export function bepaalRand(blokken) {
   })
 }
 
+/**
+ * De zeeblokken ('x/y'): midden binnen de landpolygoon (ringen uit leesPoly), buiten alle provincies, geen weg in
+ * het NL-extract (wegtegels: Set van 'x/y') en nog geen blok. Zonder land, wegtegels of provinciegrenzen: geen.
+ */
+export function zeeBlokken(land, wegtegels, gebieden, bestaand = new Map()) {
+  const uit = new Set()
+  if (!land || !wegtegels || !gebieden) return uit
+  const punten = land.flatMap((r) => r.ring)
+  const lons = punten.map((p) => p[0])
+  const lats = punten.map((p) => p[1])
+  const n = 2 ** 12
+  const [x0, x1] = [Math.min(...lons), Math.max(...lons)].map((lon) => Math.floor(((lon + 180) / 360) * n))
+  const yVan = (lat) => { const r = (lat * Math.PI) / 180; return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n) }
+  const [y0, y1] = [yVan(Math.max(...lats)), yVan(Math.min(...lats))]
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+    const k = x + '/' + y
+    if (bestaand.has(k) || wegtegels.has(k)) continue
+    const [lon, lat] = blokMidden(x, y)
+    if (inGebied(lon, lat, [land]) && !inGebied(lon, lat, gebieden)) uit.add(k)
+  }
+  return uit
+}
+
+/** Lees wegtegels.json (wegtegels.py) als Set van 'x/y'. */
+export const leesWegtegels = (tekst) => new Set(JSON.parse(tekst).tegels.map(([x, y]) => x + '/' + y))
+
+/**
+ * De POI-lagen (map van poi_pbf.py) naar <doel>/poi/ kopiëren. Geeft het manifestveld:
+ * { <laag>: { bestand, aantal, bytes, sha256, [indeling: { soort, zoom, tegels: [{ x, y, bestand, aantal, bytes, sha256 }] }] } }
+ * met paden ten opzichte van <doel>, en stats (poi/stats.json, als die er is).
+ */
+export function voegPoiToe(poiMap, doel) {
+  const naar = path.join(doel, 'poi')
+  fs.mkdirSync(naar, { recursive: true })
+  const kopie = (rel) => {
+    const data = fs.readFileSync(path.join(poiMap, rel))
+    fs.mkdirSync(path.dirname(path.join(naar, rel)), { recursive: true })
+    fs.writeFileSync(path.join(naar, rel), data)
+    return { bestand: 'poi/' + rel, bytes: data.length, sha256: crypto.createHash('sha256').update(data).digest('hex').slice(0, 16) }
+  }
+  const poi = {}
+  for (const f of fs.readdirSync(poiMap).filter((f) => f.endsWith('.json') && f !== 'stats.json').sort()) {
+    const laag = JSON.parse(fs.readFileSync(path.join(poiMap, f), 'utf8'))
+    const p = { ...kopie(f), aantal: laag.aantal }
+    if (laag.indeling) {
+      const tegels = laag.indeling.tegels.map((t) => ({ x: t.x, y: t.y, aantal: t.aantal, ...kopie(t.bestand) }))
+      p.bytes += tegels.reduce((s, t) => s + t.bytes, 0)
+      p.indeling = { soort: laag.indeling.soort, zoom: laag.indeling.zoom, tegels }
+    }
+    poi[laag.laag] = p
+  }
+  const stats = fs.existsSync(path.join(poiMap, 'stats.json')) ? kopie('stats.json') : null
+  return { poi, stats }
+}
+
+/** Het poi-veld met een voorvoegsel voor elk bestand (actueel.json: de versiemap ervoor). */
+export function poiMetVoorvoegsel(poi, voor) {
+  const uit = {}
+  for (const [laag, p] of Object.entries(poi)) {
+    uit[laag] = { ...p, bestand: voor + p.bestand }
+    if (p.indeling) uit[laag].indeling = { ...p.indeling, tegels: p.indeling.tegels.map((t) => ({ ...t, bestand: voor + t.bestand })) }
+  }
+  return uit
+}
+
 const leegBlok = (x, y) => ({ blok: [x, y], n: 0, m: 0, lat: new Int32Array(0), lon: new Int32Array(0), hoogte: new Int16Array(0), van: [], naar: [], tag: [], klasse: [], vlag: [], op: [], af: [], osm: [], rleBegin: [0], rleN: [], rleOordeel: [], extraBegin: [0], extra: new Int16Array(0), rand: [], buren: [], tags: [], oordelen: [], pois: [] })
 
 /**
@@ -169,7 +241,7 @@ const leegBlok = (x, y) => ({ blok: [x, y], n: 0, m: 0, lat: new Int32Array(0), 
  * wel: de app ziet dat als gedekt; buiten NL niet: daar neemt de app de kaarttegels). Zonder gebieden blijven
  * alle lege blokken uit de provinciemanifesten.
  */
-export function voegSamen(provincies, versie, gebieden = null) {
+export function voegSamen(provincies, versie, gebieden = null, { land = null, wegtegels = null } = {}) {
   const groepen = new Map()
   for (const p of provincies) for (const { x, y, blok } of p.blokken) {
     const k = x + '/' + y
@@ -182,6 +254,8 @@ export function voegSamen(provincies, versie, gebieden = null) {
     if (gebieden && !inGebied(...blokMidden(x, y), gebieden)) continue
     groepen.set(k, [leegBlok(x, y)])
   }
+  const zee = zeeBlokken(land, wegtegels, gebieden, groepen)
+  for (const k of zee) groepen.set(k, [leegBlok(...k.split('/').map(Number))])
   const sleutels = [...groepen.keys()].sort((a, b) => { const [ax, ay] = a.split('/').map(Number); const [bx, by] = b.split('/').map(Number); return ax - bx || ay - by })
   const blokken = sleutels.map((k) => voegBlokkenSamen(groepen.get(k)))
   bepaalRand(blokken)
@@ -192,7 +266,8 @@ export function voegSamen(provincies, versie, gebieden = null) {
     const [bx, by] = b.blok
     const bestand = `z12_${bx}_${by}.npg.gz`
     bestanden.push([bestand, gz])
-    lijst.push({ x: bx, y: by, bestand, ruw: ruw.length, gz: gz.length, sha256: crypto.createHash('sha256').update(gz).digest('hex').slice(0, 16), knopen: b.lat.length, wegstukken: b.van.length, rand: b.rand.length, pois: b.pois.length, bronnen: groepen.get(bx + '/' + by).length })
+    const k = bx + '/' + by
+    lijst.push({ x: bx, y: by, bestand, ruw: ruw.length, gz: gz.length, sha256: crypto.createHash('sha256').update(gz).digest('hex').slice(0, 16), knopen: b.lat.length, wegstukken: b.van.length, rand: b.rand.length, pois: b.pois.length, bronnen: zee.has(k) ? 0 : groepen.get(k).length, ...(zee.has(k) ? { zee: true } : {}) })
   }
   // stations zonder dubbele (zelfde naam en plek op 1e-5 graad)
   const gezienSt = new Set()
@@ -211,7 +286,7 @@ export function voegSamen(provincies, versie, gebieden = null) {
     regio: { naam: 'nederland', zoom: 12, bbox, blokken_x: [Math.min(...xs), Math.max(...xs)], blokken_y: [Math.min(...ys), Math.max(...ys)] },
     bronnen: eerste.bronnen,
     provincies: provincies.map((p) => ({ naam: p.manifest.regio.naam, versie: p.manifest.versie, blokken: p.blokken.length, wegstukken: p.manifest.totaal.wegstukken, bouwtijdSeconden: p.manifest.bouwtijdSeconden })),
-    totaal: { blokken: lijst.length, ruw: som('ruw'), gz: som('gz'), knopen: som('knopen'), wegstukken: som('wegstukken'), randblokken: lijst.filter((b) => b.bronnen > 1).length, leeg: lijst.filter((b) => b.wegstukken === 0 && b.pois === 0).length },
+    totaal: { blokken: lijst.length, ruw: som('ruw'), gz: som('gz'), knopen: som('knopen'), wegstukken: som('wegstukken'), randblokken: lijst.filter((b) => b.bronnen > 1).length, leeg: lijst.filter((b) => b.wegstukken === 0 && b.pois === 0).length, zee: zee.size },
     blokken: lijst,
     stations,
   }
@@ -224,16 +299,28 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const versie = arg('--versie')
   const uit = arg('--uit')
   const grenzen = arg('--grenzen') // map met <provincie>.poly (tools/fase0/grenzen.mjs)
+  const landPad = arg('--land') // netherlands.poly (Geofabrik): voor de zeeblokken
+  const wegPad = arg('--wegtegels') // wegtegels.py
+  const poiMap = arg('--poi') // poi_pbf.py
   if (!versie || !uit || !args.length) throw new Error('gebruik: samenvoeg.mjs --versie <v> --uit <map> <provinciemap> ...')
   const t0 = Date.now()
   const provincies = args.map(leesProvincie)
   const gebieden = grenzen ? fs.readdirSync(grenzen).filter((f) => f.endsWith('.poly')).map((f) => leesPoly(fs.readFileSync(path.join(grenzen, f), 'utf8'))) : null
-  const { manifest, bestanden } = voegSamen(provincies, versie, gebieden)
+  const land = landPad ? leesPoly(fs.readFileSync(landPad, 'utf8')) : null
+  const wegtegels = wegPad ? leesWegtegels(fs.readFileSync(wegPad, 'utf8')) : null
+  const { manifest, bestanden } = voegSamen(provincies, versie, gebieden, { land, wegtegels })
   const map = path.join(uit, versie)
   fs.mkdirSync(map, { recursive: true })
   for (const [naam, gz] of bestanden) fs.writeFileSync(path.join(map, naam), gz)
+  if (poiMap) {
+    const { poi, stats } = voegPoiToe(poiMap, map)
+    manifest.poi = poi
+    if (stats) manifest.poiStats = stats
+  }
   fs.writeFileSync(path.join(map, 'manifest.json'), JSON.stringify(manifest, null, 1))
   const actueel = { ...manifest, blokken: manifest.blokken.map((b) => ({ ...b, bestand: `${versie}/${b.bestand}` })) }
+  if (manifest.poi) actueel.poi = poiMetVoorvoegsel(manifest.poi, versie + '/')
+  if (manifest.poiStats) actueel.poiStats = { ...manifest.poiStats, bestand: `${versie}/${manifest.poiStats.bestand}` }
   fs.writeFileSync(path.join(uit, 'actueel.json'), JSON.stringify(actueel))
-  console.log(JSON.stringify({ ...manifest.totaal, stations: manifest.stations.length, seconden: Math.round((Date.now() - t0) / 1000), actueelBytes: fs.statSync(path.join(uit, 'actueel.json')).size }))
+  console.log(JSON.stringify({ ...manifest.totaal, stations: manifest.stations.length, poi: Object.fromEntries(Object.entries(manifest.poi || {}).map(([l, p]) => [l, p.aantal])), seconden: Math.round((Date.now() - t0) / 1000), actueelBytes: fs.statSync(path.join(uit, 'actueel.json')).size }))
 }

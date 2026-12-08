@@ -10,6 +10,7 @@
     "test:unit": "node --test tests/test_web_kern.mjs tests/test_bgt.mjs tests/test_kamperen_*.mjs",
     "test:graaf": "node --test tests/test_samenvoeg.mjs",
     "test:kamperen": "node --test tests/test_kamperen_*.mjs",
+    "test:pbf": "node --test tests/test_pbf.mjs",
     "lint": "oxlint public",
     "test:mobiel": "node tests/test_web_nopaves.mjs test-uitvoer/mobiel mobiel",
     "test:desktop": "node tests/test_web_nopaves.mjs test-uitvoer/desktop desktop",

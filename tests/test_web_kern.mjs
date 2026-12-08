@@ -290,6 +290,23 @@ test('trailprofiel: smalle paadjes goedkoopst, klassiek profiel ongewijzigd', ()
   assert.equal(K.kostenfactor(K.GESLOTEN, 'highway=path', true), 3)
 })
 
+test('veerpont: 2x de lengte in de eigen router en in BRouter, gewone wegen ongewijzigd', () => {
+  assert.equal(K.VEER_FACTOR, 2)
+  for (const klasse of K.KLASSEN) for (const trail of [true, false]) assert.equal(K.kostenfactor(klasse, 'highway=ferry duration=00:10', trail), 2)
+  assert.equal(K.isVeer('highway=ferry'), true)
+  assert.equal(K.isVeer('highway=ferryx route=ferry'), false)
+  assert.equal(K.kostenfactor(K.ONBEKEND, 'highway=footway'), 2.5)
+  assert.equal(K.kostenfactor(K.GESLOTEN, 'highway=residential'), 4)
+  assert.equal(G.ALLES_FACTOR.ferry, 2)
+  const regel = 'else if route=ferry then ( if or ( and access=private|no not footok ) foot=no|private then 10000 else 2 )'
+  for (const opties of [{}, { trail: true }, { kaartje: true }, { trail: true, kaartje: true }]) {
+    const p = K.maakProfiel(0.5, opties)
+    // direct na 'forbidden': een pont zonder highway-tag viel eerst door naar 'else 10000'
+    assert.ok(p.includes('if forbidden then 10000\n  ' + regel), JSON.stringify(opties))
+    assert.ok(!p.includes('${'))
+  }
+})
+
 test('aandeel smalle paadjes en strand in een analyse', () => {
   const t = K.leesBrouterRoute(brouterFeature()) // 137 m path/gras, 137 m fietspad/asfalt
   const an = K.analyseer(t, null)

@@ -37,7 +37,10 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool time
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool time && pip install osmium
 
       # Eerst de unit-tests (ook die van het samenvoegen): een fout stopt de run vóór de download en de bouw.
       - run: npm ci
@@ -77,11 +80,33 @@ jobs:
           done
           [ -n "$OK" ] || { echo "::error::Geen OSM-extract te halen"; exit 1; }
           echo "$OK" > uit/bron.txt
+          # polygoon van het extract (territoriale wateren, kleine marge over de landsgrens): voor de zeeblokken.
+          # Niet te halen = geen zeeblokken (de app valt daar dan terug op de kaarttegels, zoals nu).
+          mkdir -p uit/land
+          for URL in https://download.geofabrik.de/europe/netherlands.poly \
+                     https://download.openstreetmap.fr/polygons/europe/netherlands.poly; do
+            if curl -fsSL --retry 3 --retry-delay 30 --retry-all-errors -o uit/land/netherlands.poly "$URL"; then break; fi
+            rm -f uit/land/netherlands.poly
+            echo "::warning::$URL niet bereikbaar"
+          done
           node tools/fase0/grenzen.mjs ~/osm/poly
           cp -r ~/osm/poly uit/poly
           for p in $(node -p "require('./tools/fase0/provincies.json').provincies.map(p=>p.slug).join(' ')"); do
             node tools/fase0/poly.mjs ~/osm/poly/$p.poly uit/grens/$p
           done
+
+      - name: POI-lagen en blokken met een weg (A3, uit het hele NL-extract)
+        run: |
+          # voorfilter met osmium (zelfde uitkomst, poi_pbf.py hoeft dan niet alle knooppunten van NL te onthouden)
+          osmium tags-filter --overwrite -o ~/osm/poi.osm.pbf ~/osm/nl.osm.pbf $(python3 -I tools/graaf/poi_pbf.py --filter)
+          /usr/bin/time -v -o uit/tijd-poi.txt python3 -I tools/graaf/poi_pbf.py ~/osm/poi.osm.pbf poi \
+            --versie ${{ steps.versie.outputs.versie }} --bron "$(cat uit/bron.txt)" --md uit/poi-stats.md
+          grep -E "Elapsed|Maximum resident" uit/tijd-poi.txt
+          cp poi/stats.json uit/poi-stats.json
+          cat uit/poi-stats.md >> $GITHUB_STEP_SUMMARY
+          du -sh poi
+          /usr/bin/time -v -o uit/tijd-wegtegels.txt python3 -I tools/graaf/wegtegels.py ~/osm/nl.osm.pbf uit/wegtegels.json
+          grep -E "Elapsed|Maximum resident" uit/tijd-wegtegels.txt
 
       - name: Knippen in 12 provincies (4 porties van 3)
         run: |
@@ -106,6 +131,11 @@ jobs:
         with:
           name: knip
           path: uit/
+          retention-days: 7
+      - uses: actions/upload-artifact@v6
+        with:
+          name: poi
+          path: poi/
           retention-days: 7
 
   bouw:
@@ -233,10 +263,18 @@ jobs:
         with:
           name: knip
           path: knip
+      - uses: actions/download-artifact@v7
+        with:
+          name: poi
+          path: poi
       - name: Samenvoegen
         run: |
           VERSIE=${{ needs.knip.outputs.versie }}
-          /usr/bin/time -v -o tijd-samen.txt node --max-old-space-size=13000 tools/graaf/samenvoeg.mjs --versie $VERSIE --uit ~/nl --grenzen knip/poly ~/prov/graaf-* | tee samen.json
+          ZEE=""
+          if [ -f knip/land/netherlands.poly ]; then ZEE="--land knip/land/netherlands.poly --wegtegels knip/wegtegels.json"
+          else echo "::warning::Geen netherlands.poly: geen zeeblokken"; fi
+          /usr/bin/time -v -o tijd-samen.txt node --max-old-space-size=13000 tools/graaf/samenvoeg.mjs --versie $VERSIE --uit ~/nl --grenzen knip/poly \
+            $ZEE --poi poi ~/prov/graaf-* | tee samen.json
           grep -E "Elapsed|Maximum resident" tijd-samen.txt
           du -sh ~/nl
       - name: Release graaf-${{ needs.knip.outputs.versie }} (proefversie)

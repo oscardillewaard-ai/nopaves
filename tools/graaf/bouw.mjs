@@ -22,6 +22,7 @@ import * as K from '../../public/kern.js'
 import * as H from '../../public/hoogte.js'
 import * as T from '../../public/osmtegels.js'
 import { tagsVanOsm } from './osmtags.mjs'
+import { VLAG } from '../../public/blokgraaf.js'
 import { afgeleideBron } from '../bgt/afgeleid.mjs'
 
 const HIER = path.dirname(fileURLToPath(import.meta.url))
@@ -145,6 +146,16 @@ export function oordeelVoorStuk(tekst, punten, vlakken) {
   return { osm, lijst, detail, st }
 }
 
+// Een veerpont (highway=ferry uit bron_pbf.py) heeft geen ondergrond om te meten. Eerlijk is: klasse onbekend
+// (de route over het water is niet onverhard en niet verhard), met de vlag VEER zodat de app de meters veer apart
+// kan tellen en uit de score kan laten. Eén vast oordeel voor alle meetpunten; BGT en AHN slaan we over (water).
+export const VEER_OORDEEL = { klasse: K.ONBEKEND, uitleg: 'veerpont: geen ondergrond', bron: 'veer', strand: false }
+
+/** Klasse, vlag en oordeel-runs ([[aantal meetpunten, oordeelindex]]) van een veerstuk. */
+export function veerStuk(g, s, oordeelVan) {
+  return { klasse: K.KLASSEN.indexOf(K.ONBEKEND), vlag: VLAG.VEER, rle: [[Math.min(65535, segMeetpunten(g, s).length), oordeelVan(VEER_OORDEEL)]] }
+}
+
 const ONBEKEND_H = 32767
 const z12Van = (lat, lon) => T.tegelXY(lat, lon, 12)
 
@@ -170,6 +181,8 @@ async function hoofd() {
   stap('elementen')
   const g = G.bouwGraaf(elementen, { kaartje: true, strandMijden: true, snap, metBron: true, trail: true })
   const m = g.van.length
+  const veerTag = g.tagLijst.map((t) => K.isVeer(t))
+  const isVeer = (s) => veerTag[g.segTags[s]]
   console.log('graaf', g.n, 'knopen', m, 'segmenten')
   stap('graaf')
 
@@ -206,15 +219,24 @@ async function hoofd() {
   const klasse = new Uint8Array(m)
   const vlag = new Uint8Array(m)
   const rle = new Array(m)
-  const stats = { twijfel: 0, strand: 0, afgesloten: 0, natuur: 0 }
+  const stats = { twijfel: 0, strand: 0, afgesloten: 0, natuur: 0, veer: 0, veerMeter: 0 }
   const groepLijst = [...groepen.entries()].sort((p, q) => p[0].localeCompare(q[0]))
   let gi = 0
   for (const [, segs] of groepLijst) {
     if (++gi % 50 === 0) console.log(`  ondergrond: groep ${gi}/${groepLijst.length} (${teller.net} opgehaald, ${teller.cache} uit cache)`)
     const tegels = new Set()
-    for (const s of segs) bgtTegelsVoorSeg(g, s, K.alleenMetKaartje(g.tagLijst[g.segTags[s]]), tegels)
+    for (const s of segs) if (!isVeer(s)) bgtTegelsVoorSeg(g, s, K.alleenMetKaartje(g.tagLijst[g.segTags[s]]), tegels)
     const vlakken = await vlakkenVoor(tegels, tegelBron)
     for (const s of segs) {
+      if (isVeer(s)) {
+        const v = veerStuk(g, s, oordeelVan)
+        rle[s] = v.rle
+        klasse[s] = v.klasse
+        vlag[s] = v.vlag
+        stats.veer++
+        stats.veerMeter += g.lengte[s]
+        continue
+      }
       const tekst = g.tagLijst[g.segTags[s]]
       const { lijst, detail, st } = oordeelVoorStuk(tekst, segMeetpunten(g, s), vlakken)
       // oordeel per meetpunt (runs)
@@ -250,6 +272,7 @@ async function hoofd() {
       vlag[s] = v
     }
   }
+  stats.veerMeter = Math.round(stats.veerMeter)
   console.log('oordelen', oordelen.length, stats)
   stap('ondergrond')
 
@@ -258,9 +281,12 @@ async function hoofd() {
   // exact dezelfde hoogtes, alleen binnen 5 m van een 500 m-rand nauwkeuriger, zie docs/PLAN-heel-nederland.md)
   const AHN_BLOK = Number(arg('--ahn-blok', H.BLOK_M))
   const ahnBlok = (x, y) => [Math.floor(x / AHN_BLOK) * AHN_BLOK, Math.floor(y / AHN_BLOK) * AHN_BLOK]
+  // veerstukken: geen tussenhoogtes, en knopen die alleen aan een veer hangen (op het water) vragen geen AHN
+  const knoopVeer = new Uint8Array(g.n) // 1 = alleen aan veerstukken, 2 = ook aan een gewoon wegstuk
+  for (let s = 0; s < m; s++) for (const k of [g.van[s], g.naar[s]]) knoopVeer[k] = isVeer(s) ? knoopVeer[k] || 1 : 2
   const ahnNodig = new Map()
-  for (let i = 0; i < g.n; i++) { const b = ahnBlok(g.x[i], g.y[i]); ahnNodig.set(b.join(','), b) }
-  for (let s = 0; s < m; s++) if (blokVan[s] >= 0) for (const [x, y] of segTussen(g, s)) { const b = ahnBlok(x, y); ahnNodig.set(b.join(','), b) }
+  for (let i = 0; i < g.n; i++) { if (knoopVeer[i] === 1) continue; const b = ahnBlok(g.x[i], g.y[i]); ahnNodig.set(b.join(','), b) }
+  for (let s = 0; s < m; s++) if (blokVan[s] >= 0 && !isVeer(s)) for (const [x, y] of segTussen(g, s)) { const b = ahnBlok(x, y); ahnNodig.set(b.join(','), b) }
   const rasters = new Map()
   await tegelijk([...ahnNodig.entries()], 4, async ([k, [x0, y0]]) => {
     try {
@@ -284,7 +310,7 @@ async function hoofd() {
   const af = new Uint8Array(m)
   for (let s = 0; s < m; s++) {
     if (blokVan[s] < 0) continue
-    extra[s] = segTussen(g, s).map(([x, y]) => hoogteDm(x, y))
+    extra[s] = isVeer(s) ? [] : segTussen(g, s).map(([x, y]) => hoogteDm(x, y))
     let o = 0
     let a = 0
     let vorige = null

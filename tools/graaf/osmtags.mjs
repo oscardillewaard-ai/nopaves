@@ -18,6 +18,7 @@ export function tagsVanOsm(o) {
   if (o.natural === 'beach' && !o.highway) return { natural: 'beach' }
   let h = o.highway
   if (!h || o.area === 'yes') return null
+  if (h === 'ferry') return veerTags(o)
   if (MINOR.has(h)) h = 'unclassified'
   else if (h === 'busway') h = 'bus_guideway'
   else if (!DOOR.has(h)) return null // construction, proposed, platform, corridor, elevator, ...
@@ -30,5 +31,18 @@ export function tagsVanOsm(o) {
   if (o.bridge && o.bridge !== 'no') t.bridge = 'yes'
   else if (o.tunnel && o.tunnel !== 'no') t.tunnel = 'yes'
   if (o.layer && o.layer !== '0' && /^-?\d+$/.test(o.layer)) t.layer = String(Number(o.layer))
+  return t
+}
+
+/**
+ * Een veerpont (bron_pbf.py: route=ferry als highway=ferry). Niet in de kaarttegels (de app leest daar alleen
+ * wegen), wel in de graaf: highway=ferry (kosten: kern.js VEER_FACTOR), foot, en duur en seizoen voor later
+ * (de planner kan ermee rekenen). Openingstijden en naam staan in de POI-laag veerponten (zelfde OSM-id).
+ */
+function veerTags(o) {
+  const t = { highway: 'ferry' }
+  if (o.foot) t.foot = o.foot
+  if (o.duration) t.duration = o.duration
+  if (o.seasonal && o.seasonal !== 'no') t.seasonal = o.seasonal
   return t
 }
