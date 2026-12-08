@@ -6,6 +6,7 @@
 #
 # Niets gaat live. Uitkomst: samenvatting in de run en het artifact bgt-afgeleid (30 dagen, zodat
 # graaf-nl.yml een paar weken opnieuw kan bouwen zonder nieuwe download bij PDOK).
+# Alleen met de hand (workflow_dispatch): een push start hem niet meer, want één run haalt ~20 GB bij PDOK.
 name: BGT omzetten
 
 on:
@@ -14,11 +15,6 @@ on:
       stromen:
         description: 'Stromen voor onbegroeid terreindeel (de andere vier typen 1); samen hooguit 6 (beslissing 7)'
         default: '2'
-  push:
-    branches-ignore: [main]
-    paths:
-      - .github/workflows/bgt.yml
-      - tools/bgt/**
 
 permissions:
   contents: read

@@ -12,17 +12,13 @@
 # een andere branch dan main. Tijden en geheugen: GNU time (wandklok en maximaal RSS).
 name: Fase 0 heel Nederland
 
+# Alleen met de hand: een eenmalige meting met zware belasting voor PDOK.
 on:
   workflow_dispatch:
     inputs:
       kalibratie:
         description: 'Provincies met de echte bouw (BGT-tegels + AHN), met spaties; "alle" = alle 12 (zware belasting voor PDOK)'
         default: 'utrecht drenthe'
-  push:
-    branches-ignore: [main]
-    paths:
-      - .github/workflows/fase0.yml
-      - tools/fase0/**
 
 permissions:
   contents: read
