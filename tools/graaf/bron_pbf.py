@@ -7,6 +7,10 @@ OpenStreetMap-extract (Geofabrik, .osm.pbf), bijgesneden tot een bbox, als ndjso
 
 Schrijft uit.ndjson (één element per regel) en uit.json (bron, datum van het extract). De tags gaan
 ruw mee; bouw.mjs brengt ze terug tot wat de app uit de kaarttegels kent (osmtags.mjs).
+
+Veerponten (route=ferry-ways) gaan mee als weg met de synthetische tag highway=ferry, als voetgangers mee
+mogen (zelfde regel als kern.js alleenMetKaartje: niet foot=no/private, en niet access=no/private zonder
+foot=yes/designated/permissive). Zo komen ze in de graaf (kosten: kern.js VEER_FACTOR).
 """
 import json
 import sys
@@ -14,6 +18,7 @@ import sys
 import osmium
 
 TAGS = ('highway', 'surface', 'access', 'foot', 'service', 'bridge', 'tunnel', 'layer', 'area', 'natural')
+VEER_TAGS = ('route', 'foot', 'access', 'bicycle', 'duration', 'seasonal', 'opening_hours')
 POI = {
     ('amenity', 'drinking_water'): 'water', ('amenity', 'cafe'): 'horeca', ('amenity', 'restaurant'): 'horeca',
     ('amenity', 'fast_food'): 'horeca', ('amenity', 'pub'): 'horeca', ('amenity', 'bar'): 'horeca',
@@ -34,12 +39,18 @@ def is_trein(t):
     return not museum and (t.get('train') == 'yes' or t.get('operator', '').startswith('NS') or t.get('network', '').startswith('NS'))
 
 
+def veer_voor_voet(t):
+    """Een veerpont waar je te voet mee mag (zelfde regel als kern.js alleenMetKaartje, omgekeerd)."""
+    footok = t.get('foot') in ('yes', 'designated', 'permissive')
+    return t.get('foot') not in ('no', 'private') and (footok or t.get('access') not in ('no', 'private'))
+
+
 class Lezer(osmium.SimpleHandler):
     def __init__(self, uit, bbox):
         super().__init__()
         self.uit = uit
         self.w, self.s, self.e, self.n = bbox
-        self.aantal = {'way': 0, 'poi': 0, 'station': 0}
+        self.aantal = {'way': 0, 'poi': 0, 'station': 0, 'veer': 0}
 
     def binnen(self, lat, lon):
         return self.s <= lat <= self.n and self.w <= lon <= self.e
@@ -67,7 +78,10 @@ class Lezer(osmium.SimpleHandler):
 
     def way(self, w):
         t = w.tags
-        if 'highway' not in t and t.get('natural') != 'beach':
+        veer = t.get('route') == 'ferry'  # wint van een (foutieve) highway-tag op dezelfde way
+        if veer and not veer_voor_voet(t):
+            return
+        if not veer and 'highway' not in t and t.get('natural') != 'beach':
             return
         try:
             geom = [[round(nd.location.lat, 7), round(nd.location.lon, 7)] for nd in w.nodes]
@@ -75,7 +89,12 @@ class Lezer(osmium.SimpleHandler):
             return
         if len(geom) < 2 or not any(self.binnen(la, lo) for la, lo in geom):
             return
-        self.schrijf({'soort': 'way', 'osm': w.id, 'tags': {k: t[k] for k in TAGS if k in t}, 'geometry': geom})
+        if veer:
+            tags = {'highway': 'ferry', **{k: t[k] for k in VEER_TAGS if k in t}}
+            self.aantal['veer'] += 1
+        else:
+            tags = {k: t[k] for k in TAGS if k in t}
+        self.schrijf({'soort': 'way', 'osm': w.id, 'tags': tags, 'geometry': geom})
 
 
 def main():

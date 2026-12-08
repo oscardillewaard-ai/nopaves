@@ -7,7 +7,8 @@
 //   knopen (n):    lat Int32 Δ (×1e7), lon Int32 Δ (×1e7), hoogte Int16 Δ (dm; 32767 = onbekend)
 //   wegstukken (m): van Int32 (Δ t.o.v. naar van het vorige wegstuk), naar Int32 (Δ t.o.v. van),
 //                  tag Uint16 (index in kop.tags), klasse Uint8 (eindoordeel 0..4 = kern.js KLASSEN),
-//                  vlag Uint8 (1 afgesloten, 2 strand, 4 paadje, 8 in natuur (toegangskaart-gebied), 16 twijfel),
+//                  vlag Uint8 (1 afgesloten, 2 strand, 4 paadje, 8 in natuur (toegangskaart-gebied), 16 twijfel,
+//                  32 veerpont; public/blokgraaf.js VLAG),
 //                  op Uint8 en af Uint8 (dm, max 255), osm Int32 Δ (OSM-way-id, 0 = onbekend),
 //                  rleAantal Uint8, extraAantal Uint16
 //   oordeel per meetpunt (r runs): rleN Uint16, rleOordeel Uint16 (index in kop.oordelen)
