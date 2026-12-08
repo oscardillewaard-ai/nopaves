@@ -148,3 +148,6 @@ test('delta: citygml-velden (waardeOnbekend = leeg), weg/zet in volgorde, pasToe
   assert.deepEqual(per, { [sleutelTekst(sleutel('wegdeel|A'))]: 'half verhard', [sleutelTekst(sleutel('wegdeel|B'))]: 'onverhard', [sleutelTekst(sleutel('wegdeel|C'))]: 'zand' })
   fs.rmSync(map, { recursive: true })
 })
+
+// TIJDELIJK (branch exp/falende-test-bewijs): bewijs dat de graafworkflow faalt als een test faalt.
+test('bewust falende test', () => assert.equal(1, 2))
