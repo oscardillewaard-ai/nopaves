@@ -163,3 +163,59 @@ test('slaapplekken: dataset lezen, OSM koppelen, stations en filters met telling
   assert.ok(!r3.over.some((p) => p.naam === 'Camping Elders'))
   assert.ok(r3.over.some((p) => p.hond === 'onbekend'), 'onbekend blijft staan')
 })
+
+// ---------- planner met een nep-router ----------
+const { planVoorstellen, rekenEtappes, totalen, zachtTussenMaker } = await import('../public/kamperen/planner.js')
+
+/** Nep-router: rechte lijn met tussenpunten, 1,25 × hemelsbreed, eerste helft onverhard. */
+async function nepRouteer(punten) {
+  const [a, b] = punten
+  const n = 50
+  const coords = Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n])
+  const m = Geo.afstand(a, b)
+  return { coords, km: (m * 1.25) / 1000, zacht: 0.5, stijgen: 20, dalen: 20, stukken: [{ van: 0, tot: m / 2, zacht: true }, { van: m / 2, tot: m, zacht: false }] }
+}
+
+test('planner: zacht-aandeel tussen twee punten van de basisroute', () => {
+  const z = zachtTussenMaker([{ van: 0, tot: 1000, zacht: true }, { van: 1000, tot: 3000, zacht: false }])
+  assert.equal(z(0, 1), 1)
+  assert.equal(z(0, 2), 0.5)
+  assert.equal(z(1, 3), 0)
+})
+
+test('planner: voorstellen van A naar B, dicht op de datum valt af, etappes via de slaapplekken', async () => {
+  const trip = Model.nieuweTocht({ start: { naam: 'A', coords: [52.0, 5.0] }, eind: { naam: 'B', coords: [52.0, 5.88] }, startdatum: '2027-07-01', nachten: 2, vermoeidheid: 0 })
+  // ~60 km; plekken op ~1/3 en ~2/3, een paar ernaast
+  const plek = (naam, lon, open) => ({ id: naam, naam, categorie: 'Trekkersveld', coords: [52.005, lon], open })
+  const plekken = [plek('p1', 5.29, 'ja'), plek('p2', 5.3, 'nee'), plek('p3', 5.58, 'ja'), plek('p4', 5.6, 'ja'), plek('p5', 5.45, 'ja')]
+  const openOp = (p) => (p.open === 'ja' ? 'open' : 'dicht')
+  const r = await planVoorstellen(trip, { plekken, routeer: nepRouteer, openOp })
+  assert.ok(r.voorstellen.length >= 1)
+  const v = r.voorstellen[0]
+  assert.equal(v.etappes.length, 3)
+  assert.ok(!v.ids.includes('p2'), 'p2 is dicht')
+  assert.equal(v.etappes[0].datum, '2027-07-01')
+  // tweede voorstel is anders dan het eerste
+  if (r.voorstellen[1]) assert.notDeepEqual(r.voorstellen[1].ids, v.ids)
+  const etappes = await rekenEtappes(trip, v.etappes, { routeer: nepRouteer })
+  assert.equal(etappes[0].van.naam, 'A')
+  assert.equal(etappes[1].van.naam, v.etappes[0].slaapplek.naam)
+  assert.equal(etappes[2].naar.naam, 'B')
+  assert.ok(etappes.every((e) => e.tijd.minuten > 0))
+  const t = totalen(etappes)
+  assert.equal(t.nachten, 2)
+  assert.ok(t.km > 60 && t.km < 85, `${t.km} km`)
+  // alleen dag 2 opnieuw: dag 1 en 3 houden hun route
+  let n = 0
+  const tel = async (p) => { n++; return nepRouteer(p) }
+  const opnieuw = await rekenEtappes(trip, etappes, { routeer: tel }, { vanaf: 2, tot: 2 })
+  assert.equal(n, 1)
+  assert.equal(opnieuw[0].route, etappes[0].route)
+})
+
+test('planner: geen plek in de corridor geeft een eerlijke melding', async () => {
+  const trip = Model.nieuweTocht({ start: { naam: 'A', coords: [52.0, 5.0] }, eind: { naam: 'B', coords: [52.0, 5.88] }, nachten: 2 })
+  const r = await planVoorstellen(trip, { plekken: [{ id: 'x', naam: 'ver', categorie: 'Trekkersveld', coords: [52.3, 5.4] }], routeer: nepRouteer })
+  assert.equal(r.voorstellen.length, 0)
+  assert.match(r.meldingen[0], /Geen slaapplek binnen 3 km van de route/)
+})
