@@ -39,6 +39,16 @@ jobs:
           node-version: 22
       - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool time
 
+      # Eerst de unit-tests (ook die van het samenvoegen): een fout stopt de run vóór de download en de bouw.
+      - run: npm ci
+      - name: Unit-tests (faalt als een test faalt of als er geen tests draaiden)
+        shell: bash
+        run: |
+          (npm run test:unit && npm run test:graaf) 2>&1 | tee unit.txt
+          N=$(grep -oP '^# tests \K[0-9]+' unit.txt | paste -sd+ | bc)
+          [ "${N:-0}" -gt 0 ] || { echo "::error::Geen unit-tests gedraaid"; exit 1; }
+          echo "::notice::$N unit-tests geslaagd"
+
       - name: Versie (één keer, voor alle provincies)
         id: versie
         run: echo "versie=nl$(date -u +%Y%m%d)-r${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"

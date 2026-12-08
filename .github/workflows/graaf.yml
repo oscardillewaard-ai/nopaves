@@ -40,6 +40,22 @@ jobs:
 
       - run: pip install osmium
 
+      # Eerst de unit-tests: ze hangen niet van de nieuwe graaf af, dus een fout stopt de run binnen een minuut
+      # (vóór de download en de bouw). 'shell: bash' zet pipefail aan, zodat tee een fout niet verbergt, en de
+      # telling voorkomt dat een run met nul tests als geslaagd telt. De stap duurt < 1 s (51+ tests in ~0,6 s):
+      # "0 s" in de stappenlijst betekent dus niet dat er niets draaide.
+      - run: npm ci
+
+      - name: Unit-tests (vóór de bouw; faalt als een test faalt of als er geen tests draaiden)
+        shell: bash
+        run: |
+          npm run test:unit 2>&1 | tee unit.txt
+          N=$(grep -oP '^# tests \K[0-9]+' unit.txt | tail -1)
+          F=$(grep -oP '^# fail \K[0-9]+' unit.txt | tail -1)
+          [ "${N:-0}" -gt 0 ] || { echo "::error::Geen unit-tests gedraaid"; exit 1; }
+          [ "${F:-1}" -eq 0 ] || { echo "::error::$F unit-tests mislukt"; exit 1; }
+          echo "::notice::$N unit-tests geslaagd"
+
       # BGT-tegels (max 30 dagen oud) en AHN-blokken bewaren tussen de runs: zo halen we bij PDOK
       # alleen op wat verouderd is, niet elke week alles opnieuw.
       - uses: actions/cache@v5
@@ -79,11 +95,6 @@ jobs:
           if git ls-tree -d --name-only HEAD "public/graaf/$VERSIE" | grep -q .; then echo "Versie $VERSIE bestaat al"; exit 1; fi
           echo "VERSIE=$VERSIE" >> $GITHUB_ENV
           node --max-old-space-size=12000 tools/graaf/bouw.mjs --bron ~/osm/regio.ndjson --versie $VERSIE
-
-      - run: npm ci
-
-      - name: Unit-tests
-        run: npm run test:unit
 
       - name: Ondergrondoordeel tegen de app (eis >= 98%)
         run: NODE_USE_ENV_PROXY=1 OORDEEL_MIN=98 node --max-old-space-size=8000 tools/graaf/vergelijk_oordeel.mjs oordeel.json
