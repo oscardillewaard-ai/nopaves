@@ -665,3 +665,33 @@ heen en terug; dat blijft een punt voor de score, niet voor de graaf.
   buiten elke provinciegrens, dus geen provincie bouwt het en `samenvoeg.mjs` ziet het als buitenland. Gevolg:
   op die eilanden valt de app terug op de kaarttegels (juist, maar traag) en de boot naar Terschelling op
   BRouter. Oplossing in de build; zie issue #36.
+
+## Browsermeting heel NL tegen de tegels (2026-12-09)
+
+**Browsermeting (2026-12-09)**: `tools/onverhard/benchmark_snelheid.mjs` groep `nl`, `?graaf=nl` tegen
+`?graaf=tegels`, 3× koud en 3× warm (mediaan; de opdracht vraagt lichte metingen), tijd tot het definitieve
+resultaat. Alle 30 runs per kant geslaagd, 0 m verboden stukken. Ruwe cijfers: `docs/graaf-nl/browser-nl-tegels.json`.
+
+| Geval | Koud tegels → NL (s) | Winst | Warm tegels → NL (s) | Score tegels → NL | Router/graaf (tegels → NL) |
+|---|---|---|---|---|---|
+| rondje-10 Kootwijkerzand | 9,8 → 1,5 | 85% | 3,7 → 1,8 | 79 → 88 | Nopave op tegels → Nopave op NL |
+| A naar B Ermelo station → Garderen | 12,3 → 1,8 | 86% | 3,3 → 1,8 | **75 → 69** | BRouter → Nopave op NL |
+| rondje-10 Valkenburg | 8,6 → 2,8 | 67% | 4,4 → 3,3 | **78 → 76** | Nopave op tegels → Nopave op NL |
+| A naar B Middelburg station → Veere | 8,0 → 1,1 | 86% | 5,0 → 1,5 | 64 → 66 | BRouter → Nopave op NL |
+| rondje-10 Appelscha | 8,3 → 2,5 | 70% | 3,7 → 2,8 | 80 → 81 | Nopave op tegels → Nopave op NL |
+
+**Beslisregel 1 voor `?graaf=nl`: niet gehaald.** Sneller: ja (67–86%, eis ≥ 40%). Oordeel: ja (99,3–100% in de
+Node-poort). Score gelijk of hoger: 3 van 5 (eis ≥ 90%). Waarom Ermelo → Garderen in de browser 69 haalt en in
+de Node-poort 75 weet ik niet; issue #39.
+
+**Besluit (de veiligste keuze):**
+- De standaard van de app blijft zoals hij is (`STANDAARD_GRAAF`: regio Delft, daarbuiten de tegels). Heel NL
+  alleen met `?graaf=nl`.
+- `goedgekeurd.txt` (de graaf in de site, zonder dat hij de standaard wordt) in een **aparte kleine PR, ná** de
+  grote PR en een geslaagde deploy daarvan. Waarom: de kampeerplanner leest standaard `nl` en haalt daar zijn
+  POI-lagen uit (OSM-campings, parkeren, afsluitingen, veerponten); zonder die graaf valt hij terug op de eigen
+  dataset (468 plekken) zonder die lagen, en rekent hij buiten Delft via de tegels of BRouter. De gewone app
+  verandert er niet door. Mislukt die deploy, dan blijft de site zoals hij was; terugdraaien is één regel.
+- Gecontroleerd: de bijlage via de REST-API (159 MB in 7 s), uitgepakt en `controleer.mjs`: 1.676 blokken,
+  alle hashes in orde, `actueel.json` erbij. Niet gecontroleerd: `gh release download` zelf (die gebruikt hier
+  GraphQL en dat is in deze omgeving dicht; in GitHub Actions niet).

@@ -35,7 +35,7 @@ start en opnieuw na elke mijlpaal).
 |---|---|---|
 | A0 Stand van zaken | klaar | zie hieronder |
 | A1 Losse eindjes | klaar | testsstap bewezen (run 48112270001 faalt na 12 s), beslisregel op het totaal |
-| A2 Heel Nederland | bezig | fase 0–3 klaar (PR #26); fase 4: `?graaf=nl` werkt (terugval regio, dan tegels); poort in 5 regio's gemeten (Node); zeeblokken in r4 (409), drie kustgaten bij eilandpunten open (zie Testtochten); browsermeting koud/warm open |
+| A2 Heel Nederland | klaar | `?graaf=nl` werkt (terugval regio, dan tegels); poort in 5 regio's (Node) en browsermeting: 67–86% sneller, maar score 3 van 5 gelijk of hoger, dus niet de standaard (issue #39); graaf live via een aparte PR met `goedgekeurd.txt`; kustgaten issue #36 |
 | A3 POI-lagen | klaar | release `graaf-nl20261209-r4` (run 48216269247, OSM 2026-12-08); volledigheid per laag in "A3. Volledigheid van de POI-lagen"; in de planner gebruikt voor campings, parkeren, afsluitingen en veerponten |
 | B11 Huttenkaart | klaar | acht modules overgenomen (herkomst per bestand), lessen in docs/HUTTENKAART-LESSEN.md |
 | B0 Kampeerdataset | klaar | `public/data/kampeerplekken.geojson` (468 plekken), samen met de OSM-campinglaag zodra die er is |
@@ -144,6 +144,34 @@ Lokaal getest met release `graaf-nl20261121-r1` (157 MB in 6,5 s gehaald via de 
 - Lange afstand voor de kampeerplanner: Leeuwarden → Appelscha als één A-naar-B: 72,4 km, 5,8 s, 277 MB
   geheugen in Node (Nopave op de NL-graaf). Ermelo → Nijmegen: de ellips raakt Duitsland, dus BRouter
   (75,6 km, 10,4 s). Beide bruikbaar als basisroute.
+
+**Browsermeting (2026-12-09)**: `tools/onverhard/benchmark_snelheid.mjs` groep `nl`, `?graaf=nl` tegen
+`?graaf=tegels`, 3× koud en 3× warm (mediaan; de opdracht vraagt lichte metingen), tijd tot het definitieve
+resultaat. Alle 30 runs per kant geslaagd, 0 m verboden stukken. Ruwe cijfers: `docs/graaf-nl/browser-nl-tegels.json`.
+
+| Geval | Koud tegels → NL (s) | Winst | Warm tegels → NL (s) | Score tegels → NL | Router/graaf (tegels → NL) |
+|---|---|---|---|---|---|
+| rondje-10 Kootwijkerzand | 9,8 → 1,5 | 85% | 3,7 → 1,8 | 79 → 88 | Nopave op tegels → Nopave op NL |
+| A naar B Ermelo station → Garderen | 12,3 → 1,8 | 86% | 3,3 → 1,8 | **75 → 69** | BRouter → Nopave op NL |
+| rondje-10 Valkenburg | 8,6 → 2,8 | 67% | 4,4 → 3,3 | **78 → 76** | Nopave op tegels → Nopave op NL |
+| A naar B Middelburg station → Veere | 8,0 → 1,1 | 86% | 5,0 → 1,5 | 64 → 66 | BRouter → Nopave op NL |
+| rondje-10 Appelscha | 8,3 → 2,5 | 70% | 3,7 → 2,8 | 80 → 81 | Nopave op tegels → Nopave op NL |
+
+**Beslisregel 1 voor `?graaf=nl`: niet gehaald.** Sneller: ja (67–86%, eis ≥ 40%). Oordeel: ja (99,3–100% in de
+Node-poort). Score gelijk of hoger: 3 van 5 (eis ≥ 90%). Waarom Ermelo → Garderen in de browser 69 haalt en in
+de Node-poort 75 weet ik niet; issue #39.
+
+**Besluit (de veiligste keuze):**
+- De standaard van de app blijft zoals hij is (`STANDAARD_GRAAF`: regio Delft, daarbuiten de tegels). Heel NL
+  alleen met `?graaf=nl`.
+- `goedgekeurd.txt` (de graaf in de site, zonder dat hij de standaard wordt) in een **aparte kleine PR, ná** de
+  grote PR en een geslaagde deploy daarvan. Waarom: de kampeerplanner leest standaard `nl` en haalt daar zijn
+  POI-lagen uit (OSM-campings, parkeren, afsluitingen, veerponten); zonder die graaf valt hij terug op de eigen
+  dataset (468 plekken) zonder die lagen, en rekent hij buiten Delft via de tegels of BRouter. De gewone app
+  verandert er niet door. Mislukt die deploy, dan blijft de site zoals hij was; terugdraaien is één regel.
+- Gecontroleerd: de bijlage via de REST-API (159 MB in 7 s), uitgepakt en `controleer.mjs`: 1.676 blokken,
+  alle hashes in orde, `actueel.json` erbij. Niet gecontroleerd: `gh release download` zelf (die gebruikt hier
+  GraphQL en dat is in deze omgeving dicht; in GitHub Actions niet).
 
 **Pipeline**: `bgt.yml` (run 48111214783) is geslaagd (68 min); het artifact `bgt-afgeleid` blijft 30 dagen.
 Daarmee kan `graaf-nl.yml` opnieuw bouwen met de POI-lagen en veerponten zodra A3 klaar is.
