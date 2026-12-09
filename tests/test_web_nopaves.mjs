@@ -1088,11 +1088,14 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
     await v.goto(`${basis}#p=52.0116,4.3571&rondje=6`)
     await v.waitForSelector('#planKnop:not([disabled])', { timeout: 20000 })
     await v.locator('#planKnop').click()
-    await v.waitForFunction(() => window.onverhard.bezig(), null, { timeout: 10000 })
+    // bezig wordt in de klik zelf gezet; de wachtfuncties hieronder kijken met een vaste tussentijd, niet per
+    // beeld (raf): in CI zonder GPU tekent de kaart met een lege cache zo zwaar dat beelden lang uitblijven
+    assert.ok(await v.evaluate(() => window.onverhard.bezig()), 'na de klik aan het rekenen')
+    const elke = { timeout: 15000, polling: 250 }
     await wc.setOffline(true)
-    await v.waitForFunction(() => /Geen internetverbinding/.test(document.getElementById('wacht').textContent), null, { timeout: 10000 })
+    await v.waitForFunction(() => /Geen internetverbinding/.test(document.getElementById('wacht').textContent), null, elke)
     await wc.setOffline(false)
-    await v.waitForFunction(() => /Weer verbonden/.test(document.getElementById('wacht').textContent), null, { timeout: 10000 })
+    await v.waitForFunction(() => /Weer verbonden/.test(document.getElementById('wacht').textContent), null, elke)
     assert.doesNotMatch(await v.locator('#wacht').textContent(), /Dit duurt lang/, 'weer verbonden zegt niet dat het lang duurt')
     await wc.unroute(/\/graaf(-nl)?\//)
     for (const r of vast) await r.continue().catch(() => {})
