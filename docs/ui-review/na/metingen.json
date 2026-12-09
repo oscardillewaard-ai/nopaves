@@ -1,7 +1,7 @@
 {
   "sheetBegin": {
     "venster": 844,
-    "sheet": 393
+    "sheet": 395
   },
   "aria": "- link \"Naar het planpaneel\":\n  - /url: \"#paneel\"\n- region \"Kaart\"\n- button \"Kaartlagen\"\n- text: 30 km\n- link \"Leaflet\":\n  - /url: https://leafletjs.com\n- link \"OpenFreeMap\":\n  - /url: https://openfreemap.org\n- text: ©\n- link \"OpenMapTiles\":\n  - /url: https://www.openmaptiles.org/\n- text: · ©\n- link \"OSM\":\n  - /url: https://www.openstreetmap.org/copyright\n- main:\n  - button \"Paneel groter of kleiner\"\n  - heading \"Nopav.es\" [level=1]: no pav .es\n  - button \"Uitleg\": \"?\"\n  - region \"Plan een route\":\n    - group \"Soort route\":\n      - button \"Rondje\" [pressed]\n      - button \"Station\"\n      - button \"A naar B\"\n      - button \"Meer\"\n    - text: Tik op de kaart of gebruik je locatie daar begint je route\n    - button \"Gebruik mijn locatie\"\n    - button \"Zoek een plek\"\n    - button \"1 km korter\"\n    - button \"Afstand, tik om te typen\": \"10\"\n    - 'button \"Eenheid: km (stel een tempo in voor minuten)\" [disabled]': km\n    - button \"1 km langer\"\n    - button \"5 km\": \"5\"\n    - button \"10 km\" [pressed]: \"10\"\n    - button \"15 km\": \"15\"\n    - button \"20 km\": \"20\"\n    - button \"Voorkeuren Paadjes · strand overslaan\"\n    - button \"Plan rondje Tik je start op de kaart\" [disabled]",
   "knopVraagteken": 0,
@@ -29,15 +29,15 @@
   },
   "waterFoutNaMs": 4,
   "waterFout": "Dat punt ligt in het water. Kies een plek op land.",
-  "sheetMetStart": 378,
-  "rondjeDelftMs": 2575,
+  "sheetMetStart": 380,
+  "rondjeDelftMs": 4210,
   "rekenTekstZichtbaar": {
-    "piekbalk": "61\nGemengd\n10,6 km · 68% onverhard · 0% half · voorlopig · nog bezig: officiële kaart, andere routes, hoogte, water\nGPX",
-    "status": "Ondergrond van rondje 1 van 5 controleren: 15 van 47 kaarttegels",
+    "piekbalk": "Even rekenen…\nStop",
+    "status": "Rondjes zoeken…",
     "statusZichtbaar": "rect(0px, 0px, 0px, 0px)"
   },
-  "rondjeUtrechtMs": 12518,
-  "eersteUtrechtMs": 2411,
+  "rondjeUtrechtMs": 12439,
+  "eersteUtrechtMs": 3585,
   "offline": "(geen fout)",
   "pcPaneel": {
     "paneelHoogte": 406,
