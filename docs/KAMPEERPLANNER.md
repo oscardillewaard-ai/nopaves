@@ -2,7 +2,7 @@
 
 ## Samenvatting (gewone taal)
 
-*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 09:10 UTC:
+*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 10:20 UTC:
 
 - **Kampeerplanner werkt** (nog achter `?kamperen=1`, eigen pagina `kamperen.html`): start en eind kiezen,
   datum, nachten, filters met tellingen → 2–3 voorstellen → een voorstel uitwerken tot een dagplanning met
@@ -20,7 +20,9 @@
   zijn opgelost (zie "Testtochten").
 - **Nieuwe look doorgevoerd (C3)** en de kampeerplanner staat in de gewone app: Meer → Kampeertocht. De
   veerpont noemt nu naam, rederij en vaartijd uit OpenStreetMap.
-- Nog te doen: de browsermeting voor heel NL (A2), de volledige testronde met alle vlaggen, de PR naar main.
+- **Heel NL gemeten in de browser**: 67–86% sneller dan de tegels, maar de score is niet overal gelijk of hoger
+  (3 van 5), dus heel NL wordt nog niet de standaard (issue #39); de graaf gaat live via een aparte kleine PR.
+- Nog te doen: de PR naar main (code-review, samenvoegen als `test` groen is), daarna de PR met `goedgekeurd.txt`.
 
 ## Hervatten
 
@@ -312,6 +314,18 @@ Volledig, na het samenvoegen van C3 en de knop (commit 6faa11e): lint schoon, un
 49 stappen en pc 48 stappen, kampeerplanner 32 stappen (telefoon en pc). Vlaggen in de suite: `?ui=oud`,
 `?router=eigen` (= nopave), `?router=brouter`, `?graaf=tegels` en nu ook `?stations=ringen` (had geen test; nu
 Station 15 km vanaf je locatie met `?graaf=tegels`, want de ringen werken alleen bij de tegels: 4 routes).
+
+**De planner nagekeken na C3** (testtocht 2 opnieuw, pc en telefoon, licht en donker): de panelen zijn pixel voor
+pixel gelijk aan vóór C3 (alleen de kaart verschilt: tegels nog aan het laden). Wel gevonden, al van vóór C3: de
+dagtegel zei "100% onverhard" en de strook eronder "onverhard 98% · half verhard 2%". Opgelost (72ad984):
+onverhard betekent nu overal in de planner alleen de klasse onverhard, net als de strook en de gewone app
+("31% onverhard · 44% half"); de planner plant nog wel op zacht (grind is voor een loper ook goed). Tocht 2
+gaat daarmee van 99% naar 87% onverhard.
+
+**Visuele test** (in CI niet-blokkerend): alle 16 basisbeelden vielen om door de nieuwe look, met een lege kaart
+(het zwevende paneel laat de kaart de hele breedte gebruiken, dus andere tegels dan in de opname). Opnieuw
+opgenomen en vernieuwd, nagekeken (kaart, paneel, route), daarna 16 van 16. Ook groen: `test:graaf` (2) en
+`test:pbf` (8).
 
 Onderweg twee testfouten, geen fouten in de app:
 - De nieuwe kampeerknop-test wachtte op de kop "Kampeertocht", die op de telefoon verborgen staat; nu de tabtitel.
