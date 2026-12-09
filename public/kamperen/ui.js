@@ -6,6 +6,7 @@ import * as S from './slaapplekken.js'
 import * as P from './planner.js'
 import * as Geo from './geo.js'
 import * as H from './paneel.js'
+import * as Lus from './lus.js'
 import { maakKaart, plekkenLaag, routeLaag } from './kaart.js'
 import { maakRouteer, laadStations, laadPoiLaag, laadDataset } from './koppeling.js'
 import { openOp, helejaar } from './seizoen.js'
@@ -38,6 +39,9 @@ const st = {
   filter: null,
   perSoort: {},
   zoek: { start: leegZoek(), eind: leegZoek() },
+  zoekVast: { tekst: '', resultaten: [] }, // vaste camping zoeken op naam
+  parkeren: undefined, // lus: parkeersuggesties (undefined = nog zoeken, null = geen laag)
+  dubbel: null, // lus en vaste camping: { aandeel, dubbelKm } als alle dagen gerekend zijn
   kies: null, // 'start' | 'eind': het volgende klikje op de kaart
   bezig: null,
   fout: null,
@@ -136,10 +140,15 @@ function herstelPlan() {
     bewaar()
     return
   }
-  st.etappes = t.etappes.map((e) => ({ slaapplek: e.slaapplek ? st.perId.get(e.slaapplek) : null, variant: e.variant, rust: e.rust }))
+  st.etappes = t.etappes.map((e) => ({ slaapplek: e.slaapplek ? st.perId.get(e.slaapplek) : null, variant: e.variant, rust: e.rust, ...extraVan(e, t) }))
   st.fase = 'plan'
   st.dagNu = 0
   rekenPlan()
+}
+
+/** Wat een etappe uit de link extra meeneemt: tussenpunten (lus), rondje en keuze (vaste camping, andere route). */
+function extraVan(e, t) {
+  return { ...(e.via ? { via: e.via } : {}), ...(e.rondje ? { rondje: true, doel: t.dagKm } : {}), ...(e.keuze != null ? { keuze: e.keuze } : {}) }
 }
 
 // ---------- tekenen ----------
@@ -223,7 +232,7 @@ function tekenKaart() {
   const t = st.trip
   const verborgen = new Set()
   if (st.fase === 'voorstellen' && st.voorstel && st.voorstel.voorstellen.length) {
-    routes.neutraal(st.voorstel.basis.coords)
+    routes.neutraal(st.voorstel.basis ? st.voorstel.basis.coords : st.voorstel.voorstellen[st.keuze].schets)
     st.voorstel.voorstellen.forEach((v, i) => {
       if (i === st.keuze) return
       v.etappes.forEach((e) => { if (e.slaapplek) routes.nacht(e.dag, e.slaapplek, { klein: true }) })
@@ -247,7 +256,7 @@ function tekenKaart() {
     if (st.dagNu != null) routes.licht(st.dagNu)
   }
   if (st.nood && st.nood.route) routes.neutraal(st.nood.route.coords)
-  routes.startEind(t.start, t.eind)
+  if (t.modus !== 'vast') routes.startEind(t.start, t.eind, { label: t.modus === 'lus' ? 'Auto' : null }) // bij een vaste camping is de tent de pin
   const lijst = st.filter ? st.filter.over : st.alle
   const datum = t.startdatum ? M.datumVanDag(t.startdatum, 1) : null
   plekken.teken(lijst, { status: (p) => (datum ? statusVan(p, datum) : 'onbekend'), verborgen })
@@ -280,13 +289,48 @@ const foutTekst = (e) => (e && e.message ? e.message.replace(/^Error: /, '') : S
 
 // ---------- opzet ----------
 function wijzig(fn, { opnieuwTekenen = true } = {}) {
+  const oudeStart = st.trip.start && st.trip.start.coords.join()
   fn(st.trip)
   if (st.fase === 'opzet') st.trip.etappes = []
   bewaar()
+  if ((st.trip.start && st.trip.start.coords.join()) !== oudeStart || st.parkeren === undefined) laadParkeren()
   filter()
   if (opnieuwTekenen) toonLinks()
   else { const el = $('#telling'); if (el) el.innerHTML = H.tellingHtml(st) }
   tekenKaart()
+}
+
+// ---------- lus: parkeren bij de start ----------
+let parkeerLaag // undefined = niet geladen, null = bestaat niet, anders de POI-laag
+let parkeerLaden = null
+async function laadParkeren() {
+  const t = st.trip
+  if (t.modus !== 'lus' || !t.start) { st.parkeren = undefined; return }
+  if (parkeerLaag === undefined) {
+    st.parkeren = undefined
+    parkeerLaden = parkeerLaden || laadPoiLaag('parkeren').then((l) => { parkeerLaag = l || null })
+    await parkeerLaden
+  }
+  st.parkeren = parkeerLaag ? Lus.parkeerSuggesties(parkeerLaag, st.trip.start.coords) : null
+  if (st.fase === 'opzet') toonLinks()
+}
+
+/** Vaste camping zoeken op naam, in de plekken die door de filters komen. */
+function zoekVast(tekst) {
+  const q = tekst.trim().toLowerCase()
+  st.zoekVast = { tekst, resultaten: q.length < 2 ? [] : (st.filter ? st.filter.over : st.alle).filter((p) => p.naam.toLowerCase().includes(q)).slice(0, 6) }
+  toonLinks()
+}
+
+function kiesVast(p) {
+  if (!p) return
+  wijzig((t) => { t.vast = { id: p.id, naam: p.naam, coords: p.coords } })
+  st.zoekVast = { tekst: '', resultaten: [] }
+  kaart.setView(p.coords, Math.max(kaart.getZoom(), 13))
+  if (st.details && st.details.soort === 'plek') toonRechts()
+  toonLinks()
+  const knop = $('[data-actie="voorstellen"]')
+  if (knop) knop.focus()
 }
 
 const zoekTimers = {}
@@ -358,13 +402,15 @@ async function kiesOpKaart(wat, punt) {
 let ladenFrame = null
 async function maakVoorstellen() {
   const t = st.trip
-  if (!t.start || !t.eind) {
-    toast('Kies eerst een start en een eind.')
-    const el = $(!t.start ? '#z-start' : '#z-eind')
+  const nodig = H.nogNodig(t)
+  if (nodig) {
+    toast(nodig)
+    const el = $(t.modus === 'vast' ? '#z-vast' : !t.start ? '#z-start' : '#z-eind')
     if (el) el.focus()
     return
   }
   if (!st.filter) return toast('De slaapplekken laden nog even.')
+  if (t.modus === 'vast') return werkUitVast()
   if (st.afbreken) st.afbreken.abort()
   const ac = new AbortController()
   st.afbreken = ac
@@ -378,11 +424,13 @@ async function maakVoorstellen() {
     if (!ladenFrame) ladenFrame = requestAnimationFrame(() => { ladenFrame = null; if (st.fase === 'laden') toonLinks() })
   }
   try {
-    const v = await P.planVoorstellen(t, { plekken: st.filter.over, routeer, openOp: statusVan, meld, signal: ac.signal })
+    const v = t.modus === 'lus'
+      ? Lus.lusVoorstellen(t, { plekken: st.filter.over, openOp: statusVan })
+      : await P.planVoorstellen(t, { plekken: st.filter.over, routeer, openOp: statusVan, meld, signal: ac.signal })
     if (ac.signal.aborted) return
     Object.assign(st, { voorstel: v, keuze: 0, fase: 'voorstellen' })
     alles()
-    passKaart(v.basis.coords)
+    passKaart(v.basis ? v.basis.coords : v.voorstellen.length ? v.voorstellen[0].schets : [t.start.coords])
     const kop = $('.kop', links)
     if (kop) { kop.tabIndex = -1; kop.focus() }
   } catch (e) {
@@ -399,17 +447,31 @@ function kiesVoorstel(i) {
   toonLinks()
   tekenKaart()
   const v = st.voorstel.voorstellen[i]
-  passKaart([st.trip.start.coords, ...v.etappes.filter((e) => e.slaapplek).map((e) => e.slaapplek.coords), st.trip.eind.coords])
+  passKaart(v.schets || [st.trip.start.coords, ...v.etappes.filter((e) => e.slaapplek).map((e) => e.slaapplek.coords), st.trip.eind.coords])
 }
 
 function werkUit(i) {
   const v = st.voorstel.voorstellen[i]
   onthoud()
-  st.trip.etappes = v.etappes.map((e) => ({ slaapplek: e.slaapplek ? e.slaapplek.id : null, variant: 'standaard', rust: false, boekstatus: 'nog boeken' }))
+  const variant = st.trip.omweg > 0 ? 'groen' : 'standaard'
+  st.trip.etappes = v.etappes.map((e) => ({ slaapplek: e.slaapplek ? e.slaapplek.id : null, variant, rust: false, boekstatus: 'nog boeken', ...(e.via ? { via: e.via } : {}) }))
   st.trip.nachten = v.etappes.filter((e) => e.slaapplek).length
   bewaar()
-  st.etappes = v.etappes.map((e) => ({ slaapplek: e.slaapplek, variant: 'standaard', rust: false }))
-  Object.assign(st, { fase: 'plan', dagNu: 0, details: null, eersteKeer: true })
+  st.etappes = v.etappes.map((e) => ({ slaapplek: e.slaapplek, variant, rust: false, ...(e.via ? { via: e.via } : {}) }))
+  Object.assign(st, { fase: 'plan', dagNu: 0, details: null, eersteKeer: true, dubbel: null })
+  rekenPlan()
+}
+
+/** Vaste camping: geen voorstellen, meteen elke dag een rondje. */
+function werkUitVast() {
+  const t = st.trip
+  const plek = st.perId.get(t.vast.id) || { ...t.vast, categorie: 'Camping (OSM)' }
+  onthoud()
+  const et = Lus.vastEtappes(t, plek)
+  st.trip.etappes = et.map((_, k) => ({ slaapplek: plek.id, variant: 'standaard', rust: false, boekstatus: 'nog boeken', rondje: true, keuze: k }))
+  bewaar()
+  st.etappes = et.map((_, k) => ({ slaapplek: plek, variant: 'standaard', rust: false, rondje: true, keuze: k, doel: t.dagKm }))
+  Object.assign(st, { voorstel: null, fase: 'plan', dagNu: 0, details: null, eersteKeer: true, fout: null, dubbel: null })
   rekenPlan()
 }
 
@@ -419,8 +481,8 @@ function vanNaar() {
   const t = st.trip
   st.etappes = st.etappes.map((e, i) => {
     const vorige = st.etappes[i - 1]
-    const van = i === 0 ? t.start : { naam: vorige.slaapplek.naam, coords: vorige.slaapplek.coords }
     const naar = e.slaapplek ? { naam: e.slaapplek.naam, coords: e.slaapplek.coords } : t.eind
+    const van = e.rondje && e.slaapplek ? naar : i === 0 ? t.start : { naam: vorige.slaapplek.naam, coords: vorige.slaapplek.coords }
     return { ...e, dag: i + 1, datum: M.datumVanDag(t.startdatum, i + 1), van, naar }
   })
 }
@@ -459,6 +521,7 @@ async function rekenPlan({ vanaf = 1, tot = Infinity } = {}) {
     werkbalk()
     if (st.details && st.details.soort === 'dag' && st.details.i === d - 1) toonRechts()
   }
+  st.dubbel = st.trip.modus !== 'ab' && st.etappes.every((e) => e.rust || e.route) ? P.overlapTocht(st.etappes) : null
   if (st.eersteKeer) {
     st.eersteKeer = false
     passKaart(st.etappes.flatMap((e) => (e.route ? [e.route.coords[0], e.route.coords[e.route.coords.length - 1]] : [])).concat(st.etappes.flatMap((e) => (e.route ? e.route.coords.filter((_, k) => k % 50 === 0) : []))))
@@ -597,7 +660,7 @@ function zoekAlternatieven(i) {
 function gidsTrip() {
   const t = st.trip
   return {
-    naam: `${t.start ? t.start.naam : 'Start'} naar ${t.eind ? t.eind.naam : 'eind'}`,
+    naam: H.tochtNaam(t),
     startdatum: t.startdatum,
     personen: t.personen,
     hond: t.hond,
@@ -681,6 +744,51 @@ function gpx(dag = null) {
   toast(dag == null ? 'GPX van de hele tocht gedownload' : `GPX van dag ${dag + 1} gedownload`)
 }
 
+function gpxVariant(i, k) {
+  const x = st.details && Array.isArray(st.details.varianten) ? st.details.varianten[k] : null
+  if (!x) return
+  const g = gidsTrip()
+  const r = x.route
+  const naam = `${g.naam}, dag ${i + 1}, ${'ABC'[k]}`
+  g.etappes[i] = { ...g.etappes[i], km: r.km, onverhardPct: 100 * (r.zacht || 0), stijgen: r.stijgen, dalen: r.dalen, hoogte: r.hoogte,
+    lijn: r.optie && r.optie.traject ? r.optie.traject.coords : r.coords.map(([la, lo]) => [lo, la]) }
+  download(gpxBestandsnaam(naam, i), maakTochtGpx(g, { naam, dag: i }), 'application/gpx+xml')
+  toast(`GPX van variant ${'ABC'[k]} gedownload`)
+}
+
+async function vergelijkVarianten(i) {
+  if (st.details && st.details.varianten) { st.details = { soort: 'dag', i }; return toonRechts() }
+  st.details = { soort: 'dag', i, varianten: 'laden' }
+  toonRechts()
+  try {
+    const lijst = await P.variantenVan(st.trip, st.etappes[i], ctx())
+    if (!st.details || st.details.i !== i) return
+    st.details = { soort: 'dag', i, varianten: lijst }
+  } catch (e) {
+    if (!st.details || st.details.i !== i) return
+    st.details = { soort: 'dag', i, varianten: `Varianten rekenen lukte niet: ${foutTekst(e)}` }
+  }
+  toonRechts()
+  tekenVarianten()
+}
+
+function kiesVariant(i, k) {
+  const x = st.details.varianten[k]
+  onthoud()
+  const e = st.etappes[i]
+  Object.assign(st.trip.etappes[i], { variant: x.variant, ...(x.variant === 'anders' ? { keuze: x.keuze } : {}) })
+  st.etappes[i] = { ...e, variant: x.variant, keuze: x.keuze, route: x.route, varianten: { ...(e.varianten || {}), [x.variant]: x.route } }
+  bewaar()
+  vernieuw().then(tekenVarianten)
+}
+
+/** De varianten van de open dag in grijs met een letter op de kaart (de gekozen in kleur). */
+function tekenVarianten() {
+  const d = st.details
+  if (!d || !Array.isArray(d.varianten)) return
+  d.varianten.forEach((x, k) => { if (x.route !== st.etappes[d.i].route) routes.neutraal(x.route.coords, { letter: 'ABC'[k], opKlik: () => kiesVariant(d.i, k) }) })
+}
+
 function reisgids() {
   const w = window.open('', '_blank')
   if (!w) return toast('Je browser hield het nieuwe venster tegen. Sta pop-ups toe voor deze site.')
@@ -737,7 +845,8 @@ async function routeNaarStation(i) {
 let menuPunt = null
 function openMenu(punt, x, y) {
   menuPunt = punt
-  const items = [['start', 'Start hier'], ['eind', 'Eind hier'], ['buurt', 'Overnachting hier zoeken']]
+  const m = st.trip.modus
+  const items = [...(m === 'vast' ? [] : [['start', m === 'lus' ? 'Auto staat hier' : 'Start hier']]), ...(m === 'ab' ? [['eind', 'Eind hier']] : []), ['buurt', 'Overnachting hier zoeken']]
   menu.innerHTML = items.map(([a, t]) => `<button type="button" role="menuitem" data-menu="${a}">${t}</button>`).join('')
   menu.hidden = false
   const r = menu.getBoundingClientRect()
@@ -840,6 +949,7 @@ const ACTIES = {
     const veld = b.dataset.veld
     const d = +b.dataset.d
     wijzig((t) => {
+      if (veld === 'dagKm') t.dagKm = Math.min(60, Math.max(4, t.dagKm + d))
       if (veld === 'nachten') { t.nachten = Math.min(14, Math.max(1, (t.nachten || 2) + d)); t.kmPerDag = null }
       if (veld === 'personen') t.personen = Math.min(12, Math.max(1, t.personen + d))
     })
@@ -849,6 +959,40 @@ const ACTIES = {
     t.filters.soorten = t.filters.soorten.includes(s) ? t.filters.soorten.filter((x) => x !== s) : [...t.filters.soorten, s]
   }),
   voorstellen: maakVoorstellen,
+  modus: (b) => {
+    const m = b.dataset.modus
+    if (m === st.trip.modus) return
+    onthoud()
+    wijzig((t) => {
+      if (t.modus !== 'ab' && m === 'ab') t.eind = null // de auto of de camping is geen eindpunt meer
+      t.modus = m
+    })
+  },
+  parkeer: (b) => {
+    const x = st.parkeren && st.parkeren[+b.dataset.i]
+    if (!x) return
+    wijzig((t) => { t.start = { naam: x.naam || 'Parkeerplaats', coords: x.coords, station: false } })
+    kaart.setView(x.coords, Math.max(kaart.getZoom(), 14))
+    toast('Je start nu bij deze parkeerplaats')
+  },
+  'kies-vast': (b) => kiesVast(st.perId.get(b.dataset.id)),
+  'wis-vast': () => {
+    wijzig((t) => { t.vast = null })
+    const el = $('#z-vast')
+    if (el) el.focus()
+  },
+  'ander-rondje': (b) => {
+    const i = +b.dataset.i
+    onthoud()
+    const k = ((st.trip.etappes[i].keuze ?? i) + 1) % 4
+    st.trip.etappes[i].keuze = k
+    st.etappes[i] = { ...st.etappes[i], keuze: k }
+    bewaar()
+    rekenPlan({ vanaf: i + 1, tot: i + 1 })
+  },
+  'vergelijk-varianten': (b) => vergelijkVarianten(+b.dataset.i),
+  'kies-variant': (b) => kiesVariant(+b.dataset.i, +b.dataset.k),
+  'gpx-variant': (b) => gpxVariant(+b.dataset.i, +b.dataset.k),
   stop: () => {
     if (st.afbreken) st.afbreken.abort()
     st.fase = 'opzet'
@@ -913,6 +1057,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target
   if (el.dataset.zoek) zoek(el.dataset.zoek, el.value)
+  else if (el.dataset.zoekPlek) zoekVast(el.value)
 })
 document.addEventListener('change', (e) => {
   const el = e.target
@@ -926,6 +1071,8 @@ document.addEventListener('change', (e) => {
   else if (id === 'v-moe') wijzig((t) => { t.vermoeidheid = +el.value }, zonder)
   else if (id === 'v-strook') wijzig((t) => { t.corridorKm = +el.value }, zonder)
   else if (id === 'v-water') wijzig((t) => { t.waterKm = +el.value }, zonder)
+  else if (id === 'v-overlap') wijzig((t) => { t.maxOverlap = +el.value }, zonder)
+  else if (id === 'v-omweg') wijzig((t) => { t.omweg = +el.value }, zonder)
   else if (id === 'f-open') wijzig((t) => { t.filters.openOpDatum = el.checked }, zonder)
   else if (id === 'f-onbekend') wijzig((t) => { t.filters.onbekendToestaan = el.checked }, zonder)
   else if (id === 'f-jaar') wijzig((t) => { t.filters.heleJaar = el.checked }, zonder)
@@ -1016,5 +1163,6 @@ addEventListener('hashchange', () => {
 if (st.trip.start && st.trip.eind) passKaart([st.trip.start.coords, st.trip.eind.coords])
 alles()
 laadData()
+laadParkeren()
 // voor tests en foutzoeken (de Playwright-tests gebruiken de knoppen, niet dit)
 window.kamperen = { st }

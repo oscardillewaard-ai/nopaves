@@ -167,10 +167,10 @@ details.meer[open] summary::before { transform: rotate(45deg); }
 .dagen { list-style: none; margin: 0; padding: 0; }
 .dag { border-top: var(--scheiding); }
 .dag:last-child { border-bottom: var(--scheiding); }
-.dagknop { width: 100%; display: grid; grid-template-columns: 44px 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 6px; min-height: 64px;
-           text-align: left; background: none; border: 0; border-radius: var(--hoek); }
+.dagknop { width: 100%; display: grid; grid-template-columns: 44px 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 6px 10px 2px; min-height: 64px;
+           text-align: left; background: none; border: 0; border-left: 4px solid transparent; border-radius: var(--hoek); }
 .dagknop:hover, .dag.licht .dagknop { background: var(--vlak); }
-.dag[aria-current="true"] .dagknop { background: var(--vlak); box-shadow: inset 4px 0 0 var(--route); }
+.dag[aria-current="true"] .dagknop { background: var(--vlak); border-left: var(--keuze-rand); }
 .dagnr { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--hoek); background: var(--vlak-2); line-height: 1; }
 .dagnr b { font: var(--kop-gewicht) 18px/1 var(--kop); }
 .dagnr small { font-size: 11px; color: var(--inkt-2); }
@@ -329,3 +329,19 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
 .chip .vorm.tv { border-color: var(--route); border-radius: 3px; }
 .chip .vorm.osm { border-color: var(--inkt-3); border-style: dotted; }
 .chip[aria-pressed="true"] .vorm { border-color: var(--route-inkt); background: transparent; }
+
+/* varianten van een dag naast elkaar (B4) */
+.varianten { list-style: none; margin: var(--r-2) 0 var(--r-3); padding: 0; display: grid; gap: var(--r-2); }
+.varianten li { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--r-2); align-items: start; padding: var(--r-2); background: var(--vlak-2); border-radius: var(--hoek-vlak); }
+.varianten li[aria-current="true"] { border-left: var(--keuze-rand); padding-left: calc(var(--r-2) - 1px); }
+.varianten li[aria-current="true"] .letter { background: var(--route); color: var(--route-inkt); border-color: var(--route); }
+.varianten li > span:nth-child(2) { display: grid; gap: 2px; }
+.varianten li small { color: var(--inkt-2); }
+.varianten .knoppen { grid-column: 2; display: flex; gap: var(--r-2); margin: 0; }
+.varianten .knoppen .knop { flex: 1; }
+/* parkeren bij de start (lus) */
+.parkeerlijst { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 6px; }
+.parkeerlijst .knop { width: 100%; justify-content: flex-start; text-align: left; }
+.parkeerlijst .knop span { display: grid; }
+.parkeerlijst small { color: var(--inkt-2); font-weight: 400; }
+.boekkeuze.modus { margin-top: var(--r-2); }

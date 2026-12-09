@@ -163,7 +163,12 @@ export function routeLaag(kaart, { opDag, opNacht, opVoorstel }) {
     nadruk.eachLayer((l) => l.bringToBack())
   }
 
-  function startEind(start, eind) {
+  function startEind(start, eind, { label = null } = {}) {
+    // lus of vaste camping: start en eind vallen samen, één pin
+    if (start && eind && start.coords.join() === eind.coords.join()) {
+      L.marker(start.coords, { icon: pin(label || 'Start en eind', 'eindpin', [label ? 52 : 96, 28]), pane: 'pinnen', title: `${label || 'Start en eind'}: ${start.naam}`, keyboard: false }).addTo(pinnen)
+      return
+    }
     if (start) L.marker(start.coords, { icon: pin('Start', 'eindpin', [52, 28]), pane: 'pinnen', title: `Start: ${start.naam}`, keyboard: false }).addTo(pinnen)
     if (eind) L.marker(eind.coords, { icon: pin('Eind', 'eindpin', [52, 28]), pane: 'pinnen', title: `Eind: ${eind.naam}`, keyboard: false }).addTo(pinnen)
   }

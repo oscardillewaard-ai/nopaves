@@ -157,7 +157,9 @@ export async function rekenEtappes(trip, etappes, ctx, { vanaf = 1, tot = Infini
       let route
       if (e.rondje) {
         const lijst = await rondjes(trip, e, ctx)
-        route = lijst[(e.keuze ?? i) % lijst.length]
+        const k = e.keuze ?? i
+        route = lijst[k % lijst.length]
+        if (k >= lijst.length) route = { ...route, meldingen: [...(route.meldingen || []), `Er ${lijst.length === 1 ? 'is maar één rondje' : `zijn maar ${lijst.length} rondjes`} van deze lengte gevonden: dit rondje loop je vaker.`] }
       } else {
         const punten = [van.coords, ...(e.via || []), naar.coords]
         const anders = v === 'anders'
@@ -197,8 +199,21 @@ async function rondjes(trip, e, ctx) {
   const sleutel = `${e.slaapplek.coords.join()}|${km}`
   if (!cache.has(sleutel)) {
     const aantal = Math.min(4, Math.max(2, etappesMetRondje(trip)))
-    const p = ctx.routeer([e.slaapplek.coords], { soort: 'rondje', rondjeKm: km, alternatieven: aantal, signal: ctx.signal, meld: ctx.meld })
-      .then((r) => [r, ...(r.andere || [])])
+    const vraag = (x) => ctx.routeer([e.slaapplek.coords], { soort: 'rondje', rondjeKm: x, alternatieven: aantal, signal: ctx.signal, meld: ctx.meld })
+    const p = vraag(km).then(async (r) => {
+      const lijst = [r, ...(r.andere || [])]
+      if (lijst.length >= aantal) return lijst
+      // te weinig verschillende rondjes: nog één keer, 15% langer, en alleen wat echt anders is erbij
+      try {
+        const r2 = await vraag(km * 1.15)
+        for (const x of [r2, ...(r2.andere || [])]) {
+          if (lijst.length < aantal && lijst.every((y) => Geo.gedeeld(y.coords, x.coords) < 0.7)) lijst.push(x)
+        }
+      } catch (fout) {
+        if (ctx.signal && ctx.signal.aborted) throw fout
+      }
+      return lijst
+    })
     cache.set(sleutel, p)
     p.catch(() => cache.delete(sleutel))
   }
