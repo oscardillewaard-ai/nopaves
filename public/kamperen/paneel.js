@@ -411,6 +411,7 @@ export function dagDetailsHtml(st, i) {
   if (e.slaapplek && !e.rust) acties.push(`<button type="button" class="knop" data-actie="rustdag" data-i="${i}">Rustdag erna</button>`)
   if (e.rust) acties.push(`<button type="button" class="knop" data-actie="weg-rustdag" data-i="${i}">Rustdag weghalen</button>`)
   if (e.slaapplek && !e.rust && !e.rondje && st.etappes.filter((x) => x.slaapplek && !x.rust).length > 1) acties.push(`<button type="button" class="knop" data-actie="weg-nacht" data-i="${i}">Nacht ${nachtNr} weghalen</button>`)
+  if (e.via && t.modus === 'ab') acties.push(`<button type="button" class="knop" data-actie="weg-via" data-i="${i}">Tussenpunt weghalen</button>`)
   if (e.route) acties.push(`<button type="button" class="knop" data-actie="gpx-dag" data-i="${i}">${ico('gpx')}GPX van dag ${i + 1}</button>`)
   if (acties.length) delen.push(`<h3>Aanpassen</h3><div class="knoppen">${acties.join('')}</div>`)
   if (st.details && st.details.anders) delen.push(alternatievenHtml(st, i))

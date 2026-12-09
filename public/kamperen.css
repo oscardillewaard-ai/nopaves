@@ -348,3 +348,7 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
 /* offline klaar (B9) */
 .offline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .offline svg { width: 18px; height: 18px; stroke: var(--route); }
+/* greep om de route van de gekozen dag te verslepen (B10) */
+.routegreep { width: 22px; height: 22px; border-radius: 50%; background: var(--vlak); border: 3px solid var(--heide); cursor: grab; box-shadow: var(--schaduw-zwevend); }
+.leaflet-dragging .routegreep, .routegreep:active { cursor: grabbing; }
+.nachtpin { cursor: grab; }

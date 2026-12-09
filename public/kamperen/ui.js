@@ -79,7 +79,10 @@ if (typeof maakSheet === 'function') sheet = maakSheet({ kaart, main: $('#links'
 function passKaart(punten) {
   const geldig = punten.filter((p) => p && Number.isFinite(p[0]))
   if (geldig.length < 2) return
-  kaart.fitBounds(L.latLngBounds(geldig), { padding: [40, 40], maxZoom: 14 })
+  kaart.invalidateSize({ pan: false }) // het detailpaneel kan net open of dicht zijn gegaan
+  // telefoon: het blad bedekt de onderkant van de kaart; de route moet erboven passen
+  const blad = matchMedia('(max-width: 700px)').matches ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet-h')) || innerHeight / 2) : 0
+  kaart.fitBounds(L.latLngBounds(geldig), { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40 + Math.min(blad, innerHeight * 0.7)], maxZoom: 14 })
 }
 
 // ---------- opslag en ongedaan maken ----------
@@ -302,15 +305,20 @@ function tekenKaart() {
     })
   } else if (st.fase === 'plan') {
     let n = 0
+    const klaar = st.rekent.size === 0
     st.etappes.forEach((e, i) => {
       if (e.route) routes.dag(i, e.route)
       if (e.slaapplek && !e.rust) {
         n++
         verborgen.add(e.slaapplek.id)
-        routes.nacht(n, e.slaapplek)
+        routes.nacht(n, e.slaapplek, { opSleep: klaar && !e.rondje ? (punt) => sleepNacht(i, punt) : null })
       } else if (e.rust) n++
     })
-    if (st.dagNu != null) routes.licht(st.dagNu)
+    if (st.dagNu != null) {
+      routes.licht(st.dagNu)
+      const e = st.etappes[st.dagNu]
+      if (klaar && e && e.route && !e.rondje && !e.rust) routes.greep(e.route.coords, { opSleep: (punt) => sleepRoute(st.dagNu, punt) })
+    }
   }
   if (st.nood && st.nood.route) routes.neutraal(st.nood.route.coords)
   if (t.modus !== 'vast') routes.startEind(t.start, t.eind, { label: t.modus === 'lus' ? 'Auto' : null }) // bij een vaste camping is de tent de pin
@@ -614,7 +622,7 @@ function kiesDag(i, { details = false } = {}) {
   if (details || (st.details && st.details.soort === 'dag')) st.details = { soort: 'dag', i }
   toonLinks()
   toonRechts()
-  routes.licht(i)
+  tekenKaart() // licht de dag op en zet de greep op deze dag
   const e = st.etappes[i]
   if (e.route) passKaart(e.route.coords.filter((_, k) => k % 10 === 0).concat([e.route.coords[e.route.coords.length - 1]]))
   else if (e.slaapplek) kaart.setView(e.slaapplek.coords, Math.max(kaart.getZoom(), 12))
@@ -640,6 +648,37 @@ function vervang(i, plek) {
   bewaar()
   st.details = { soort: 'dag', i }
   rekenPlan({ vanaf: i + 1, tot })
+}
+
+/** Nachtpin losgelaten: de dichtstbijzijnde slaapplek (binnen 5 km) die door de filters komt. */
+function sleepNacht(i, punt) {
+  const huidig = st.etappes[i].slaapplek
+  const beste = (st.filter ? st.filter.over : st.alle).map((p) => ({ p, m: Geo.afstand(punt, p.coords) })).filter((x) => x.m <= 5000).sort((a, b) => a.m - b.m)[0]
+  if (!beste) { toast('Geen slaapplek binnen 5 km van die plek die door je filters komt.'); return tekenKaart() }
+  if (beste.p.id === huidig.id) return tekenKaart()
+  vervang(i, beste.p)
+  toast(`Nacht nu bij ${beste.p.naam}`)
+}
+
+/** Greep losgelaten: dag i loopt via dat punt (bij een lus vervangt het het tussenpunt op de ring). */
+function sleepRoute(i, punt) {
+  onthoud()
+  const via = [[Math.round(punt[0] * 1e5) / 1e5, Math.round(punt[1] * 1e5) / 1e5]]
+  st.trip.etappes[i].via = via
+  st.etappes[i] = { ...st.etappes[i], via, varianten: {} }
+  bewaar()
+  st.details = { soort: 'dag', i }
+  rekenPlan({ vanaf: i + 1, tot: i + 1 })
+  toast(`Dag ${i + 1} loopt nu via het punt dat je sleepte`)
+}
+
+function wegVia(i) {
+  onthoud()
+  delete st.trip.etappes[i].via
+  const { via: _via, ...rest } = st.etappes[i]
+  st.etappes[i] = { ...rest, varianten: {} }
+  bewaar()
+  rekenPlan({ vanaf: i + 1, tot: i + 1 })
 }
 
 function rustdag(i) {
@@ -1065,6 +1104,7 @@ const ACTIES = {
   },
   'vergelijk-varianten': (b) => vergelijkVarianten(+b.dataset.i),
   offline: bewaarOffline,
+  'weg-via': (b) => wegVia(+b.dataset.i),
   'offline-weg': wegOffline,
   'kies-variant': (b) => kiesVariant(+b.dataset.i, +b.dataset.k),
   'gpx-variant': (b) => gpxVariant(+b.dataset.i, +b.dataset.k),

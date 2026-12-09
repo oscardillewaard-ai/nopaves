@@ -4,7 +4,7 @@
 
 import { kaartStijl, koppelKorrels, kanWebgl, KAART_BRON } from '../kaartstijl.js'
 import { routeTokens } from '../kaarttokens.js'
-import { opgeteld, stukLangs } from './geo.js'
+import { opgeteld, stukLangs, puntLangs } from './geo.js'
 
 /* global L */
 
@@ -173,9 +173,19 @@ export function routeLaag(kaart, { opDag, opNacht, opVoorstel }) {
     if (eind) L.marker(eind.coords, { icon: pin('Eind', 'eindpin', [52, 28]), pane: 'pinnen', title: `Eind: ${eind.naam}`, keyboard: false }).addTo(pinnen)
   }
 
-  function nacht(n, plek, { klein = false } = {}) {
-    const m = L.marker(plek.coords, { icon: pin(klein ? '' : String(n), klein ? 'letterpin' : 'nachtpin', klein ? [16, 16] : [30, 30]), pane: 'pinnen', title: `Nacht ${n}: ${plek.naam}`, riseOnHover: true })
+  function nacht(n, plek, { klein = false, opSleep = null } = {}) {
+    const m = L.marker(plek.coords, { icon: pin(klein ? '' : String(n), klein ? 'letterpin' : 'nachtpin', klein ? [16, 16] : [30, 30]), pane: 'pinnen', title: `Nacht ${n}: ${plek.naam}${opSleep ? ' (sleep naar een andere slaapplek)' : ''}`, riseOnHover: true, draggable: !!opSleep, autoPan: true })
     m.on('click', () => opNacht(n, plek))
+    if (opSleep) m.on('dragend', () => { const ll = m.getLatLng(); opSleep([ll.lat, ll.lng]) })
+    m.addTo(pinnen)
+  }
+
+  /** Een greep halverwege de dag: sleep hem om de route via die plek te laten lopen (B10). */
+  function greep(coords, { opSleep }) {
+    const cum = opgeteld(coords)
+    const midden = puntLangs(coords, cum[cum.length - 1] / 2, cum)
+    const m = L.marker(midden, { icon: pin('', 'routegreep', [22, 22]), pane: 'pinnen', title: 'Sleep om de route te verleggen', draggable: true, autoPan: true, keyboard: false })
+    m.on('dragend', () => { const ll = m.getLatLng(); opSleep([ll.lat, ll.lng]) })
     m.addTo(pinnen)
   }
 
@@ -183,5 +193,5 @@ export function routeLaag(kaart, { opDag, opNacht, opVoorstel }) {
     L.marker(s.coords, { icon: pin('<svg><use href="#i-station"/></svg>', 'stationpin', [26, 26]), pane: 'pinnen', title: s.naam }).bindTooltip(esc(s.naam)).addTo(pinnen)
   }
 
-  return { wis, neutraal, dag, licht, startEind, nacht, station, opVoorstel }
+  return { wis, neutraal, dag, licht, startEind, nacht, greep, station, opVoorstel }
 }

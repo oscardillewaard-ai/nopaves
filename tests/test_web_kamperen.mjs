@@ -169,6 +169,29 @@ await page.waitForSelector('#rechts-inhoud [data-actie="kies-variant"][data-k="2
 await foto('varianten')
 stap('varianten van een dag: drie naast elkaar, GPX van B, C gekozen')
 
+// ---- verslepen (B10): de greep op dag 2 verlegt de route, weghalen zet hem terug ----
+if (mobiel && await page.locator('[data-actie="sluit-details"]').isVisible()) await page.click('[data-actie="sluit-details"]')
+await page.click('.dagknop[data-i="1"]')
+if (mobiel && await page.locator('[data-actie="sluit-details"]').isVisible()) await page.click('[data-actie="sluit-details"]')
+const greep = page.locator('.routegreep')
+await greep.waitFor({ timeout: 10000 })
+const kmVoor = await page.locator('.dagknop[data-i="1"] .dagkm').textContent()
+const gb = await greep.boundingBox()
+await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2)
+await page.mouse.down()
+for (let k = 1; k <= 8; k++) await page.mouse.move(gb.x + gb.width / 2 + k * 8, gb.y + gb.height / 2 - k * 10)
+await page.mouse.up()
+await page.waitForFunction((voor) => {
+  const el = document.querySelector('.dagknop[data-i="1"] .dagkm')
+  return el && /km/.test(el.textContent) && el.textContent !== voor
+}, kmVoor, { timeout: 120000 })
+// na het slepen opent de app de dag zelf (op de telefoon over het blad heen); anders de dag aantikken
+if (!await page.locator('#rechts-inhoud [data-actie="weg-via"]').isVisible()) await page.click('.dagknop[data-i="1"]')
+await page.waitForSelector('#rechts-inhoud [data-actie="weg-via"]')
+await page.click('#rechts-inhoud [data-actie="weg-via"]')
+await page.waitForFunction((voor) => document.querySelector('.dagknop[data-i="1"] .dagkm').textContent === voor, kmVoor, { timeout: 120000 })
+stap(`verslepen: de route van dag 2 via een gesleept punt (${kmVoor.trim()} werd anders) en weer terug`)
+
 // ---- offline klaarzetten (B9): de tocht opent zonder te rekenen ----
 if (mobiel && await page.locator('[data-actie="sluit-details"]').isVisible()) await page.click('[data-actie="sluit-details"]')
 await page.click('#links-inhoud [data-actie="offline"]')
