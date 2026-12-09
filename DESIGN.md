@@ -63,7 +63,9 @@ Eén accent: mos (donker frisgroen). Heide is alleen voor tekenen, focus en de s
 
 Geen schaduw in het paneel (`--schaduw: none`). Alleen wat boven de kaart zweeft krijgt `--schaduw-zwevend`:
 het paneel op de pc, kaartknoppen, popups, menu, toast, dialogen, de welkomstregel en de overslaanlink.
-`--schaduw-markering` voor pinnen op de kaart. Geen gekleurde schaduw.
+`--schaduw-markering` voor pinnen op de kaart. Geen gekleurde schaduw. Twee randen die technisch een
+`box-shadow` zijn, ook als token: `--woordmerk-rand` (papier rond de streep in het woordmerk) en `--binnen-streep`
+(de streep in heide links van het gebied waarbinnen je plant).
 
 ## Onderdelen
 
@@ -156,3 +158,8 @@ tekst in css (`content:`) voor iets dat een schermlezer moet horen, losse kleure
   vastleggen in docs/branches-archief.md).
 - **Knoppen tegen het paneel.** `--knop` scheelt maar 1,1:1 (licht) en 1,5:1 (donker) met het paneel: de knop
   is herkenbaar aan zijn tekst, niet aan zijn vlak. Bewuste keuze (minder kaders); houd het in het oog.
+- **Start in het water, ver uitgezoomd.** De melding "Dat punt ligt in het water" komt pas vanaf zoom 10; daaronder
+  is een tik niet preciezer dan de afstand tot een smalle dijk (Afsluitdijk) en zegt de planner zelf dat er geen
+  paden bij de start liggen. Beter: bij een tik ver uitgezoomd eerst inzoomen.
+- **Kaart na plannen.** Na het tussenresultaat past de kaart nog één keer op de definitieve routes, ook als je
+  intussen zelf schoof of zoomde. Overwegen: niet meer passen zodra je de kaart zelf bewoog.

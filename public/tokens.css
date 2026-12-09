@@ -46,6 +46,8 @@
   --schaduw-zwevend: 0 4px 16px rgb(38 41 31 / .14);  /* popups, menu, toast, kaartknoppen */
   --schaduw-sheet: none;
   --schaduw-markering: 0 1px 2px rgb(38 41 31 / .3);  /* pinnen op de kaart */
+  --woordmerk-rand: 0 0 0 .024em var(--pagina);        /* papier rond de streep door "pav" */
+  --binnen-streep: inset 3px 0 0 var(--heide);          /* het gebied waarbinnen je plant (tekenkleur) */
   --keuze-rand: 4px solid var(--route);               /* streep links bij een gekozen route of soort */
   --doel: 44px;           /* kleinste aanraakdoel */
 
