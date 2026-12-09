@@ -411,3 +411,12 @@ desktop met NL-graaf groen.
 - Korte gebruikersmeldingen per camping (vraagt een server, dus niet nu).
 - Budget per tocht.
 - Koppeling met boekingsplatforms.
+
+## Online (2026-12-09)
+
+- PR #40 samengevoegd (cf3b676) na groene `test`; deploy geslaagd (github-pages, cf3b676).
+- Daarna een kleine PR met `public/graaf-nl/goedgekeurd.txt` = `nl20261209-r4`, zodat de deploy de graaf voor heel
+  NL uit release `graaf-nl20261209-r4` in de site zet (`tools/graaf/haal_release.sh`, controle per blok met
+  sha256). Begin van de tar nagekeken: `./actueel.json` bovenaan, zoals de app verwacht. Gaat de deploy mis, dan
+  terugdraaien met een revert van die PR: de app valt zonder graaf-nl vanzelf terug op de regio en de tegels
+  (in CI zo getest, want daar ontbreekt graaf-nl).
