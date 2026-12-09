@@ -22,6 +22,7 @@ Alle noemenswaardige wijzigingen aan Nopav.es, in gewone taal. Versies volgen
   Nederland: buiten Delft krijg je je route 3 tot 8 keer sneller (gemeten op vijf plekken: 1 à 3 seconden in
   plaats van 8 à 12). Op twee van de vijf proefroutes scoorde de route iets lager; dat zoeken we nog uit. De oude
   werking: `?graaf=tegels`.
+- Plannen terwijl de app de kaart nog aan het klaarzetten was, stopte soms meteen met "Gestopt". Opgelost.
 - Alles werkt verder zoals het werkte.
 
 ## v1.3.0 (2026-11-21): Een nieuwe look, Veldboek

@@ -1003,8 +1003,20 @@ async function leesManifest(map, signal) {
   return await r.json()
 }
 
-/** Het manifest van de vooraf bewerkte graaf (één keer per sessie; bij een fout de volgende keer opnieuw). */
+/** Het manifest van de vooraf bewerkte graaf (één keer per sessie; bij een fout de volgende keer opnieuw).
+ * Het ophalen zelf is gedeeld en luistert naar niemands signal: anders breekt het stoppen van het voorladen
+ * (stopVooraf bij Plannen) ook het plannen af dat op hetzelfde manifest wacht. Elke aanvrager wacht met zijn eigen signal. */
 export function laadManifest(signal) {
+  const gedeeld = haalManifest()
+  if (!signal) return gedeeld
+  if (signal.aborted) return Promise.reject(signal.reason || new DOMException('Afgebroken', 'AbortError'))
+  return new Promise((ja, nee) => {
+    const stop = () => nee(signal.reason || new DOMException('Afgebroken', 'AbortError'))
+    signal.addEventListener('abort', stop, { once: true })
+    gedeeld.then(ja, nee).finally(() => signal.removeEventListener('abort', stop))
+  })
+}
+function haalManifest() {
   if (!manifestBelofte) {
     manifestBelofte = (async () => {
       const mappen = graafSoort === 'nl' ? [GRAAF_MAPPEN.nl, GRAAF_MAPPEN.regio] : [GRAAF_MAPPEN.regio]
@@ -1012,7 +1024,7 @@ export function laadManifest(signal) {
       let laatste = null
       for (const map of mappen) {
         try {
-          m = await leesManifest(map, signal)
+          m = await leesManifest(map)
           if (m.formaat !== 'NPG1') throw new BronFout(GRAAF_BRON, `onbekend formaat ${m.formaat}`)
           m.map = map
           break

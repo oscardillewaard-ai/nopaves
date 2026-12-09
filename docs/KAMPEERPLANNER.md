@@ -374,6 +374,17 @@ mediaan van 3) volgen op de mijlpaal.
 - Standaardtempo 12 min/km (5 km/u met bepakking), 8 min per 100 m klimmen, 10 min pauze per 2 uur: vuistregels,
   instelbaar.
 
+## Bug gevonden door CI: Gestopt bij Plannen
+
+De test 'Weer verbonden' faalde drie keer in CI (PR #40). Nagebouwd zonder `public/graaf-nl` (zoals in CI) en met
+de graafverzoeken vastgehouden: na de klik meteen "Gestopt. Er is geen route gemaakt." Oorzaak: `laadManifest`
+deelde één belofte en haalde het manifest op met het signal van de eerste aanvrager, het voorladen. `planNu`
+roept `stopVooraf()` aan, dus het stoppen van het voorladen brak ook het plannen af, zolang het manifest nog
+onderweg was (bij een trage verbinding ook voor gewone gebruikers). Nu haalt de gedeelde belofte zonder signal op
+(de tijdslimiet van 15 s blijft) en wacht elke aanvrager met zijn eigen signal, net als `haalJson` in de
+planner. Gecontroleerd: drie keer nagebouwd (nu "Even rekenen…"), unit 161, telefoon zonder NL-graaf groen,
+desktop met NL-graaf groen.
+
 ## Open punten
 
 - Kustgaten in de NL-graaf (Texel, Terschelling, Ameland): zie Testtochten; vraagt een nieuwe build (issue #36).
