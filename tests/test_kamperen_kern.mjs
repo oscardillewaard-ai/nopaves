@@ -165,7 +165,7 @@ test('slaapplekken: dataset lezen, OSM koppelen, stations en filters met telling
 })
 
 // ---------- planner met een nep-router ----------
-const { planVoorstellen, rekenEtappes, totalen, zachtTussenMaker } = await import('../public/kamperen/planner.js')
+const { planVoorstellen, rekenEtappes, totalen, zachtTussenMaker, omwegFactor } = await import('../public/kamperen/planner.js')
 
 /** Nep-router: rechte lijn met tussenpunten, 1,25 × hemelsbreed, eerste helft onverhard. */
 async function nepRouteer(punten) {
@@ -218,6 +218,18 @@ test('planner: geen plek in de corridor geeft een eerlijke melding', async () =>
   const r = await planVoorstellen(trip, { plekken: [{ id: 'x', naam: 'ver', categorie: 'Trekkersveld', coords: [52.3, 5.4] }], routeer: nepRouteer })
   assert.equal(r.voorstellen.length, 0)
   assert.match(r.meldingen[0], /Geen slaapplek binnen 12 km van de route/, 'ook breder gezocht')
+})
+
+test('planner: met een groene omweg tellen de geschatte km per dag de omweg mee', async () => {
+  const basis = { start: { naam: 'A', coords: [52.0, 5.0] }, eind: { naam: 'B', coords: [52.0, 5.88] }, nachten: 2, vermoeidheid: 0 }
+  const plek = (naam, lon) => ({ id: naam, naam, categorie: 'Trekkersveld', coords: [52.002, lon] })
+  const plekken = [plek('p1', 5.29), plek('p3', 5.58)]
+  const zonder = await planVoorstellen(Model.nieuweTocht(basis), { plekken, routeer: nepRouteer })
+  const met = await planVoorstellen(Model.nieuweTocht({ ...basis, omweg: 0.5 }), { plekken, routeer: nepRouteer })
+  const som = (r) => r.voorstellen[0].etappes.reduce((s, e) => s + e.kmGeschat, 0)
+  assert.deepEqual(met.voorstellen[0].ids, zonder.voorstellen[0].ids, 'zelfde nachten')
+  assert.ok(Math.abs(som(met) - 1.5 * som(zonder)) < 0.01, `${som(met)} tegen ${som(zonder)}`)
+  assert.equal(omwegFactor(Model.nieuweTocht({ ...basis, modus: 'lus', omweg: 0.5 })), 1, 'lus: geen omweg')
 })
 
 test('planner: te weinig plekken in de zoekstrook, dan breder zoeken en dat zeggen', async () => {

@@ -57,10 +57,13 @@ export async function planVoorstellen(trip, ctx) {
   const zachtTussen = zachtTussenMaker(basis.stukken)
   const metDatum = !!trip.startdatum
   const status = (k, nacht) => (metDatum && ctx.openOp ? ctx.openOp(k.plek, datumVanDag(trip.startdatum, nacht)) : 'onbekend')
+  // Met een groene omweg loop je ~ (1 + omweg) × de basisroute: de verdeling over de dagen gebeurt langs de
+  // basisroute, de geschatte km per dag tellen de omweg mee (testtocht 3 schatte eerst 88 km en werd 119 km).
+  const f = omwegFactor(trip)
   const basisOpties = {
     lengteKm,
     nachten: trip.kmPerDag ? null : trip.nachten,
-    kmPerDag: trip.kmPerDag,
+    kmPerDag: trip.kmPerDag ? trip.kmPerDag / f : trip.kmPerDag,
     vermoeidheid: trip.vermoeidheid,
     eindIsSlaapplek: false,
     status,
@@ -82,7 +85,7 @@ export async function planVoorstellen(trip, ctx) {
       const ids = r.stops.map((i) => kandidaten[i].plek.id)
       for (const id of ids) gebruikt.set(id, (gebruikt.get(id) || 0) + 1)
       if (voorstellen.some((v) => v.ids.join() === ids.join())) continue
-      voorstellen.push(maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx }))
+      voorstellen.push(maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx, f }))
     }
     return voorstellen
   }
@@ -119,7 +122,12 @@ function meldingGeen(trip, kandidaten, zoekKm) {
 
 const km = (x) => nl(x, x % 1 ? 1 : 0)
 
-function maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx }) {
+/** Hoeveel langer je loopt dan de basisroute door de groene omweg (alleen van A naar B). */
+export function omwegFactor(trip) {
+  return trip.modus === 'ab' && trip.omweg > 0 ? 1 + trip.omweg : 1
+}
+
+function maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx, f = 1 }) {
   const etappes = r.etappes.map((e, i) => {
     const naar = e.naar >= 0 ? kandidaten[e.naar] : null
     const datum = datumVanDag(trip.startdatum, i + 1)
@@ -128,15 +136,18 @@ function maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx })
       datum,
       vanKm: e.vanKm,
       totKm: e.totKm,
-      kmGeschat: e.km,
-      doel: e.doel,
+      kmGeschat: e.km * f,
+      doel: e.doel * f,
       zachtGeschat: zachtTussen ? zachtTussen(e.vanKm, e.totKm) : null,
       slaapplek: naar ? naar.plek : null,
       dwarsKm: naar ? naar.dwarsKm : 0,
       status: e.status,
     }
   })
-  const meldingen = r.meldingen.map((m) => meldingTekst(m, alternatiefVoor(m, r, ctx.plekken, lijn, cum)))
+  const meldingen = r.meldingen.map((m) => {
+    const alt = alternatiefVoor(m, r, ctx.plekken, lijn, cum)
+    return meldingTekst({ ...m, km: m.km * f, doel: m.doel * f }, alt && { ...alt, km: alt.km * f })
+  })
   return { ids, etappes, kosten: r.kosten, meldingen }
 }
 
