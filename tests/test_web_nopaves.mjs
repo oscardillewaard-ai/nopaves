@@ -1091,10 +1091,13 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   }
 
   // een bron die niet antwoordt: binnen ~20 s een melding met Opnieuw proberen (alleen op de pc: het wachten kost tijd)
+  // eigen context met een lege cache: de tests hiervoor plannen ook in Delft, en staan de blokken al in Cache
+  // Storage, dan komt er gewoon (een deel van) een route en terecht geen wachtmelding
   if (!mobiel) {
+    const tc = await browser.newContext({ ...opties, serviceWorkers: 'block' })
     const vast = []
-    await mc.route(/\/graaf\//, (r) => vast.push(r))
-    const r2 = await mc.newPage()
+    await tc.route(/\/graaf\//, (r) => vast.push(r))
+    const r2 = await tc.newPage()
     r2.on('pageerror', (e) => mf.push('PAGEERROR ' + e.message))
     await r2.goto(`${basis}#p=52.0116,4.3571&rondje=8`)
     await r2.waitForSelector('#planKnop:not([disabled])', { timeout: 20000 })
@@ -1106,12 +1109,13 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
     const tekst = await r2.evaluate(() => ['wacht', 'fout'].map((i) => document.getElementById(i)).filter((e) => !e.hidden).map((e) => e.textContent).join(' '))
     assert.match(tekst, /Dit duurt lang|antwoordt niet/, `melding bij een trage bron: ${tekst}`)
     assert.ok(wacht <= 30, `melding binnen 30 s (${wacht} s)`)
-    await mc.unroute(/\/graaf\//)
+    await tc.unroute(/\/graaf\//)
     for (const r of vast) await r.continue().catch(() => {})
     await knop.click()
     await r2.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })
     assert.equal(await r2.locator('#fout').textContent(), '', 'na Opnieuw proberen: een route')
     stap(`trage bron: na ${wacht} s "${tekst.split('.')[0]}" met Opnieuw proberen; daarna een route`)
+    await tc.close()
   }
   assert.deepEqual(mf, [], 'geen paginafouten')
   await mc.close()
