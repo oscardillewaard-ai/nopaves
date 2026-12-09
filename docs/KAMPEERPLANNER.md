@@ -2,7 +2,7 @@
 
 ## Samenvatting (gewone taal)
 
-*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 04:00 UTC:
+*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 08:40 UTC:
 
 - **Kampeerplanner werkt** (nog achter `?kamperen=1`, eigen pagina `kamperen.html`): start en eind kiezen,
   datum, nachten, filters met tellingen → 2–3 voorstellen → een voorstel uitwerken tot een dagplanning met
@@ -18,8 +18,9 @@
   blok, waardoor die eilanden traag via de tegels rekenen: oorzaak gevonden, oplossing in de build (issue).
 - **De vijf testtochten** zijn gereden op pc en telefoon, op de echte NL-data. Ze vonden zes fouten; alle zes
   zijn opgelost (zie "Testtochten").
-- Nog te doen: de nieuwe look en het logo doorvoeren (C3, hulpagent bezig), een knop in de gewone app, de
-  ronde ui-review/toegankelijkheid voor de nieuwe schermen, en de PR naar main.
+- **Nieuwe look doorgevoerd (C3)** en de kampeerplanner staat in de gewone app: Meer → Kampeertocht. De
+  veerpont noemt nu naam, rederij en vaartijd uit OpenStreetMap.
+- Nog te doen: de browsermeting voor heel NL (A2), de volledige testronde met alle vlaggen, de PR naar main.
 
 ## Hervatten
 
@@ -48,8 +49,9 @@ start en opnieuw na elke mijlpaal).
 | B8 Boeken | klaar | website, mailto met tekst, tel:, status per nacht; eerlijk geen beschikbaarheid |
 | B9 Export en onderweg | klaar | checklist, GPX per dag en tocht, link, reisgids, noodknop station (GPS alleen op verzoek), offline klaarzetten (`kamperen/offline.js`: routes en plekken in Cache Storage `nopaves-tochten`, de app-schil via `sw.js`; kaarttegels niet, zie Keuzes) |
 | B10 Interface | klaar | 3 kolommen (≥1200), tablet 2, telefoon sheet, toetsen, rechtsklik, hover, profiel, vergelijktabel; nachtpin slepen (dichtstbijzijnde passende plek binnen 5 km), routegreep slepen (tussenpunt, "Tussenpunt weghalen"); de kaart past de route boven het blad op de telefoon |
-| C1/C2 Onderzoek, richting, logo | bezig | hulpagent |
-| C3 Doorvoeren | open | pas na de kampeerplanner-UI |
+| C1/C2 Onderzoek, richting, logo | klaar | hulpagent; logo, favicon en PWA-pictogrammen |
+| C3 Doorvoeren | klaar | hulpagent, samengevoegd in a2b8774; zie "C3 en de knop in de gewone app" |
+| Knop in de gewone app | klaar | Meer → Kampeertocht (9519f98) |
 
 ## A0. Stand van zaken (2026-12-08)
 
@@ -210,6 +212,23 @@ Op de telefoon liepen alle vijf ook door, zonder fouten in de console. Schermafb
 - **Schatting tegen echt** bij twee plekken die allebei ver van de route liggen (tocht 1, dag 3: geschat 17 km,
   echt 6 km): de schatting rekent via de route, maar de plekken liggen dicht bij elkaar. Na het uitwerken klopt het.
 
+### Veerponten uit OpenStreetMap (2026-12-09)
+
+Per overtocht zoekt `veer.js` `koppelVeren` de veerpont in de POI-laag waarvan de lijn op vijf punten van
+steiger tot steiger (5, 25, 50, 75 en 95% van de overtocht) binnen 500 m van de route ligt. De waarschuwing
+noemt dan naam, rederij en vaartijd (bv. "Harlingen - Terschelling snelboot of Harlingen - Terschelling,
+2 u 00 min varen (Rederij Doeksen)"). Heeft de dichtstbijzijnde dienst een `duration`, dan telt die plus 10 min
+wachten; anders blijft het de schatting (15 km/u + 10 min) en staat er "(schatting)".
+
+- Gemeten: 133 van de 579 veerponten (23%) hebben `duration`.
+- Eerst nam ik drie punten (25/50/75%): toen kwam Harlingen - Vlieland mee, want die boot deelt de vaargeul tot
+  ~80% van de overtocht (29–47 m van de route) en zit pas op 90% 3,3 km ernaast. Met 5% en 95% erbij valt hij af;
+  de unittest legt dat vast.
+- Tocht 5 opnieuw: dag 1 noemt alleen de boten naar Terschelling. De snelboot (de dichtstbijzijnde) heeft geen
+  `duration`, dus de tijd blijft een schatting (2 u 28 met wachten). Eerlijk, maar de snelboot doet er in het echt
+  ~45 min over; dat staat niet in OSM.
+- Het hoogteprofiel tekent het stuk met de boot als eigen klasse met het merkteken "boot" (al bij de codereview).
+
 ## B. Kampeerplanner (stand)
 
 - **Pagina**: `public/kamperen.html` + `kamperen.css` + `kamperen/ui.js` (toestand en knoppen),
@@ -233,6 +252,31 @@ Op de telefoon liepen alle vijf ook door, zonder fouten in de console. Schermafb
   camping). Elk één meting.
 - **Varianten en omweg** (B4, B5): `planner.js` `variantenVan` en `groeneOmweg`. Delft → Het Zonneveld:
   A 7,2 km 33% onverhard, B (kort) 7,0 km 14% en 32% anders, C (groen) 11,3 km 57% en 96% anders.
+
+## C3 en de knop in de gewone app (2026-12-09)
+
+**C3 (hulpagent, 19 commits, samengevoegd in a2b8774).** Veldboek in `tokens.css` en `styles.css` zonder losse
+laag, de hoofdknop zegt waarom hij uit staat ("Tik je start op de kaart"), de zeven punten uit de UI-review,
+favicon en PWA-pictogrammen (ook maskable), en `DESIGN.md` in de root (één verwijzing in CLAUDE.md). Het rapport
+van de agent, gecontroleerd door mij: geen wijzigingen in `.github`, `.claude` of `package.json`; geen nieuwe
+netwerkverzoeken (alleen de Leaflet-link in de bronvermelding). Conflict alleen in `sw.js` (cacheversie).
+Gemeten door de agent: kleurcheck 44/44, ΔE ≥ 13,3 in alle vier de zichten, axe geen overtredingen, aanraakdoelen
+≥ 44 px op drie beschreven uitzonderingen na. Open (staat in DESIGN.md): de rand van een knop tegen het paneel
+is 1,1:1 (licht), bewust, want de knop heeft tekst.
+
+**De knop.** In het menu Meer, tussen de soorten plannen en de bestanden: "Kampeertocht" met het tentje uit de
+planner. Een link (`<a>`), want het is een andere pagina; hij neemt de vlaggen mee, en het logo in de planner
+brengt je terug met dezelfde vlaggen. `?kamperen=1` blijft werken. De oude interface (`?ui=oud`) toont hem niet.
+
+- Waarom Meer en geen vierde soort naast Rondje/Station/A naar B: een tocht van meerdere dagen is een ander
+  soort plan met een eigen pagina; de drie soorten blijven zo de snelle keuze.
+- Naam: eerst "Meerdaagse tocht", na ux-copy "Kampeertocht", zodat het menu en de pagina hetzelfde woord
+  gebruiken (kop en tabtitel van de planner).
+- Gemeten: 44 px hoog; na een reparatie uitgelijnd met de knoppen (pictogram 27 px, tekst 53,4 px; eerst 4 px
+  ernaast door een rand en marge die de knoppen niet hebben); axe op het open menu, licht en donker: geen
+  overtredingen; met Tab in 4 stappen bereikbaar, focusring in heide, Enter opent de planner.
+- Schermafbeeldingen: docs/ui-review/kampeerknop/ (na); voor: docs/ui-review/na/telefoon-05-meer.png en
+  pc-04-meer.png.
 
 ## Keuzes en afwijkingen van de opdracht
 
@@ -288,23 +332,6 @@ mediaan van 3) volgen op de mijlpaal.
 - Branch `exp/falende-test-bewijs` verwijderen (de proxy laat mij dat niet doen; vastgelegd in
   docs/branches-archief.md).
 - Om 16:52 UTC startte een push per ongeluk `fase0.yml`; binnen 30 s gestopt, geen downloads bij PDOK.
-
-### Veerponten uit OpenStreetMap (2026-12-09)
-
-Per overtocht zoekt `veer.js` `koppelVeren` de veerpont in de POI-laag waarvan de lijn op vijf punten van
-steiger tot steiger (5, 25, 50, 75 en 95% van de overtocht) binnen 500 m van de route ligt. De waarschuwing
-noemt dan naam, rederij en vaartijd (bv. "Harlingen - Terschelling snelboot of Harlingen - Terschelling,
-2 u 00 min varen (Rederij Doeksen)"). Heeft de dichtstbijzijnde dienst een `duration`, dan telt die plus 10 min
-wachten; anders blijft het de schatting (15 km/u + 10 min) en staat er "(schatting)".
-
-- Gemeten: 133 van de 579 veerponten (23%) hebben `duration`.
-- Eerst nam ik drie punten (25/50/75%): toen kwam Harlingen - Vlieland mee, want die boot deelt de vaargeul tot
-  ~80% van de overtocht (29–47 m van de route) en zit pas op 90% 3,3 km ernaast. Met 5% en 95% erbij valt hij af;
-  de unittest legt dat vast.
-- Tocht 5 opnieuw: dag 1 noemt alleen de boten naar Terschelling. De snelboot (de dichtstbijzijnde) heeft geen
-  `duration`, dus de tijd blijft een schatting (2 u 28 met wachten). Eerlijk, maar de snelboot doet er in het echt
-  ~45 min over; dat staat niet in OSM.
-- Het hoogteprofiel tekent het stuk met de boot als eigen klasse met het merkteken "boot" (al bij de codereview).
 
 ## Voor later
 
