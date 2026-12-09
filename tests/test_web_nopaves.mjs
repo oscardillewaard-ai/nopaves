@@ -785,19 +785,26 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   // verslepen: een punt halverwege de route 80 px opzij trekken (alleen met een muis)
   if (!mobiel) {
     const voor = await e.evaluate(() => window.onverhard.krijgPlan().traject.coords.length)
-    const pt = await e.evaluate(() => {
-      const c = window.onverhard.krijgPlan().traject.coords
-      const [lon, lat] = c[Math.floor(c.length / 2)]
-      window.onverhard.kaart.setView([lat, lon], 16, { animate: false })
-      return window.onverhard.kaart.latLngToContainerPoint([lat, lon])
-    })
-    await e.waitForTimeout(500)
-    const vak = await e.locator('#kaart').boundingBox()
-    await e.mouse.move(vak.x + pt.x, vak.y + pt.y)
-    await e.mouse.down()
-    for (let i = 1; i <= 8; i++) await e.mouse.move(vak.x + pt.x + i * 10, vak.y + pt.y - i * 6)
-    await e.mouse.up()
-    await e.waitForFunction((n) => window.onverhard.krijgPlan().traject.coords.length !== n, voor, { timeout: 30000 })
+    // in CI (geen GPU) kan een sleep verloren gaan terwijl de kaart nog tekent: dan één keer opnieuw, en
+    // wachten met een vaste tussentijd in plaats van per beeld
+    let versleept = false
+    for (let poging = 0; poging < 2 && !versleept; poging++) {
+      const pt = await e.evaluate(() => {
+        const c = window.onverhard.krijgPlan().traject.coords
+        const [lon, lat] = c[Math.floor(c.length / 2)]
+        window.onverhard.kaart.setView([lat, lon], 16, { animate: false })
+        return window.onverhard.kaart.latLngToContainerPoint([lat, lon])
+      })
+      await e.waitForTimeout(500 + poging * 1500)
+      const vak = await e.locator('#kaart').boundingBox()
+      await e.mouse.move(vak.x + pt.x, vak.y + pt.y)
+      await e.mouse.down()
+      for (let i = 1; i <= 8; i++) await e.mouse.move(vak.x + pt.x + i * 10, vak.y + pt.y - i * 6)
+      await e.mouse.up()
+      versleept = await e.waitForFunction((n) => window.onverhard.krijgPlan().traject.coords.length !== n, voor, { timeout: 20000, polling: 250 }).then(() => true, () => false)
+    }
+    const staat = await e.evaluate(() => ({ bezig: window.onverhard.bezig(), fout: document.getElementById('fout').textContent }))
+    assert.ok(versleept, `route versleept (${voor} punten, ${JSON.stringify(staat)})`)
     stap(`Nopave-router: A naar B ${info.km.toFixed(2)} km zonder BRouter; route versleept`)
   } else stap(`Nopave-router: A naar B ${info.km.toFixed(2)} km zonder BRouter, op zijn eigen netwerk`)
   assert.deepEqual(ef, [])
