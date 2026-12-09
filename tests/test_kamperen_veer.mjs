@@ -134,3 +134,19 @@ test('veer: vaartijd, naam en rederij uit de POI-laag (OSM duration)', () => {
   const w2 = dagWaarschuwingen({ route: { ...r2, water: { punten: [] } }, tijd: { minuten: 150 }, datum: '2027-07-02', naar: { coords: coords.at(-1) } }, Model.nieuweTocht())
   assert.match(w2.find((x) => x.soort === 'veer').tekst, /^Met de boot: Harlingen - Terschelling snelboot of Harlingen - Terschelling, 2 u 00 min varen \(Rederij Doeksen\)\. .* \(schatting\)/)
 })
+
+test('onverhardLopen: alleen de klasse onverhard, zonder half verhard en zonder de boot', () => {
+  const route = {
+    km: 10, zacht: 0.9, veerM: 2000,
+    stukken: [
+      { van: 0, tot: 6000, zacht: true, klasse: 'onverhard' },
+      { van: 6000, tot: 7000, zacht: true, klasse: 'half' },
+      { van: 7000, tot: 8000, zacht: false, klasse: 'gesloten' },
+      { van: 8000, tot: 10000, zacht: false, klasse: 'onbekend', veer: true },
+    ],
+  }
+  assert.equal(V.onverhardLopen(route), 0.75, '6 van de 8 km lopen')
+  assert.ok(V.zachtLopen(route) > V.onverhardLopen(route), 'zacht telt half verhard mee')
+  // zonder klassen per stuk (bv. een nep-router): terug op zacht
+  assert.equal(V.onverhardLopen({ km: 4, zacht: 0.5, stukken: [{ van: 0, tot: 4000, zacht: true }] }), V.zachtLopen({ km: 4, zacht: 0.5, stukken: [{ van: 0, tot: 4000, zacht: true }] }))
+})

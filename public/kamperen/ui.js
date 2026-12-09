@@ -806,7 +806,7 @@ function gidsTrip() {
       slaapplek: e.slaapplek ? { ...e.slaapplek, boekstatus: t.etappes[i] ? t.etappes[i].boekstatus : 'nog boeken' } : null,
       km: e.route ? V.loopKm(e.route) : e.rust ? 0 : null,
       veerKm: e.route ? V.veerKm(e.route) : 0,
-      onverhardPct: e.route ? 100 * V.zachtLopen(e.route) : null,
+      onverhardPct: e.route ? 100 * V.onverhardLopen(e.route) : null,
       stijgen: e.route ? e.route.stijgen : null,
       dalen: e.route ? e.route.dalen : null,
       tijdMin: e.tijd ? e.tijd.minuten : null,
@@ -886,7 +886,7 @@ function gpxVariant(i, k) {
   const g = gidsTrip()
   const r = x.route
   const naam = `${g.naam}, dag ${i + 1}, ${'ABC'[k]}`
-  g.etappes[i] = { ...g.etappes[i], km: r.km, onverhardPct: 100 * (r.zacht || 0), stijgen: r.stijgen, dalen: r.dalen, hoogte: r.hoogte,
+  g.etappes[i] = { ...g.etappes[i], km: V.loopKm(r), veerKm: V.veerKm(r), onverhardPct: 100 * V.onverhardLopen(r), stijgen: r.stijgen, dalen: r.dalen, hoogte: r.hoogte,
     lijn: r.optie && r.optie.traject ? r.optie.traject.coords : r.coords.map(([la, lo]) => [lo, la]) }
   download(gpxBestandsnaam(naam, i), maakTochtGpx(g, { naam, dag: i }), 'application/gpx+xml')
   toast(`GPX van variant ${'ABC'[k]} gedownload`)

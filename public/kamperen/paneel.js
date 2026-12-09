@@ -10,7 +10,7 @@ import { aandachtspunten } from './reisgids.js'
 import { telLink } from './boeking.js'
 import { dagTijden, dagWaarschuwingen } from './waarschuwing.js'
 import { uitlegTijd, duur } from './tijd.js'
-import { loopKm, veerKm, zachtLopen, vaarMinutenRoute, veerStukken } from './veer.js'
+import { loopKm, veerKm, onverhardLopen, vaarMinutenRoute, veerStukken } from './veer.js'
 
 const ico = (naam) => `<svg aria-hidden="true"><use href="#i-${naam}"/></svg>`
 const pct = (x) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : 'onbekend')
@@ -276,7 +276,7 @@ function totaalHtml(etappes) {
     if (!e.route) { klaar = false; continue }
     km += loopKm(e.route)
     boot += veerKm(e.route)
-    zacht += zachtLopen(e.route) * loopKm(e.route)
+    zacht += onverhardLopen(e.route) * loopKm(e.route) // alleen onverhard, zoals de strook en de gewone app
     stijgen += e.route.stijgen || 0
     min += e.tijd ? e.tijd.minuten : 0
   }
@@ -307,7 +307,7 @@ export function planHtml(st) {
       ? 'Geen route: je blijft staan.'
       : rekent ? 'Route rekenen…'
         : e.fout ? `Geen route: ${e.fout}`
-          : e.route ? [e.datum ? datumTekst(e.datum, { kort: true }) : null, `${pct(zachtLopen(e.route))} onverhard`, Number.isFinite(e.route.stijgen) ? `↗ ${nl(e.route.stijgen)} m` : null, e.tijd ? duur(e.tijd.minuten) : null, tijden && tijden.aankomst ? `aankomst ${tijden.aankomst}` : null].filter(Boolean).join(' · ')
+          : e.route ? [e.datum ? datumTekst(e.datum, { kort: true }) : null, `${pct(onverhardLopen(e.route))} onverhard`, Number.isFinite(e.route.stijgen) ? `↗ ${nl(e.route.stijgen)} m` : null, e.tijd ? duur(e.tijd.minuten) : null, tijden && tijden.aankomst ? `aankomst ${tijden.aankomst}` : null].filter(Boolean).join(' · ')
             : ''
     const waarsch = e.route ? dagWaarschuwingen(e, t) : []
     const st2 = e.slaapplek ? statusOp(e.slaapplek, e.datum) : null
@@ -403,7 +403,7 @@ export function dagDetailsHtml(st, i) {
     const r = e.route
     const tijden = dagTijden(e, t.tempo)
     const boot = veerKm(r)
-    delen.push(`<div class="feiten"><div><b>${kmTekst(loopKm(r))}</b><span>${boot ? `lopen, plus ${kmTekst(boot)} varen` : 'afstand'}</span></div><div><b>${pct(zachtLopen(r))}</b><span>onverhard</span></div>
+    delen.push(`<div class="feiten"><div><b>${kmTekst(loopKm(r))}</b><span>${boot ? `lopen, plus ${kmTekst(boot)} varen` : 'afstand'}</span></div><div><b>${pct(onverhardLopen(r))}</b><span>onverhard</span></div>
       <div><b>↗ ${nl(r.stijgen || 0)} ↘ ${nl(r.dalen || 0)}</b><span>meter klimmen en dalen</span></div><div><b>${e.tijd ? duur(e.tijd.minuten) : '–'}</b><span>${boot ? 'onderweg, schatting' : 'lopen, schatting'}</span></div></div>`)
     delen.push(strookHtml(r))
     if (r.hoogte) delen.push(`<div class="profielvak">${profielSvg(r.hoogte, { breedte: 360, hoogte: 132, label: `Hoogteprofiel dag ${i + 1}`, stukken: r.stukken.map((s) => ({ van: s.van, tot: s.tot, klasse: s.veer ? 'boot' : String(s.klasse || 'onbekend').split(' ')[0] })), markeringen: veerStukken(r.stukken).map(([v]) => ({ d: v * 1000, label: 'boot' })) })}</div>`)
@@ -447,7 +447,7 @@ function variantenHtml(st, i) {
     const gekozen = nu.variant === x.variant && (x.variant !== 'anders' || nu.keuze === x.keuze)
     return `<li aria-current="${gekozen}"><span class="letter">${LETTERS[k]}</span>
       <span><b>${VARIANTNAAM[x.variant]}</b>${x.inPlaatsVan ? ` <small>(in plaats van ${VARIANTNAAM[x.inPlaatsVan].toLowerCase()}: die leek te veel op A)</small>` : ''}
-      <small>${kmTekst(loopKm(x.route))} · ${pct(zachtLopen(x.route))} onverhard${k ? ` · ${pct(x.verschil)} anders dan A` : ''}</small>
+      <small>${kmTekst(loopKm(x.route))} · ${pct(onverhardLopen(x.route))} onverhard${k ? ` · ${pct(x.verschil)} anders dan A` : ''}</small>
       ${x.genoeg ? '' : `<small>Lijkt voor ${pct(1 - x.verschil)} op A: de router vond geen route die meer verschilt.</small>`}</span>
       <span class="knoppen"><button type="button" class="knop" data-actie="kies-variant" data-i="${i}" data-k="${k}" aria-pressed="${gekozen}">${gekozen ? 'Gekozen' : 'Kies'}</button>
       <button type="button" class="knop" data-actie="gpx-variant" data-i="${i}" data-k="${k}" aria-label="GPX van variant ${LETTERS[k]}">${ico('gpx')}GPX</button></span></li>`

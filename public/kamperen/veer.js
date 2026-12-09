@@ -86,6 +86,16 @@ export function zachtLopen(route) {
   return l > 0 ? Math.min(1, ((route.zacht || 0) * route.km) / l) : 0
 }
 
+/** Aandeel echt onverhard (klasse onverhard, zonder half verhard) van wat je loopt, 0–1: hetzelfde woord als in de
+ *  gewone app ("x% onverhard · y% half") en in de strook. zachtLopen telt half verhard mee; daarop plant de planner,
+ *  want voor een loper is grind ook goed. Zonder klassen per stuk: zachtLopen (beter dan niets). */
+export function onverhardLopen(route) {
+  const lopen = ((route && route.stukken) || []).filter((s) => !s.veer)
+  const totaal = lopen.reduce((m, s) => m + (s.tot - s.van), 0)
+  if (!totaal || !lopen.some((s) => s.klasse)) return zachtLopen(route)
+  return lopen.reduce((m, s) => m + (String(s.klasse || '').split(' ')[0] === 'onverhard' ? s.tot - s.van : 0), 0) / totaal
+}
+
 /** De stukken over water als [vanKm, totKm], samengevoegd waar ze aansluiten. */
 export function veerStukken(stukken) {
   const uit = []
