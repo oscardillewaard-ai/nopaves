@@ -7,6 +7,7 @@ import * as P from './planner.js'
 import * as Geo from './geo.js'
 import * as H from './paneel.js'
 import * as Lus from './lus.js'
+import { afsluitingenLangs } from './afsluitingen.js'
 import { maakKaart, plekkenLaag, routeLaag } from './kaart.js'
 import { maakRouteer, laadStations, laadPoiLaag, laadDataset } from './koppeling.js'
 import { openOp, helejaar } from './seizoen.js'
@@ -301,17 +302,14 @@ function wijzig(fn, { opnieuwTekenen = true } = {}) {
 }
 
 // ---------- lus: parkeren bij de start ----------
-let parkeerLaag // undefined = niet geladen, null = bestaat niet, anders de POI-laag
-let parkeerLaden = null
 async function laadParkeren() {
   const t = st.trip
   if (t.modus !== 'lus' || !t.start) { st.parkeren = undefined; return }
-  if (parkeerLaag === undefined) {
-    st.parkeren = undefined
-    parkeerLaden = parkeerLaden || laadPoiLaag('parkeren').then((l) => { parkeerLaag = l || null })
-    await parkeerLaden
-  }
-  st.parkeren = parkeerLaag ? Lus.parkeerSuggesties(parkeerLaag, st.trip.start.coords) : null
+  st.parkeren = undefined
+  const punt = t.start.coords
+  const laag = await laadPoiLaag('parkeren', undefined, { omhullende: Geo.omhullende([punt], 2500) })
+  if (!st.trip.start || st.trip.start.coords.join() !== punt.join()) return // intussen een andere start
+  st.parkeren = laag ? Lus.parkeerSuggesties(laag, punt) : null
   if (st.fase === 'opzet') toonLinks()
 }
 
@@ -511,6 +509,7 @@ async function rekenPlan({ vanaf = 1, tot = Infinity } = {}) {
       const nieuw = await P.rekenEtappes(st.trip, st.etappes, ctx(ac.signal), { vanaf: d, tot: d })
       if (ac.signal.aborted) return
       st.etappes = nieuw
+      afsluitVoor(d - 1)
     } catch (e) {
       if (ac.signal.aborted) return
       st.etappes[d - 1] = { ...st.etappes[d - 1], route: null, fout: foutTekst(e) }
@@ -529,11 +528,28 @@ async function rekenPlan({ vanaf = 1, tot = Infinity } = {}) {
   alles()
 }
 
+/** Tijdelijke afsluitingen op de datum van dag i (B7), uit de POI-laag; daarna opnieuw tekenen als er iets is. */
+async function afsluitVoor(i) {
+  const e = st.etappes[i]
+  if (!e || !e.route || !e.datum) return
+  const route = e.route
+  const datum = e.datum
+  const laag = await laadPoiLaag('afsluitingen', undefined, { omhullende: Geo.omhullende(route.coords.filter((_, k) => k % 20 === 0).concat([route.coords[route.coords.length - 1]]), 500) })
+  const nu = st.etappes[i]
+  if (!laag || !nu || nu.route !== route || nu.datum !== datum) return
+  const oud = JSON.stringify(nu.afsluit || [])
+  nu.afsluit = afsluitingenLangs(route.coords, laag, datum)
+  if (JSON.stringify(nu.afsluit) === oud) return
+  toonLinks()
+  if (st.details && st.details.soort === 'dag' && st.details.i === i) toonRechts()
+}
+
 /** Datums, tijden en van/naar opnieuw zonder te routeren (na een rustdag of een andere datum). */
 async function vernieuw() {
   vanNaar()
   st.etappes = await P.rekenEtappes(st.trip, st.etappes, ctx(), { vanaf: Infinity })
   alles()
+  st.etappes.forEach((_, i) => afsluitVoor(i))
 }
 
 function kiesDag(i, { details = false } = {}) {

@@ -62,6 +62,12 @@ export function dagWaarschuwingen(e, trip) {
   if (droog && droog.bekend && droog.km > grens) {
     uit.push({ soort: 'water', tekst: `${Math.round(droog.km)} km zonder drinkwater of winkel langs de route (km ${Math.round(droog.van)} tot ${Math.round(droog.tot)}). Neem genoeg water mee.` })
   }
+  // tijdelijke afsluitingen op de datum (B7; e.afsluit komt uit afsluitingen.js, zie ui.js)
+  const dicht = (e.afsluit || []).filter((a) => a.status === 'dicht')
+  const misschien = (e.afsluit || []).filter((a) => a.status === 'misschien')
+  const namen = (l) => [...new Set(l.map((a) => a.naam || 'een pad zonder naam'))].slice(0, 3).join(', ')
+  if (dicht.length) uit.push({ soort: 'afgesloten', tekst: `Afgesloten op deze dag volgens OpenStreetMap: ${namen(dicht)} (${dicht[0].reden}). Kies een andere variant of slaapplek, of loop om.` })
+  if (misschien.length) uit.push({ soort: 'afgesloten', tekst: `Misschien afgesloten: ${namen(misschien)} (${misschien[0].reden}). Kijk ter plekke naar de borden.` })
   if (e.route.veerM > 0) {
     uit.push({ soort: 'veer', tekst: `Met de veerpont (${(e.route.veerM / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km over water). Kijk de vaartijden na: de laatste boot gaat soms vroeg, en buiten het seizoen vaart niet elke pont.` })
   }

@@ -76,15 +76,43 @@ export async function laadStations(signal) {
   }
 }
 
-/** Een POI-laag van de graaf van heel NL (A3), of null als die (nog) niet bestaat. */
-export async function laadPoiLaag(naam, signal) {
+/** Tegel (x, y) op zoom z van een punt (web-mercator, zoals de POI-tegels van poi_pbf.py). */
+export function tegelVan([lat, lon], z) {
+  const n = 2 ** z
+  const r = (lat * Math.PI) / 180
+  return [Math.floor(((lon + 180) / 360) * n), Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n)]
+}
+
+const poiCache = new Map() // url → Promise<json>
+const haalJson = (url, signal) => {
+  if (!poiCache.has(url)) {
+    const p = fetch(url, { signal }).then((r) => (r.ok ? r.json() : null))
+    poiCache.set(url, p)
+    p.then((x) => { if (!x) poiCache.delete(url) }, () => poiCache.delete(url))
+  }
+  return poiCache.get(url)
+}
+
+/**
+ * Een POI-laag van de graaf van heel NL (A3), of null als die (nog) niet bestaat. Grote lagen staan in tegels
+ * (zoom 10); geef dan 'omhullende' ([zuid, west, noord, oost]) mee en je krijgt de items van die tegels samen.
+ */
+export async function laadPoiLaag(naam, signal, { omhullende = null } = {}) {
   try {
     const m = await laadManifest(signal)
     const p = m.poi && m.poi[naam]
     if (!p) return null
-    const r = await fetch(new URL(p.bestand, m.map), { signal })
-    if (!r.ok) return null
-    return await r.json()
+    const kop = await haalJson(new URL(p.bestand, m.map).href, signal)
+    if (!kop) return null
+    const indeling = p.indeling || kop.indeling
+    if (!indeling) return kop
+    if (!omhullende) return null
+    const [z, w, n, o] = omhullende
+    const [x0, y0] = tegelVan([n, w], indeling.zoom)
+    const [x1, y1] = tegelVan([z, o], indeling.zoom)
+    const tegels = indeling.tegels.filter((t) => t.x >= x0 && t.x <= x1 && t.y >= y0 && t.y <= y1)
+    const delen = await Promise.all(tegels.map((t) => haalJson(new URL(t.bestand, m.map).href, signal)))
+    return { ...kop, indeling: undefined, items: delen.flatMap((d) => (d ? d.items : [])) }
   } catch {
     return null
   }

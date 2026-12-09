@@ -1,0 +1,75 @@
+// Kampeerplanner B7: tijdelijke afsluitingen op datum (OSM access:conditional, foot:conditional, seasonal).
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { leesVoorwaarden, geldtOp, statusOp, afsluitingenLangs } from '../public/kamperen/afsluitingen.js'
+import { dagWaarschuwingen } from '../public/kamperen/waarschuwing.js'
+import { tegelVan } from '../public/kamperen/koppeling.js'
+
+test('voorwaarden lezen, ook met een puntkomma binnen de haakjes', () => {
+  assert.deepEqual(leesVoorwaarden('no @ (Mar 15-Jul 15)'), [{ waarde: 'no', wanneer: 'Mar 15-Jul 15' }])
+  assert.deepEqual(leesVoorwaarden('no @ (Apr 01-Aug 31; Oct 01-Nov 30); yes @ Su'), [
+    { waarde: 'no', wanneer: 'Apr 01-Aug 31; Oct 01-Nov 30' },
+    { waarde: 'yes', wanneer: 'Su' },
+  ])
+  assert.deepEqual(leesVoorwaarden(null), [])
+  assert.deepEqual(leesVoorwaarden('onzin'), [])
+})
+
+test('geldt de voorwaarde op de datum?', () => {
+  assert.equal(geldtOp('Mar 15-Jul 15', '2027-05-12'), 'ja')
+  assert.equal(geldtOp('Mar 15-Jul 15', '2027-09-12'), 'nee')
+  assert.equal(geldtOp('Nov-Mar', '2027-01-10'), 'ja', 'over de jaarwisseling')
+  assert.equal(geldtOp('sunset-sunrise', '2027-05-12'), 'uren')
+  assert.equal(geldtOp('Sa,Su', '2027-05-12'), 'uren')
+  assert.equal(geldtOp('Mar-Jul Sa', '2027-09-12'), 'nee', 'buiten de maanden: nooit')
+  assert.equal(geldtOp('Mar-Jul Sa', '2027-05-12'), 'uren', 'in de maanden, alleen op zaterdag')
+})
+
+test('status van een pad: broedseizoen, alleen in de zomer open, seizoenspad', () => {
+  const broed = { 'access:conditional': 'no @ (Mar 15-Jul 15)' }
+  assert.equal(statusOp(broed, '2027-05-12').status, 'dicht')
+  assert.equal(statusOp(broed, '2027-09-12').status, 'open')
+  const zomer = { access: 'no', 'foot:conditional': 'yes @ (Jul-Aug)' }
+  assert.equal(statusOp(zomer, '2027-07-20').status, 'open')
+  assert.equal(statusOp(zomer, '2027-05-12').status, 'dicht')
+  assert.equal(statusOp({ 'access:conditional': 'no @ (sunset-sunrise)' }, '2027-05-12').status, 'misschien')
+  assert.equal(statusOp({ seasonal: 'summer' }, '2027-05-12').status, 'misschien')
+  // foot gaat voor access
+  assert.equal(statusOp({ 'access:conditional': 'no @ (Mar-Jul)', 'foot:conditional': 'yes @ (Mar-Jul)' }, '2027-05-12').status, 'open')
+})
+
+const laag = {
+  velden: ['lat', 'lon', 'osm', 'naam', 'highway', 'access', 'foot', 'access:conditional', 'foot:conditional', 'seasonal', 'lijn'],
+  items: [
+    // langs de route (zelfde lijn), broedseizoen
+    [52.0, 5.005, 'way/1', 'Vogelpad', 'path', null, null, 'no @ (Mar 15-Jul 15)', null, null, [[52.0, 5.0], [52.0, 5.01]]],
+    // kruist de route alleen
+    [52.0, 5.02, 'way/2', 'Dwarspad', 'path', null, null, 'no @ (Mar 15-Jul 15)', null, null, [[51.995, 5.02], [52.005, 5.02]]],
+    // ver weg
+    [52.3, 5.3, 'way/3', 'Ver pad', 'path', null, null, 'no @ (Mar 15-Jul 15)', null, null, [[52.3, 5.3], [52.3, 5.31]]],
+  ],
+}
+const route = [[52.0, 4.99], [52.0, 5.03]]
+
+test('afsluitingen langs een route: meelopen telt, oversteken niet', () => {
+  const r = afsluitingenLangs(route, laag, '2027-05-12')
+  assert.deepEqual(r.map((x) => x.naam), ['Vogelpad'])
+  assert.equal(r[0].status, 'dicht')
+  assert.deepEqual(afsluitingenLangs(route, laag, '2027-09-12'), [], 'buiten het broedseizoen open')
+  assert.deepEqual(afsluitingenLangs(route, null, '2027-05-12'), [])
+  assert.deepEqual(afsluitingenLangs(route, laag, null), [], 'zonder datum niets te zeggen')
+})
+
+test('de waarschuwing van de dag noemt het pad en de reden', () => {
+  const e = { datum: '2027-05-12', van: { naam: 'A' }, naar: { naam: 'B' }, route: { km: 3, coords: route, stijgen: 0, stukken: [] }, afsluit: afsluitingenLangs(route, laag, '2027-05-12') }
+  const w = dagWaarschuwingen(e, { tempo: { minPerKm: 12, klimPer100m: 8, pauzePer2u: 10, vertrek: '09:30' }, waterKm: 15 })
+  const a = w.find((x) => x.soort === 'afgesloten')
+  assert.ok(a, 'een waarschuwing')
+  assert.match(a.tekst, /Vogelpad/)
+  assert.match(a.tekst, /Mar 15-Jul 15/)
+})
+
+test('tegels op zoom 10 zoals poi_pbf.py', () => {
+  assert.deepEqual(tegelVan([52.0, 5.0], 10), [526, 338])
+  assert.deepEqual(tegelVan([53.2, 6.56], 10), [530, 332])
+})
