@@ -2,7 +2,7 @@
 
 ## Samenvatting (gewone taal)
 
-*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 08:40 UTC:
+*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 09:10 UTC:
 
 - **Kampeerplanner werkt** (nog achter `?kamperen=1`, eigen pagina `kamperen.html`): start en eind kiezen,
   datum, nachten, filters met tellingen → 2–3 voorstellen → een voorstel uitwerken tot een dagplanning met
@@ -277,6 +277,18 @@ brengt je terug met dezelfde vlaggen. `?kamperen=1` blijft werken. De oude inter
   overtredingen; met Tab in 4 stappen bereikbaar, focusring in heide, Enter opent de planner.
 - Schermafbeeldingen: docs/ui-review/kampeerknop/ (na); voor: docs/ui-review/na/telefoon-05-meer.png en
   pc-04-meer.png.
+
+## Testronde na C3 en de knop (2026-12-09)
+
+Volledig, na het samenvoegen van C3 en de knop (commit 6faa11e): lint schoon, unit 159, Playwright telefoon
+49 stappen en pc 48 stappen, kampeerplanner 32 stappen (telefoon en pc). Vlaggen in de suite: `?ui=oud`,
+`?router=eigen` (= nopave), `?router=brouter`, `?graaf=tegels` en nu ook `?stations=ringen` (had geen test; nu
+Station 15 km vanaf je locatie met `?graaf=tegels`, want de ringen werken alleen bij de tegels: 4 routes).
+
+Onderweg twee testfouten, geen fouten in de app:
+- De nieuwe kampeerknop-test wachtte op de kop "Kampeertocht", die op de telefoon verborgen staat; nu de tabtitel.
+- De test "trage bron" (uit C3) hing af van de volgorde: los gedraaid kwam de melding na 20 s (nagespeeld), in
+  de suite stonden de blokken al in Cache Storage en kwam er terecht een route. Nu in een eigen context.
 
 ## Keuzes en afwijkingen van de opdracht
 
