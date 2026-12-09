@@ -355,7 +355,8 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.ok(hoog >= 44, `aanraakdoel ${hoog} px`)
   await link.click()
   await k.waitForURL(/kamperen\.html\?graaf=tegels$/)
-  await k.locator('.kamp-titel', { hasText: 'Kampeertocht' }).waitFor()
+  await k.locator('.merk').waitFor() // de kop "Kampeertocht" staat op de telefoon verborgen; de tabtitel niet
+  assert.match(await k.title(), /^Kampeertocht plannen/)
   assert.equal(await k.locator('.merk').getAttribute('href'), './?graaf=tegels', 'terug houdt de vlag')
   await k.locator('.merk').click()
   await k.waitForURL(/\/nopaves\/\?graaf=tegels$/)
@@ -363,6 +364,30 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.deepEqual(kf, [], 'geen paginafouten')
   stap('Meer → Kampeertocht opent de kampeerplanner met dezelfde vlag (?graaf=tegels), het logo brengt je terug')
   await kc.close()
+}
+
+// ---- ?stations=ringen (snelheid stap 5): naar station met de kaarttegels, via de knoppen ----
+// de ringen werken alleen bij de tegels (bronnen.js planStations); in Delft is de graaf de standaard, vandaar ?graaf=tegels
+{
+  const opties = mobiel ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }
+  const rc = await browser.newContext({ ...opties, geolocation: { latitude: 52.0116, longitude: 4.3571 }, permissions: ['geolocation'] })
+  const r = await rc.newPage()
+  const rf = []
+  r.on('pageerror', (e) => rf.push('PAGEERROR ' + e.message))
+  await r.goto(basis + '?stations=ringen&graaf=tegels')
+  await r.locator('[data-soort="station"]').click()
+  await r.locator('#snelkeuzes [data-waarde="15"]').click()
+  await r.locator('#startregel [data-start="locatie"]').click()
+  await r.waitForFunction(() => !document.getElementById('planKnop').disabled, null, { timeout: 15000 })
+  await r.locator('#planKnop').click()
+  await r.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })
+  assert.equal(await r.locator('#fout').textContent(), '', 'geen fout')
+  const u = await r.evaluate(() => ({ n: window.onverhard.uitslag().opties.length, bron: window.onverhard.uitslag().graafBron, km: window.onverhard.uitslag().opties[0].km }))
+  assert.ok(u.n >= 1, `routes naar stations: ${u.n}`)
+  assert.notEqual(u.bron, 'vooraf', 'met ?graaf=tegels rekent hij op de tegels')
+  assert.deepEqual(rf, [], 'geen paginafouten')
+  stap(`?stations=ringen (met ?graaf=tegels): Station 15 km vanaf je locatie, ${u.n} routes, A ${u.km.toFixed(1)} km`)
+  await rc.close()
 }
 
 // ---- UX fase 2: de plankaart, alles via de knoppen ----
