@@ -196,6 +196,17 @@ export function ladenHtml(st) {
   <button type="button" class="knop" data-actie="stop">Stoppen</button>`
 }
 
+const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
+
+/** November tot en met maart: veel campings zijn dicht, en van veel weten we de openingstijden niet (testtocht 4). */
+export function winterHtml(t, v) {
+  const m = t.startdatum ? +t.startdatum.slice(5, 7) : 0
+  if (!m || (m > 3 && m < 11)) return ''
+  const onbekend = new Set(v.voorstellen.flatMap((p) => p.etappes.filter((e) => e.slaapplek && e.status === 'onbekend').map((e) => e.slaapplek.id)))
+  if (!onbekend.size) return ''
+  return `<div class="melding">${ico('let-op')}<div><p>In ${MAANDEN[m - 1]} zijn veel campings dicht. Van ${onbekend.size === 1 ? 'één slaapplek' : `${onbekend.size} slaapplekken`} in deze voorstellen weten we niet of ${onbekend.size === 1 ? 'hij' : 'ze'} dan open ${onbekend.size === 1 ? 'is' : 'zijn'}.</p><p>Bel of mail vooraf, of zet bij de instellingen "Plekken zonder openingsdata toch meenemen" uit.</p></div></div>`
+}
+
 /** Linkerpaneel, stap 2: voorstellen. */
 export function voorstellenHtml(st) {
   const v = st.voorstel
@@ -224,6 +235,7 @@ export function voorstellenHtml(st) {
   }).join('')
   return `${kop}<h2 class="kop">Kies een voorstel</h2>
   <p class="uitleg">${t.modus === 'lus' ? `Rondje vanaf ${esc(t.start.naam)}: ongeveer ${kmTekst(v.lengteKm)}` : `${esc(t.start.naam)} naar ${esc(t.eind.naam)}: ${v.veerKm > 0.05 ? `${kmTekst(v.lengteKm - v.veerKm)} lopen langs de basisroute, plus ${kmTekst(v.veerKm)} met de boot of pont` : `${kmTekst(v.lengteKm)} langs de basisroute`}`}, ${t.nachten} ${t.nachten === 1 ? 'nacht' : 'nachten'}${t.startdatum ? ` vanaf ${datumTekst(t.startdatum, { kort: true })}` : ''}. De afstanden per dag zijn schattingen; als je een voorstel uitwerkt, rekent de app elke dag precies uit.</p>
+  ${winterHtml(t, v)}
   ${t.modus === 'ab' && v.zoekKm > t.corridorKm ? `<div class="melding">${ico('let-op')}<div><p>Binnen ${nl(t.corridorKm, 0)} km van de route lagen te weinig slaapplekken die door je filters komen; daarom tot ${nl(v.zoekKm, 0)} km gezocht.</p><p>De omweg naar zo'n plek telt mee in de dagafstand.</p></div></div>` : ''}
   <ul class="voorstellen">${items}</ul>
   ${v.voorstellen.length > 1 ? '<div class="knoppen"><button type="button" class="knop" data-actie="vergelijk">Naast elkaar zetten</button></div>' : ''}
@@ -407,7 +419,7 @@ export function dagDetailsHtml(st, i) {
         <button type="button" class="tekstknop" data-actie="vergelijk-varianten" data-i="${i}" aria-expanded="${!!(st.details && st.details.varianten)}">Varianten naast elkaar</button>`
     delen.push(`<h3>Route</h3>${knoppen}
       ${st.details && st.details.varianten && !e.rondje ? variantenHtml(st, i) : ''}
-      <p class="klein">${r.router === 'nopave' || r.graafBron ? 'Gerekend in je browser op de graaf van Nopav.es' : 'Gerekend met BRouter (brouter.de)'}${r.omweg ? `. Omweg via een punt opzij, doel ${kmTekst(r.omweg.doelKm)}` : ''}${r.meldingen && r.meldingen.length ? `. ${esc(r.meldingen.join(' '))}` : ''}.</p>`)
+      <p class="klein">${r.router === 'nopave' || r.graafBron ? 'Gerekend in je browser op de graaf van Nopav.es' : 'Gerekend met BRouter (brouter.de)'}${r.omweg ? `. Omweg via een punt opzij, doel ${kmTekst(r.omweg.doelKm)}` : ''}${r.meldingen && r.meldingen.length ? `. ${esc(r.meldingen.join(' ').replace(/\.$/, ''))}` : ''}.</p>`)
   }
   if (e.slaapplek && !e.rust) {
     const s = e.slaapplek

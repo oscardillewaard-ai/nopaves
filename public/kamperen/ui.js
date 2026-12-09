@@ -603,7 +603,7 @@ async function afsluitVoor(i) {
   const nu = st.etappes[i]
   if (!laag || !nu || nu.route !== route || nu.datum !== datum) return
   const oud = JSON.stringify(nu.afsluit || [])
-  nu.afsluit = afsluitingenLangs(route.coords, laag, datum)
+  nu.afsluit = afsluitingenLangs(route.coords, laag, datum, { venster: dagTijden(nu, st.trip.tempo).venster })
   if (JSON.stringify(nu.afsluit) === oud) return
   toonLinks()
   if (st.details && st.details.soort === 'dag' && st.details.i === i) toonRechts()

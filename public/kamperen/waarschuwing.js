@@ -15,19 +15,23 @@ const hhmm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${S
 
 /**
  * Vertrek, aankomst en zonsondergang van een dag (lokale tijd, Europe/Amsterdam).
- * @returns {{ vertrek: string, aankomst: string|null, zonOnder: string|null, naDonker: boolean, krap: boolean }}
+ * @returns {{ venster, vertrek: string, aankomst: string|null, zonOnder: string|null, naDonker: boolean, krap: boolean }}
  */
 export function dagTijden(e, tempo) {
   const v = minuten(tempo && tempo.vertrek) ?? 9 * 60 + 30
   const aankomstMin = e.tijd && Number.isFinite(e.tijd.minuten) && e.tijd.minuten > 0 ? v + e.tijd.minuten : null
   let zonOnder = null
+  let zonOp = null
   const plek = e.naar && e.naar.coords
   if (e.datum && plek) {
     const z = zonOpOnder(e.datum, plek)
     if (z.onder) zonOnder = klok(z.onder)
+    if (z.op) zonOp = klok(z.op)
   }
   const zonMin = minuten(zonOnder)
   return {
+    // wanneer je onderweg bent, in minuten (voor afsluitingen met uren, zie afsluitingen.js geldtOp)
+    venster: aankomstMin == null ? null : { van: v, tot: aankomstMin, zonOp: minuten(zonOp), zonOnder: zonMin },
     vertrek: hhmm(v),
     aankomst: aankomstMin == null ? null : hhmm(aankomstMin),
     zonOnder,

@@ -1,7 +1,7 @@
 // Kampeerplanner B7: tijdelijke afsluitingen op datum (OSM access:conditional, foot:conditional, seasonal).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { leesVoorwaarden, geldtOp, statusOp, afsluitingenLangs } from '../public/kamperen/afsluitingen.js'
+import { leesVoorwaarden, geldtOp, statusOp, afsluitingenLangs, tijdvakken } from '../public/kamperen/afsluitingen.js'
 import { dagWaarschuwingen } from '../public/kamperen/waarschuwing.js'
 import { tegelVan } from '../public/kamperen/koppeling.js'
 
@@ -23,6 +23,23 @@ test('geldt de voorwaarde op de datum?', () => {
   assert.equal(geldtOp('Sa,Su', '2027-05-12'), 'uren')
   assert.equal(geldtOp('Mar-Jul Sa', '2027-09-12'), 'nee', 'buiten de maanden: nooit')
   assert.equal(geldtOp('Mar-Jul Sa', '2027-05-12'), 'uren', 'in de maanden, alleen op zaterdag')
+})
+
+test('uren: buiten je looptijd telt een afsluiting niet (testtochten 2 en 3)', () => {
+  // 09:30 tot 13:21, zon op 05:20 en onder 21:56 (juni)
+  const venster = { van: 570, tot: 801, zonOp: 320, zonOnder: 1316 }
+  assert.deepEqual(tijdvakken('sunset-sunrise', venster), [[1316, 1440], [0, 320]])
+  assert.deepEqual(tijdvakken('20:00-06:00', venster), [[1200, 1440], [0, 360]])
+  assert.equal(tijdvakken('sunset-sunrise', {}), null, 'zonder zon: niet te lezen')
+  assert.equal(geldtOp('sunset-sunrise', '2027-06-12', venster), 'nee')
+  assert.equal(geldtOp('May 01-Oct 01: 00:00-06:00', '2027-08-24', venster), 'nee')
+  assert.equal(geldtOp('08:00-12:00', '2027-06-12', venster), 'uren', 'overlapt: misschien')
+  assert.equal(geldtOp('Mar-Jul 08:00-12:00', '2027-09-12', venster), 'nee', 'buiten de maanden')
+  assert.equal(geldtOp('Sa,Su 08:00-12:00', '2027-06-12', venster), 'uren', 'weekdagen blijven misschien')
+  assert.equal(geldtOp('13:00-14:00', '2027-06-12', venster), 'uren', 'binnen 30 min na de geschatte aankomst')
+  assert.equal(geldtOp('sunset-sunrise', '2027-06-12'), 'uren', 'zonder venster: zoals voorheen')
+  assert.equal(statusOp({ 'access:conditional': 'no @ (sunset-sunrise)' }, '2027-06-12', venster).status, 'open')
+  assert.equal(statusOp({ 'access:conditional': 'no @ (sunset-sunrise)' }, '2027-06-12', { ...venster, tot: 1350 }).status, 'misschien', 'aankomst na zonsondergang')
 })
 
 test('status van een pad: broedseizoen, alleen in de zomer open, seizoenspad', () => {
