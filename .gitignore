@@ -2,4 +2,5 @@ node_modules/
 test-uitvoer/
 .DS_Store
 __pycache__/
-public/graaf-nl/
+public/graaf-nl/*
+!public/graaf-nl/goedgekeurd.txt
