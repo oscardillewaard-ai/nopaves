@@ -605,7 +605,7 @@ button .ico:only-child, .kaartlagen button .ico, #afspeel .ico, .pknoppen .ico, 
   header .sub { display: none; }
   .kopknoppen { gap: 2px; }
   .plankaart { padding: 2px 0 6px; }
-  main[data-sheet="piek"] .piekbalk { padding-top: 4px; }
+  main[data-sheet="piek"] .piekbalk { padding-top: 4px; margin-bottom: var(--r-4); } /* de piek toont 12 px onder de balk: geen strookje scorevlak */
   .piekbalk .pscore { border-radius: var(--hoek-pil); font-family: var(--kop); font-weight: var(--kop-gewicht-2); font-size: 34px; letter-spacing: -.02em; }
   .piekbalk .psamen b { font-family: var(--kop); font-weight: var(--kop-gewicht); font-size: 22px; letter-spacing: -.01em; }
 }
