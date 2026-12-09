@@ -1286,7 +1286,7 @@ async function planNu() {
           eersteMs = Math.round(performance.now() - t0)
           el('bezig').hidden = true
           clearTimeout(wachtKlok)
-          toonWacht(null) // er is een route; de rest (controle, hoogte) mag langer duren
+          toonWacht(navigator.onLine ? null : 'offline') // er is een route; de rest (controle, hoogte) mag langer duren, maar zonder internet komt die niet
         }
         toonResultaat(eerste)
       },
@@ -1476,8 +1476,15 @@ function routesInBeeld(alles = plan && naarLatLon(plan.analyse.xy)) {
   if (!uitslag || !alles || !alles.length) return
   const grens = L.latLngBounds(alles)
   for (const i of opKaart) grens.extend(L.latLngBounds(naarLatLon(uitslag.opties[i].analyse.xy)))
-  kaart.fitBounds(grens.pad(0.06))
+  const passen = () => kaart.fitBounds(grens.pad(0.06))
+  // Tussenresultaat en definitieve routes komen vlak na elkaar. Leaflet start een zoomanimatie pas een beeld
+  // later en zet aan het eind daarvan zijn eigen doel terug; een tweede fitBounds in die tijd gaat verloren
+  // en de definitieve route (met alternatieven) valt buiten beeld. Dus: alleen de laatste vraag telt, en
+  // loopt er nog een zoomanimatie, dan passen we erna.
+  clearTimeout(passKlok)
+  passKlok = setTimeout(() => (kaart._animatingZoom ? kaart.once('zoomend', passen) : passen()), 60)
 }
+let passKlok = null
 
 // ---------- Route verslepen ----------
 let slepen = null // { i0, x, y, bewogen, stip, elastiek }
