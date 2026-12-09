@@ -150,7 +150,7 @@ tekst in css (`content:`) voor iets dat een schermlezer moet horen, losse kleure
 - **Voorkeurenvenster.** Lang en dicht op de telefoon ("zou" 14).
 - **Woorden.** "Station", "Naar station" en "Zoek routes naar stations" voor één ding ("zou" 9); kiezen en dan
   overal gelijk trekken, met de tests.
-- **Welkomstvlak.** Staat nog in de html maar is in de nieuwe interface altijd verborgen ("kan" 20); nagaan en dan
-  weghalen (eerst vastleggen in docs/branches-archief.md).
+- **Welkomstvlak.** Alleen nog in de oude interface (`?ui=oud`; "kan" 20); gaat mee weg met die vlag (eerst
+  vastleggen in docs/branches-archief.md).
 - **Knoppen tegen het paneel.** `--knop` scheelt maar 1,1:1 (licht) en 1,5:1 (donker) met het paneel: de knop
   is herkenbaar aan zijn tekst, niet aan zijn vlak. Bewuste keuze (minder kaders); houd het in het oog.
