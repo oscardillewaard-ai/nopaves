@@ -357,7 +357,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; border: 1.5px sol
 header > div:first-child { min-width: 0; }
 @media (max-width: 480px) {
   .kopknoppen { gap: 6px; }
-  .kopknoppen button.klein { min-width: 36px; padding: 4px 8px; }
+  .kopknoppen button.klein { min-width: var(--doel); padding: 4px 8px; }
   .kopknoppen .knoptekst { display: none; }
 }
 
@@ -659,6 +659,11 @@ main.meermodus #stapper .stapnr[data-nr="1"] { opacity: .5; }
 .piekbalk:empty { display: none !important; }
 #nieuwKnop .ico, #sluitSheet .ico { margin: 0 .25em 0 0; width: 1em; height: 1em; }
 #sluitSheet .ico { margin: 0; }
+/* heel smalle telefoon: alleen het plusje zichtbaar, de naam blijft "Nieuw" */
+@media (max-width: 359px) {
+  #nieuwKnop .ico { margin: 0; }
+  #nieuwKnop .nieuwtekst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 .plankaart { display: grid; gap: 8px; padding: 6px 0 10px; }
 .plankaart.aanpassen { margin-top: 18px; padding-top: 12px; border-top: var(--scheiding); }
 .plankaart.aanpassen::before { content: 'Aanpassen'; font: var(--kop-gewicht) 22px/1 var(--kop); }
