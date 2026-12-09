@@ -284,7 +284,9 @@ jobs:
           VERSIE=${{ needs.knip.outputs.versie }}
           tar -cf graaf-$VERSIE.tar -C ~/nl .
           ls -l graaf-$VERSIE.tar
-          gh release create "graaf-$VERSIE" graaf-$VERSIE.tar --prerelease --target "$GITHUB_SHA" \
+          # tag op de standaardbranch: een tag op een commit met nieuwe workflowbestanden mag het GITHUB_TOKEN niet
+          # maken (403 "Resource not accessible by integration", run 48171311406); de bijlage hangt niet van de tag af
+          gh release create "graaf-$VERSIE" graaf-$VERSIE.tar --prerelease --target "${{ github.event.repository.default_branch }}" \
             --title "Graaf heel NL $VERSIE (proef, niet live)" \
             --notes "Vooraf bewerkte graaf voor heel Nederland, gebouwd door workflow Graaf heel NL (run ${GITHUB_RUN_ID}). Proefversie: gaat pas live als public/graaf-nl/goedgekeurd.txt deze versie noemt. $(cat samen.json)"
       - uses: actions/upload-artifact@v6
