@@ -217,5 +217,19 @@ test('planner: geen plek in de corridor geeft een eerlijke melding', async () =>
   const trip = Model.nieuweTocht({ start: { naam: 'A', coords: [52.0, 5.0] }, eind: { naam: 'B', coords: [52.0, 5.88] }, nachten: 2 })
   const r = await planVoorstellen(trip, { plekken: [{ id: 'x', naam: 'ver', categorie: 'Trekkersveld', coords: [52.3, 5.4] }], routeer: nepRouteer })
   assert.equal(r.voorstellen.length, 0)
-  assert.match(r.meldingen[0], /Geen slaapplek binnen 3 km van de route/)
+  assert.match(r.meldingen[0], /Geen slaapplek binnen 12 km van de route/, 'ook breder gezocht')
+})
+
+test('planner: te weinig plekken in de zoekstrook, dan breder zoeken en dat zeggen', async () => {
+  const trip = Model.nieuweTocht({ start: { naam: 'A', coords: [52.0, 5.0] }, eind: { naam: 'B', coords: [52.0, 5.88] }, nachten: 2, vermoeidheid: 0 })
+  // twee plekken op ~6 km van de route (0,055° breedte), niets dichterbij
+  const plekken = [{ id: 'q1', naam: 'q1', categorie: 'Groene Boekje', coords: [52.055, 5.29] }, { id: 'q2', naam: 'q2', categorie: 'Groene Boekje', coords: [52.055, 5.59] }]
+  const r = await planVoorstellen(trip, { plekken, routeer: nepRouteer })
+  assert.equal(r.zoekKm, 8, 'tot 8 km gezocht')
+  assert.deepEqual(r.voorstellen[0].ids, ['q1', 'q2'])
+  assert.ok(r.voorstellen[0].etappes[0].kmGeschat > 20 + 6, 'de omweg telt mee')
+  // één plek voor twee nachten: de echte reden, niet "dicht op je data"
+  const een = await planVoorstellen(trip, { plekken: plekken.slice(0, 1), routeer: nepRouteer })
+  assert.equal(een.voorstellen.length, 0)
+  assert.match(een.meldingen[0], /Voor 2 nachten heb je 2 verschillende slaapplekken nodig; tot 12 km van de route liggen er 1/)
 })

@@ -10,6 +10,7 @@
 import * as Geo from './geo.js'
 import { kiesSlaapplekken, inCorridor, meldingTekst, STANDAARD } from './etappes.js'
 import { datumVanDag } from './model.js'
+import { nl } from './opmaak.js'
 import { etappeTijd, tempoOpDag } from './tijd.js'
 
 const LANGER_ZOEKEN_KM = 10 // corridor voor een eerlijk alternatief als een etappe niet past
@@ -53,13 +54,11 @@ export async function planVoorstellen(trip, ctx) {
   const cum = Geo.opgeteld(lijn)
   const lengteKm = cum[cum.length - 1] / 1000
   meld('Slaapplekken langs de route zoeken')
-  const kandidaten = inCorridor(ctx.plekken, lijn, Geo.opLijn, cum, trip.corridorKm)
   const zachtTussen = zachtTussenMaker(basis.stukken)
   const metDatum = !!trip.startdatum
   const status = (k, nacht) => (metDatum && ctx.openOp ? ctx.openOp(k.plek, datumVanDag(trip.startdatum, nacht)) : 'onbekend')
   const basisOpties = {
     lengteKm,
-    kandidaten,
     nachten: trip.kmPerDag ? null : trip.nachten,
     kmPerDag: trip.kmPerDag,
     vermoeidheid: trip.vermoeidheid,
@@ -69,32 +68,56 @@ export async function planVoorstellen(trip, ctx) {
     strafOnbekend: metDatum ? STANDAARD.strafOnbekend : 0,
     zachtTussen,
   }
-  const voorstellen = []
-  const gebruikt = new Map() // plek-id -> keer gebruikt in eerdere voorstellen
   const aantal = ctx.aantal ?? 3
-  for (let p = 0; p < aantal + 2 && voorstellen.length < aantal; p++) {
-    const r = kiesSlaapplekken({
-      ...basisOpties,
-      voorkeur: (k) => (VOORKEUR[k.plek.categorie] ?? 0) + 12 * (gebruikt.get(k.plek.id) || 0),
-    })
-    if (!r.ok) {
-      if (!voorstellen.length) return { basis, lengteKm, kandidaten, voorstellen: [], meldingen: [meldingGeen(trip, kandidaten)] }
-      break
+  const kies = (kandidaten) => {
+    const voorstellen = []
+    const gebruikt = new Map() // plek-id -> keer gebruikt in eerdere voorstellen
+    for (let p = 0; p < aantal + 2 && voorstellen.length < aantal; p++) {
+      const r = kiesSlaapplekken({
+        ...basisOpties,
+        kandidaten,
+        voorkeur: (k) => (VOORKEUR[k.plek.categorie] ?? 0) + 12 * (gebruikt.get(k.plek.id) || 0),
+      })
+      if (!r.ok) break
+      const ids = r.stops.map((i) => kandidaten[i].plek.id)
+      for (const id of ids) gebruikt.set(id, (gebruikt.get(id) || 0) + 1)
+      if (voorstellen.some((v) => v.ids.join() === ids.join())) continue
+      voorstellen.push(maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx }))
     }
-    const ids = r.stops.map((i) => kandidaten[i].plek.id)
-    for (const id of ids) gebruikt.set(id, (gebruikt.get(id) || 0) + 1)
-    if (voorstellen.some((v) => v.ids.join() === ids.join())) continue
-    voorstellen.push(maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx }))
+    return voorstellen
   }
-  return { basis, lengteKm, kandidaten, voorstellen, meldingen: [] }
+  // Te weinig plekken in je zoekstrook (bv. alleen Groene Boekje in Friesland)? Dan zoekt de planner zelf
+  // breder, tot 12 km, en zegt dat erbij; de omweg naar zo'n plek telt mee in de dagafstand.
+  let kandidaten = []
+  let voorstellen = []
+  let zoekKm = trip.corridorKm
+  for (const km of zoekStroken(trip.corridorKm)) {
+    zoekKm = km
+    kandidaten = inCorridor(ctx.plekken, lijn, Geo.opLijn, cum, km)
+    voorstellen = kies(kandidaten)
+    if (voorstellen.length) break
+  }
+  if (!voorstellen.length) return { basis, lengteKm, kandidaten, zoekKm, voorstellen: [], meldingen: [meldingGeen(trip, kandidaten, zoekKm)] }
+  return { basis, lengteKm, kandidaten, zoekKm, voorstellen, meldingen: [] }
 }
 
-function meldingGeen(trip, kandidaten) {
-  if (!kandidaten.length) return `Geen slaapplek binnen ${trip.corridorKm} km van de route met deze filters. Vergroot de zoekstrook of zet een filter uit.`
+/** De zoekstroken die de planner probeert: eerst die van de tocht, dan breder tot 12 km. */
+export function zoekStroken(corridorKm) {
+  return [corridorKm, ...ZOEK_BREDER.filter((km) => km > corridorKm)]
+}
+const ZOEK_BREDER = [5, 8, 12]
+
+function meldingGeen(trip, kandidaten, zoekKm) {
+  if (!kandidaten.length) return `Geen slaapplek binnen ${km(zoekKm)} km van de route met deze filters. Zet meer soorten slaapplekken aan of kies een andere route.`
+  if (trip.nachten && kandidaten.length < trip.nachten) {
+    return `Voor ${trip.nachten} nachten heb je ${trip.nachten} verschillende slaapplekken nodig; tot ${km(zoekKm)} km van de route liggen er ${kandidaten.length} die door je filters komen. Zet meer soorten slaapplekken aan, kies minder nachten of een andere route.`
+  }
   return trip.filters.onbekendToestaan
     ? 'Geen combinatie van slaapplekken die op je data open is. Kies andere data of een ander aantal nachten.'
     : 'Geen combinatie van slaapplekken die zeker open is op je data. Zet "onbekend toestaan" aan of kies andere data.'
 }
+
+const km = (x) => nl(x, x % 1 ? 1 : 0)
 
 function maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx }) {
   const etappes = r.etappes.map((e, i) => {

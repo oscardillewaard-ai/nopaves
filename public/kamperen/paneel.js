@@ -203,7 +203,7 @@ export function voorstellenHtml(st) {
   if (!v.voorstellen.length) {
     return `${kop}<h2 class="kop">Geen voorstel gevonden</h2>
     <div class="melding fout" role="alert">${ico('let-op')}<div>${v.meldingen.map((m) => `<p>${esc(m)}</p>`).join('')}</div></div>
-    <p class="uitleg">${t.modus === 'lus' ? `Een rondje van ongeveer ${kmTekst(v.lengteKm)}; binnen bereik van je auto liggen ${v.kandidaten.length} slaapplekken die door je filters komen.` : `De basisroute is ${kmTekst(v.lengteKm)}; binnen ${t.corridorKm} km ervan liggen ${v.kandidaten.length} slaapplekken die door je filters komen.`}</p>
+    <p class="uitleg">${t.modus === 'lus' ? `Een rondje van ongeveer ${kmTekst(v.lengteKm)}; binnen bereik van je auto liggen ${v.kandidaten.length} slaapplekken die door je filters komen.` : `De basisroute is ${kmTekst(v.lengteKm)}; binnen ${nl(v.zoekKm ?? t.corridorKm, 0)} km ervan liggen ${v.kandidaten.length} slaapplekken die door je filters komen.`}</p>
     <button type="button" class="hoofdknop" data-actie="naar-opzet">Instellingen aanpassen</button>`
   }
   const items = v.voorstellen.map((p, i) => {
@@ -223,6 +223,7 @@ export function voorstellenHtml(st) {
   }).join('')
   return `${kop}<h2 class="kop">Kies een voorstel</h2>
   <p class="uitleg">${t.modus === 'lus' ? `Rondje vanaf ${esc(t.start.naam)}: ongeveer ${kmTekst(v.lengteKm)}` : `${esc(t.start.naam)} naar ${esc(t.eind.naam)}: ${kmTekst(v.lengteKm)} langs de basisroute`}, ${t.nachten} ${t.nachten === 1 ? 'nacht' : 'nachten'}${t.startdatum ? ` vanaf ${datumTekst(t.startdatum, { kort: true })}` : ''}. De afstanden per dag zijn schattingen; als je een voorstel uitwerkt, rekent de app elke dag precies uit.</p>
+  ${t.modus === 'ab' && v.zoekKm > t.corridorKm ? `<div class="melding">${ico('let-op')}<div><p>Binnen ${nl(t.corridorKm, 0)} km van de route lagen te weinig slaapplekken die door je filters komen; daarom tot ${nl(v.zoekKm, 0)} km gezocht.</p><p>De omweg naar zo'n plek telt mee in de dagafstand.</p></div></div>` : ''}
   <ul class="voorstellen">${items}</ul>
   ${v.voorstellen.length > 1 ? '<div class="knoppen"><button type="button" class="knop" data-actie="vergelijk">Naast elkaar zetten</button></div>' : ''}
   ${toetsenHtml()}`
