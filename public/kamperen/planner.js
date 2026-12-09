@@ -12,6 +12,7 @@ import { kiesSlaapplekken, inCorridor, meldingTekst, STANDAARD } from './etappes
 import { datumVanDag } from './model.js'
 import { nl } from './opmaak.js'
 import { etappeTijd, tempoOpDag } from './tijd.js'
+import { loopAs, loopKm, veerKm } from './veer.js'
 
 const LANGER_ZOEKEN_KM = 10 // corridor voor een eerlijk alternatief als een etappe niet past
 const VOORKEUR = { 'Groene Boekje': 0, Trekkersveld: 0, 'Camping (OSM)': 3 } // gewone campings: minder zeker voor wandelaars met een tentje
@@ -54,14 +55,25 @@ export async function planVoorstellen(trip, ctx) {
   const cum = Geo.opgeteld(lijn)
   const lengteKm = cum[cum.length - 1] / 1000
   meld('Slaapplekken langs de route zoeken')
-  const zachtTussen = zachtTussenMaker(basis.stukken)
+  // Een boot op de basisroute (bv. naar een Waddeneiland) loop je niet: de dagen worden verdeeld over de km
+  // lopen. 'as' rekent tussen km langs de route en km lopen; zonder water is alles gelijk.
+  const as = loopAs(basis.stukken, lengteKm)
+  const naarLoop = as ? as.naarLoop : (x) => x
+  const naarRoute = as ? as.naarRoute : (x) => x
+  const zachtRoute = zachtTussenMaker(basis.stukken)
+  const zachtTussen = zachtRoute && ((a, b) => {
+    const ra = naarRoute(a)
+    const rb = naarRoute(b)
+    return b > a ? Math.min(1, (zachtRoute(ra, rb) * (rb - ra)) / (b - a)) : 1
+  })
+  const opLoop = (lijst) => lijst.map((k) => ({ ...k, routeKm: k.langsKm, langsKm: naarLoop(k.langsKm) }))
   const metDatum = !!trip.startdatum
   const status = (k, nacht) => (metDatum && ctx.openOp ? ctx.openOp(k.plek, datumVanDag(trip.startdatum, nacht)) : 'onbekend')
   // Met een groene omweg loop je ~ (1 + omweg) × de basisroute: de verdeling over de dagen gebeurt langs de
   // basisroute, de geschatte km per dag tellen de omweg mee (testtocht 3 schatte eerst 88 km en werd 119 km).
   const f = omwegFactor(trip)
   const basisOpties = {
-    lengteKm,
+    lengteKm: as ? as.loopKm : lengteKm,
     nachten: trip.kmPerDag ? null : trip.nachten,
     kmPerDag: trip.kmPerDag ? trip.kmPerDag / f : trip.kmPerDag,
     vermoeidheid: trip.vermoeidheid,
@@ -85,7 +97,7 @@ export async function planVoorstellen(trip, ctx) {
       const ids = r.stops.map((i) => kandidaten[i].plek.id)
       for (const id of ids) gebruikt.set(id, (gebruikt.get(id) || 0) + 1)
       if (voorstellen.some((v) => v.ids.join() === ids.join())) continue
-      voorstellen.push(maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx, f }))
+      voorstellen.push(maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx, f, opLoop }))
     }
     return voorstellen
   }
@@ -96,12 +108,13 @@ export async function planVoorstellen(trip, ctx) {
   let zoekKm = trip.corridorKm
   for (const km of zoekStroken(trip.corridorKm)) {
     zoekKm = km
-    kandidaten = inCorridor(ctx.plekken, lijn, Geo.opLijn, cum, km)
+    kandidaten = opLoop(inCorridor(ctx.plekken, lijn, Geo.opLijn, cum, km))
     voorstellen = kies(kandidaten)
     if (voorstellen.length) break
   }
-  if (!voorstellen.length) return { basis, lengteKm, kandidaten, zoekKm, voorstellen: [], meldingen: [meldingGeen(trip, kandidaten, zoekKm)] }
-  return { basis, lengteKm, kandidaten, zoekKm, voorstellen, meldingen: [] }
+  const veer = as ? as.veerKm : 0
+  if (!voorstellen.length) return { basis, lengteKm, veerKm: veer, kandidaten, zoekKm, voorstellen: [], meldingen: [meldingGeen(trip, kandidaten, zoekKm)] }
+  return { basis, lengteKm, veerKm: veer, kandidaten, zoekKm, voorstellen, meldingen: [] }
 }
 
 /** De zoekstroken die de planner probeert: eerst die van de tocht, dan breder tot 12 km. */
@@ -127,7 +140,7 @@ export function omwegFactor(trip) {
   return trip.modus === 'ab' && trip.omweg > 0 ? 1 + trip.omweg : 1
 }
 
-function maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx, f = 1 }) {
+function maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx, f = 1, opLoop = (x) => x }) {
   const etappes = r.etappes.map((e, i) => {
     const naar = e.naar >= 0 ? kandidaten[e.naar] : null
     const datum = datumVanDag(trip.startdatum, i + 1)
@@ -145,17 +158,17 @@ function maakVoorstel(trip, r, kandidaten, ids, { lijn, cum, zachtTussen, ctx, f
     }
   })
   const meldingen = r.meldingen.map((m) => {
-    const alt = alternatiefVoor(m, r, ctx.plekken, lijn, cum)
+    const alt = alternatiefVoor(m, r, ctx.plekken, lijn, cum, opLoop)
     return meldingTekst({ ...m, km: m.km * f, doel: m.doel * f }, alt && { ...alt, km: alt.km * f })
   })
   return { ids, etappes, kosten: r.kosten, meldingen }
 }
 
 /** Het beste alternatief buiten de corridor voor een etappe die niet past (zie meldingTekst). */
-export function alternatiefVoor(m, r, plekken, lijn, cum) {
+export function alternatiefVoor(m, r, plekken, lijn, cum, opLoop = (x) => x) {
   const e = r.etappes[m.dag - 1]
   if (!e || m.soort !== 'te lang') return null
-  const wijd = inCorridor(plekken, lijn, Geo.opLijn, cum, LANGER_ZOEKEN_KM)
+  const wijd = opLoop(inCorridor(plekken, lijn, Geo.opLijn, cum, LANGER_ZOEKEN_KM))
   let beste = null
   for (const k of wijd) {
     if (k.langsKm <= e.vanKm + STANDAARD.minStapKm || k.langsKm >= e.totKm) continue
@@ -205,7 +218,7 @@ export async function rekenEtappes(trip, etappes, ctx, { vanaf = 1, tot = Infini
     }
     if (nieuw.route) {
       const minPerKm = tempoOpDag(trip.tempo.minPerKm, dag, 0)
-      nieuw.tijd = etappeTijd({ km: nieuw.route.km, stijgen: nieuw.route.stijgen || 0 }, { ...trip.tempo, minPerKm })
+      nieuw.tijd = etappeTijd({ km: nieuw.route.km, stijgen: nieuw.route.stijgen || 0, veerKm: veerKm(nieuw.route) }, { ...trip.tempo, minPerKm })
     }
     uit.push(nieuw)
   }
@@ -323,17 +336,19 @@ export function overlapTocht(etappes) {
 /** Totalen van een tocht. */
 export function totalen(etappes) {
   let km = 0
+  let veer = 0
   let stijgen = 0
   let dalen = 0
   let min = 0
   let zachtM = 0
   for (const e of etappes) {
     if (!e.route) continue
-    km += e.route.km
+    km += loopKm(e.route) // km lopen: een boot telt niet mee
+    veer += veerKm(e.route)
     stijgen += e.route.stijgen || 0
     dalen += e.route.dalen || 0
     min += e.tijd ? e.tijd.minuten : 0
     zachtM += (e.route.zacht || 0) * e.route.km
   }
-  return { km, stijgen, dalen, minuten: min, zacht: km ? zachtM / km : 0, dagen: etappes.length, nachten: etappes.filter((e) => e.slaapplek).length }
+  return { km, veerKm: veer, stijgen, dalen, minuten: min, zacht: km ? Math.min(1, zachtM / km) : 0, dagen: etappes.length, nachten: etappes.filter((e) => e.slaapplek).length }
 }

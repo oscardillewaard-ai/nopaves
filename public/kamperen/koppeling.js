@@ -8,11 +8,14 @@ import * as K from '../kern.js'
 /** Traject-coördinaten van de app ([lon, lat, …]) → [lat, lon]. */
 const naarLatLon = (coords) => coords.map((c) => [c[1], c[0]])
 
+/** Over water? De graaf schrijft highway=ferry (K.isVeer), BRouter geeft de OSM-tag route=ferry door. */
+export const isVeerStuk = (tags) => K.isVeer(tags) || /(?:^|\s)route=ferry(?:\s|$)/.test(tags)
+
 /** Een optie uit maakPlan → Route voor de planner. */
 export function naarRoute(o, plan) {
   const an = o.analyse
   const stukken = an
-    ? an.stukken.map((s) => ({ van: s.van, tot: s.tot, zacht: K.groep(s.eind) === 'zacht', klasse: s.eind, veer: K.isVeer((s.tags && s.tags[0]) || '') }))
+    ? an.stukken.map((s) => ({ van: s.van, tot: s.tot, zacht: K.groep(s.eind) === 'zacht', klasse: s.eind, veer: isVeerStuk((s.tags && s.tags[0]) || '') }))
     : []
   const veerM = stukken.reduce((m, s) => m + (s.veer ? s.tot - s.van : 0), 0)
   return {

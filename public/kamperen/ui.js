@@ -9,6 +9,7 @@ import * as H from './paneel.js'
 import * as Lus from './lus.js'
 import { afsluitingenLangs } from './afsluitingen.js'
 import * as Off from './offline.js'
+import * as V from './veer.js'
 import { maakKaart, plekkenLaag, routeLaag } from './kaart.js'
 import { maakRouteer, laadStations, laadPoiLaag, laadDataset } from './koppeling.js'
 import { openOp, helejaar } from './seizoen.js'
@@ -781,8 +782,9 @@ function gidsTrip() {
       van: e.van,
       naar: e.naar,
       slaapplek: e.slaapplek ? { ...e.slaapplek, boekstatus: t.etappes[i] ? t.etappes[i].boekstatus : 'nog boeken' } : null,
-      km: e.route ? e.route.km : e.rust ? 0 : null,
-      onverhardPct: e.route ? 100 * (e.route.zacht || 0) : null,
+      km: e.route ? V.loopKm(e.route) : e.rust ? 0 : null,
+      veerKm: e.route ? V.veerKm(e.route) : 0,
+      onverhardPct: e.route ? 100 * V.zachtLopen(e.route) : null,
       stijgen: e.route ? e.route.stijgen : null,
       dalen: e.route ? e.route.dalen : null,
       tijdMin: e.tijd ? e.tijd.minuten : null,

@@ -4,6 +4,8 @@
 // route.veerM = meters met de veerpont.
 
 import { zonOpOnder, klok } from './zon.js'
+import { veerStukken, vaarMinuten } from './veer.js'
+import { duur } from './tijd.js'
 
 const minuten = (hhmm) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || '')
@@ -40,12 +42,15 @@ export function dagTijden(e, tempo) {
  */
 export function droogsteStuk(route) {
   if (!route || !Number.isFinite(route.km)) return null
-  const punten = ((route.water && route.water.punten) || []).filter((p) => Number.isFinite(p.km)).map((p) => p.km).sort((a, b) => a - b)
-  const grens = [0, ...punten, route.km]
+  const punten = ((route.water && route.water.punten) || []).filter((p) => Number.isFinite(p.km)).map((p) => p.km)
+  // op de boot loop je niet (en is er meestal water): de steigers tellen als waterpunt, de overtocht niet
+  const boot = veerStukken(route.stukken)
+  const grens = [0, ...punten, ...boot.flat(), route.km].sort((a, b) => a - b)
+  const opBoot = (a, b) => boot.some(([v, t]) => (a + b) / 2 > v && (a + b) / 2 < t)
   let beste = { km: 0, van: 0, tot: 0 }
   for (let i = 1; i < grens.length; i++) {
     const d = grens[i] - grens[i - 1]
-    if (d > beste.km) beste = { km: d, van: grens[i - 1], tot: grens[i] }
+    if (d > beste.km && !opBoot(grens[i - 1], grens[i])) beste = { km: d, van: grens[i - 1], tot: grens[i] }
   }
   return { ...beste, bekend: !!route.water }
 }
@@ -69,7 +74,9 @@ export function dagWaarschuwingen(e, trip) {
   if (dicht.length) uit.push({ soort: 'afgesloten', tekst: `Afgesloten op deze dag volgens OpenStreetMap: ${namen(dicht)} (${dicht[0].reden}). Kies een andere variant of slaapplek, of loop om.` })
   if (misschien.length) uit.push({ soort: 'afgesloten', tekst: `Misschien afgesloten: ${namen(misschien)} (${misschien[0].reden}). Kijk ter plekke naar de borden.` })
   if (e.route.veerM > 0) {
-    uit.push({ soort: 'veer', tekst: `Met de veerpont (${(e.route.veerM / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km over water). Kijk de vaartijden na: de laatste boot gaat soms vroeg, en buiten het seizoen vaart niet elke pont.` })
+    const km = e.route.veerM / 1000
+    const wat = km >= 3 ? 'de boot' : 'de veerpont'
+    uit.push({ soort: 'veer', tekst: `Met ${wat}: ${km.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km over water, ongeveer ${duur(vaarMinuten(km))} met wachten (telt niet als lopen). Kijk de vaartijden na: de laatste boot gaat soms vroeg, en buiten het seizoen vaart niet elke pont.` })
   }
   return uit
 }

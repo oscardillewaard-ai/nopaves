@@ -10,6 +10,7 @@ import { aandachtspunten } from './reisgids.js'
 import { telLink } from './boeking.js'
 import { dagTijden, dagWaarschuwingen } from './waarschuwing.js'
 import { uitlegTijd, duur } from './tijd.js'
+import { loopKm, veerKm, zachtLopen } from './veer.js'
 
 const ico = (naam) => `<svg aria-hidden="true"><use href="#i-${naam}"/></svg>`
 const pct = (x) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : 'onbekend')
@@ -222,7 +223,7 @@ export function voorstellenHtml(st) {
     </li>`
   }).join('')
   return `${kop}<h2 class="kop">Kies een voorstel</h2>
-  <p class="uitleg">${t.modus === 'lus' ? `Rondje vanaf ${esc(t.start.naam)}: ongeveer ${kmTekst(v.lengteKm)}` : `${esc(t.start.naam)} naar ${esc(t.eind.naam)}: ${kmTekst(v.lengteKm)} langs de basisroute`}, ${t.nachten} ${t.nachten === 1 ? 'nacht' : 'nachten'}${t.startdatum ? ` vanaf ${datumTekst(t.startdatum, { kort: true })}` : ''}. De afstanden per dag zijn schattingen; als je een voorstel uitwerkt, rekent de app elke dag precies uit.</p>
+  <p class="uitleg">${t.modus === 'lus' ? `Rondje vanaf ${esc(t.start.naam)}: ongeveer ${kmTekst(v.lengteKm)}` : `${esc(t.start.naam)} naar ${esc(t.eind.naam)}: ${v.veerKm > 0.05 ? `${kmTekst(v.lengteKm - v.veerKm)} lopen langs de basisroute, plus ${kmTekst(v.veerKm)} met de boot of pont` : `${kmTekst(v.lengteKm)} langs de basisroute`}`}, ${t.nachten} ${t.nachten === 1 ? 'nacht' : 'nachten'}${t.startdatum ? ` vanaf ${datumTekst(t.startdatum, { kort: true })}` : ''}. De afstanden per dag zijn schattingen; als je een voorstel uitwerkt, rekent de app elke dag precies uit.</p>
   ${t.modus === 'ab' && v.zoekKm > t.corridorKm ? `<div class="melding">${ico('let-op')}<div><p>Binnen ${nl(t.corridorKm, 0)} km van de route lagen te weinig slaapplekken die door je filters komen; daarom tot ${nl(v.zoekKm, 0)} km gezocht.</p><p>De omweg naar zo'n plek telt mee in de dagafstand.</p></div></div>` : ''}
   <ul class="voorstellen">${items}</ul>
   ${v.voorstellen.length > 1 ? '<div class="knoppen"><button type="button" class="knop" data-actie="vergelijk">Naast elkaar zetten</button></div>' : ''}
@@ -253,6 +254,7 @@ function dubbelHtml(st) {
 /** Totalen van de berekende dagen. */
 function totaalHtml(etappes) {
   let km = 0
+  let boot = 0
   let zacht = 0
   let stijgen = 0
   let min = 0
@@ -260,14 +262,15 @@ function totaalHtml(etappes) {
   for (const e of etappes) {
     if (e.rust) continue
     if (!e.route) { klaar = false; continue }
-    km += e.route.km
-    zacht += (e.route.zacht || 0) * e.route.km
+    km += loopKm(e.route)
+    boot += veerKm(e.route)
+    zacht += zachtLopen(e.route) * loopKm(e.route)
     stijgen += e.route.stijgen || 0
     min += e.tijd ? e.tijd.minuten : 0
   }
   const v = (x) => (klaar ? x : '…')
   return `<div class="totaal"><div><b>${v(nl(km, 0))}</b><span>km</span></div><div><b>${v(km ? `${Math.round((100 * zacht) / km)}%` : '–')}</b><span>onverhard</span></div>
-    <div><b>${v(nl(stijgen))}</b><span>m klimmen</span></div><div><b>${v(`${nl(min / 60, 1)} u`)}</b><span>lopen</span></div></div>`
+    <div><b>${v(nl(stijgen))}</b><span>m klimmen</span></div><div><b>${v(`${nl(min / 60, 1)} u`)}</b><span>${boot > 0 ? 'onderweg, met varen' : 'lopen'}</span></div></div>`
 }
 
 export function dagTitel(e) {
@@ -292,7 +295,7 @@ export function planHtml(st) {
       ? 'Geen route: je blijft staan.'
       : rekent ? 'Route rekenen…'
         : e.fout ? `Geen route: ${e.fout}`
-          : e.route ? [e.datum ? datumTekst(e.datum, { kort: true }) : null, `${pct(e.route.zacht)} onverhard`, Number.isFinite(e.route.stijgen) ? `↗ ${nl(e.route.stijgen)} m` : null, e.tijd ? duur(e.tijd.minuten) : null, tijden && tijden.aankomst ? `aankomst ${tijden.aankomst}` : null].filter(Boolean).join(' · ')
+          : e.route ? [e.datum ? datumTekst(e.datum, { kort: true }) : null, `${pct(zachtLopen(e.route))} onverhard`, Number.isFinite(e.route.stijgen) ? `↗ ${nl(e.route.stijgen)} m` : null, e.tijd ? duur(e.tijd.minuten) : null, tijden && tijden.aankomst ? `aankomst ${tijden.aankomst}` : null].filter(Boolean).join(' · ')
             : ''
     const waarsch = e.route ? dagWaarschuwingen(e, t) : []
     const st2 = e.slaapplek ? statusOp(e.slaapplek, e.datum) : null
@@ -301,7 +304,7 @@ export function planHtml(st) {
       <button type="button" class="dagknop" data-actie="dag" data-i="${i}" aria-describedby="dc-${i}">
         <span class="dagnr"><small>Dag</small><b>${i + 1}</b></span>
         <span class="dagtitel">${esc(dagTitel(e))}</span>
-        <span class="dagkm">${e.route ? kmTekst(e.route.km) : e.rust ? '' : rekent ? '…' : ''}</span>
+        <span class="dagkm">${e.route ? kmTekst(loopKm(e.route)) : e.rust ? '' : rekent ? '…' : ''}</span>
         <span class="dagcijfers" id="dc-${i}">${esc(cijfers)}</span>
       </button>
       ${waarsch.length ? `<ul class="waarsch">${waarsch.map((w) => `<li>${ico(w.soort === 'veer' ? 'veer' : w.soort === 'water' ? 'water' : w.soort === 'donker' || w.soort === 'krap' ? 'zon' : 'let-op')}<span>${esc(w.tekst)}</span></li>`).join('')}</ul>` : ''}
@@ -324,10 +327,13 @@ export function planHtml(st) {
 
 function strookHtml(route) {
   if (!route || !route.stukken || !route.stukken.length) return ''
-  const totaal = route.stukken[route.stukken.length - 1].tot || 1
+  // alleen wat je loopt: een stuk met de boot heeft geen ondergrond
+  const lopen = route.stukken.filter((s) => !s.veer)
+  if (!lopen.length) return ''
+  const totaal = lopen.reduce((m, s) => m + (s.tot - s.van), 0) || 1
   const per = new Map()
   const delen = []
-  for (const s of route.stukken) {
+  for (const s of lopen) {
     const k = String(s.klasse || 'onbekend').split(' ')[0]
     per.set(k, (per.get(k) || 0) + (s.tot - s.van))
     const vorige = delen[delen.length - 1]
@@ -336,7 +342,7 @@ function strookHtml(route) {
   }
   const namen = { onverhard: 'onverhard', half: 'half verhard', open: 'klinkers en tegels', gesloten: 'asfalt', onbekend: 'onbekend' }
   return `<div class="strook" role="img" aria-label="Ondergrond: ${[...per].map(([k, m]) => `${namen[k]} ${Math.round((100 * m) / totaal)}%`).join(', ')}">${delen.map((d) => `<i class="k-${d.k}" style="width:${((100 * d.m) / totaal).toFixed(2)}%"></i>`).join('')}</div>
-    <p class="klein">${[...per].sort((a, b) => b[1] - a[1]).map(([k, m]) => `${namen[k]} ${Math.round((100 * m) / totaal)}%`).join(' · ')}</p>`
+    <p class="klein">${[...per].sort((a, b) => b[1] - a[1]).map(([k, m]) => `${namen[k]} ${Math.round((100 * m) / totaal)}%`).join(' · ')}${lopen.length < route.stukken.length ? ' (zonder het stuk met de boot)' : ''}</p>`
 }
 
 function plekGegevens(p, nachtDatums = []) {
@@ -384,12 +390,13 @@ export function dagDetailsHtml(st, i) {
   } else if (e.route) {
     const r = e.route
     const tijden = dagTijden(e, t.tempo)
-    delen.push(`<div class="feiten"><div><b>${kmTekst(r.km)}</b><span>afstand</span></div><div><b>${pct(r.zacht)}</b><span>onverhard</span></div>
-      <div><b>↗ ${nl(r.stijgen || 0)} ↘ ${nl(r.dalen || 0)}</b><span>meter klimmen en dalen</span></div><div><b>${e.tijd ? duur(e.tijd.minuten) : '–'}</b><span>lopen, schatting</span></div></div>`)
+    const boot = veerKm(r)
+    delen.push(`<div class="feiten"><div><b>${kmTekst(loopKm(r))}</b><span>${boot ? `lopen, plus ${kmTekst(boot)} varen` : 'afstand'}</span></div><div><b>${pct(zachtLopen(r))}</b><span>onverhard</span></div>
+      <div><b>↗ ${nl(r.stijgen || 0)} ↘ ${nl(r.dalen || 0)}</b><span>meter klimmen en dalen</span></div><div><b>${e.tijd ? duur(e.tijd.minuten) : '–'}</b><span>${boot ? 'onderweg, schatting' : 'lopen, schatting'}</span></div></div>`)
     delen.push(strookHtml(r))
     if (r.hoogte) delen.push(`<div class="profielvak">${profielSvg(r.hoogte, { breedte: 360, hoogte: 132, label: `Hoogteprofiel dag ${i + 1}`, stukken: r.stukken.map((s) => ({ van: s.van, tot: s.tot, klasse: String(s.klasse || 'onbekend').split(' ')[0] })) })}</div>`)
     delen.push(`<h3>Tijden</h3><p>Vertrek ${tijden.vertrek}${tijden.aankomst ? ` · aankomst rond ${tijden.aankomst}` : ''}${tijden.zonOnder ? ` · zon onder ${tijden.zonOnder}` : ''}</p>
-      <p class="klein">${esc(uitlegTijd({ km: r.km, stijgen: r.stijgen || 0 }, t.tempo))}</p>`)
+      <p class="klein">${esc(uitlegTijd({ km: r.km, stijgen: r.stijgen || 0, veerKm: boot }, t.tempo))}</p>`)
     const w = [...dagWaarschuwingen(e, t).map((x) => x.tekst), ...aandachtspunten({ ...e, waarschuwingen: [] }, e.datum)]
     if (w.length) delen.push(`<h3>Let op</h3>${w.map((x) => `<div class="melding">${ico('let-op')}<div><p>${esc(x)}</p></div></div>`).join('')}`)
     const variant = t.etappes[i].variant
@@ -428,7 +435,7 @@ function variantenHtml(st, i) {
     const gekozen = nu.variant === x.variant && (x.variant !== 'anders' || nu.keuze === x.keuze)
     return `<li aria-current="${gekozen}"><span class="letter">${LETTERS[k]}</span>
       <span><b>${VARIANTNAAM[x.variant]}</b>${x.inPlaatsVan ? ` <small>(in plaats van ${VARIANTNAAM[x.inPlaatsVan].toLowerCase()}: die leek te veel op A)</small>` : ''}
-      <small>${kmTekst(x.route.km)} · ${pct(x.route.zacht)} onverhard${k ? ` · ${pct(x.verschil)} anders dan A` : ''}</small>
+      <small>${kmTekst(loopKm(x.route))} · ${pct(zachtLopen(x.route))} onverhard${k ? ` · ${pct(x.verschil)} anders dan A` : ''}</small>
       ${x.genoeg ? '' : `<small>Lijkt voor ${pct(1 - x.verschil)} op A: de router vond geen route die meer verschilt.</small>`}</span>
       <span class="knoppen"><button type="button" class="knop" data-actie="kies-variant" data-i="${i}" data-k="${k}" aria-pressed="${gekozen}">${gekozen ? 'Gekozen' : 'Kies'}</button>
       <button type="button" class="knop" data-actie="gpx-variant" data-i="${i}" data-k="${k}" aria-label="GPX van variant ${LETTERS[k]}">${ico('gpx')}GPX</button></span></li>`

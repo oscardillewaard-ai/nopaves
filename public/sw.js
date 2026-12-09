@@ -1,7 +1,7 @@
 // Network-first: haal altijd de nieuwste versie op als er internet is, val
 // terug op de cache als je offline bent. Plannen zelf heeft internet nodig
 // (BRouter en PDOK); offline zie je alleen de app en je bewaarde punten.
-const CACHE = 'nopaves-app-v54'
+const CACHE = 'nopaves-app-v55'
 const SHELL = [
   './',
   'index.html',
@@ -39,7 +39,7 @@ const SHELL = [
   'kamperen/koppeling.js',
   'kamperen/lus.js',
   'kamperen/model.js',
-  'kamperen/offline.js',
+  'kamperen/offline.js', 'kamperen/veer.js',
   'kamperen/opmaak.js',
   'kamperen/paneel.js',
   'kamperen/plan.js',
