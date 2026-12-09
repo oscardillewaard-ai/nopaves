@@ -155,7 +155,7 @@ Gemeten uit `poi/stats.json` van de release (OSM 2026-12-08). "Gevuld" = aandeel
 | campings | 3.129 | naam 99%, website 92%, telefoon 69%, tents 61%, opening_hours **7%**, dog 8%, fee 12% | slaapplekken naast de eigen dataset; zonder openingstijden "open: onbekend" en bellen |
 | parkeren | 72.314 | fee 20%, capacity 9%, naam 6% (overgeslagen: 147.358 langs de straat, 22.782 privé/klanten/geen toegang) | parkeertips bij een rondje; "gratis" alleen bij fee=no |
 | afsluitingen | 12.005 | access:conditional 80%, foot:conditional 57%, seasonal 17%, naam 19% | afsluitingen op je datum en looptijd |
-| veerponten | 579 | foot 85%, opening_hours 44%, duration **23%**, seasonal 19% | waarschuwing; vaartijd nu een eigen schatting |
+| veerponten | 579 | foot 85%, opening_hours 44%, duration **23%**, seasonal 19% | naam, rederij en vaartijd in de waarschuwing; zonder `duration` een schatting |
 | drinkwater | 3.007 | seasonal 10%, opening_hours 3% | stukken zonder water; in de winter staan veel kranen dicht (niet in de data) |
 | supermarkten | 4.846 | opening_hours 76% | idem |
 | stations | 397 | naam 100% (overgeslagen: 169 metro/tram, 48 museumlijnen, 13 zonder trein) | noodknop en station bij een plek |
@@ -289,10 +289,25 @@ mediaan van 3) volgen op de mijlpaal.
   docs/branches-archief.md).
 - Om 16:52 UTC startte een push per ongeluk `fase0.yml`; binnen 30 s gestopt, geen downloads bij PDOK.
 
+### Veerponten uit OpenStreetMap (2026-12-09)
+
+Per overtocht zoekt `veer.js` `koppelVeren` de veerpont in de POI-laag waarvan de lijn op vijf punten van
+steiger tot steiger (5, 25, 50, 75 en 95% van de overtocht) binnen 500 m van de route ligt. De waarschuwing
+noemt dan naam, rederij en vaartijd (bv. "Harlingen - Terschelling snelboot of Harlingen - Terschelling,
+2 u 00 min varen (Rederij Doeksen)"). Heeft de dichtstbijzijnde dienst een `duration`, dan telt die plus 10 min
+wachten; anders blijft het de schatting (15 km/u + 10 min) en staat er "(schatting)".
+
+- Gemeten: 133 van de 579 veerponten (23%) hebben `duration`.
+- Eerst nam ik drie punten (25/50/75%): toen kwam Harlingen - Vlieland mee, want die boot deelt de vaargeul tot
+  ~80% van de overtocht (29–47 m van de route) en zit pas op 90% 3,3 km ernaast. Met 5% en 95% erbij valt hij af;
+  de unittest legt dat vast.
+- Tocht 5 opnieuw: dag 1 noemt alleen de boten naar Terschelling. De snelboot (de dichtstbijzijnde) heeft geen
+  `duration`, dus de tijd blijft een schatting (2 u 28 met wachten). Eerlijk, maar de snelboot doet er in het echt
+  ~45 min over; dat staat niet in OSM.
+- Het hoogteprofiel tekent het stuk met de boot als eigen klasse met het merkteken "boot" (al bij de codereview).
+
 ## Voor later
 
-- Vaartijd uit de OSM-tag `duration` van de veerpont (23% heeft hem) in plaats van 15 km/u + 10 min.
-- Het hoogteprofiel kleurt het stuk met de boot anders (nu een vlakke lijn van 30 km).
 - De app zelf (`kern.js` `isVeer`) ziet `route=ferry` uit BRouter niet als veerpont; de test legt dat vast.
   Voor de planner opgelost in `koppeling.js`; voor de app een aparte keuze (raakt de score).
 - Bij een lange eerste dag een later station voorstellen om te starten (tocht 1: Heerenveen).

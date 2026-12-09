@@ -37,6 +37,7 @@ function pakRoute(r) {
     water: r.water || null,
     stukken: (r.stukken || []).map((s) => ({ van: Math.round(s.van), tot: Math.round(s.tot), zacht: !!s.zacht, klasse: s.klasse || null, veer: !!s.veer })),
     veerM: r.veerM || 0,
+    veren: r.veren || null,
     router: r.router || null,
     graafBron: r.graafBron || null,
     meldingen: r.meldingen || [],

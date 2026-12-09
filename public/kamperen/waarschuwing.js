@@ -81,7 +81,12 @@ export function dagWaarschuwingen(e, trip) {
     const km = e.route.veerM / 1000
     const n = veerStukken(e.route.stukken).length
     const wat = n > 1 ? `${n} veerponten` : km >= 3 ? 'de boot' : 'de veerpont'
-    uit.push({ soort: 'veer', tekst: `Met ${wat}: ${km.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km over water, ongeveer ${duur(vaarMinutenRoute(e.route))} met wachten (telt niet als lopen). Kijk de vaartijden na: de laatste boot gaat soms vroeg, en buiten het seizoen vaart niet elke pont.` })
+    // namen en vaartijd uit de POI-laag (ui.js veerVoor), als die er zijn
+    const veren = (e.route.veren || []).filter(Boolean)
+    const dienst = (v) => `${v.naam}${v.duurMin ? `, ${duur(v.duurMin)} varen` : ''}`
+    const namen = veren.filter((v) => v.naam).slice(0, 2).map((v) => [v, ...(v.ook || [])].map(dienst).join(' of ') + (v.operator ? ` (${v.operator})` : ''))
+    const uitOsm = veren.length === n && veren.every((v) => v.duurMin)
+    uit.push({ soort: 'veer', tekst: `Met ${wat}${namen.length ? `: ${namen.join('; ')}` : ''}. ${km.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km over water, ongeveer ${duur(vaarMinutenRoute(e.route))} met wachten${uitOsm ? ' (vaartijd volgens OpenStreetMap)' : ' (schatting)'}; telt niet als lopen. Kijk de vaartijden na: de laatste boot gaat soms vroeg, en buiten het seizoen vaart niet elke pont.` })
   }
   return uit
 }

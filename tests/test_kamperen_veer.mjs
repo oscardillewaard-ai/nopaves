@@ -52,7 +52,7 @@ test('veer: elke overtocht zijn eigen wachttijd (code-review)', () => {
   assert.equal(V.vaarMinutenRoute(twee), 2 * V.vaarMinuten(0.2))
   assert.equal(V.vaarMinutenRoute({ km: 5, veerM: 1000 }), V.vaarMinuten(1), 'zonder stukken: één overtocht')
   const w = dagWaarschuwingen({ route: { ...twee, water: { punten: [] } }, tijd: { minuten: 150 }, datum: '2027-07-02', naar: { coords: [52, 5] } }, Model.nieuweTocht())
-  assert.match(w.find((x) => x.soort === 'veer').tekst, /^Met 2 veerponten: 0,4 km over water, ongeveer 22 min met wachten/)
+  assert.match(w.find((x) => x.soort === 'veer').tekst, /^Met 2 veerponten\. 0,4 km over water, ongeveer 22 min met wachten \(schatting\); telt niet als lopen/)
 })
 
 test('veer: geen groene omweg op een dag met een boot (code-review)', async () => {
@@ -69,7 +69,7 @@ test('veer: geen droog stuk over het water, wel een melding met de vaartijd', ()
   assert.equal(droog.km, 5, 'het langste stuk lopen zonder water is na de boot')
   const w = dagWaarschuwingen({ route, tijd: { minuten: 226 }, datum: '2027-07-02', naar: { coords: [53.36, 5.22] } }, Model.nieuweTocht({ waterKm: 4 }))
   const veer = w.find((x) => x.soort === 'veer')
-  assert.match(veer.tekst, /Met de boot: 30 km over water, ongeveer 2 u 10 min met wachten \(telt niet als lopen\)/)
+  assert.match(veer.tekst, /Met de boot\. 30 km over water, ongeveer 2 u 10 min met wachten \(schatting\); telt niet als lopen/)
   assert.ok(!w.some((x) => x.soort === 'water' && /30|35/.test(x.tekst)))
   const t = totalen([{ route, tijd: { minuten: 226 } }])
   assert.equal(t.km, 8)
@@ -95,4 +95,42 @@ test('veer: de planner verdeelt de dagen over de km lopen, niet over de boot', a
   const e = r.voorstellen[0].etappes
   const som = e.reduce((s, x) => s + x.kmGeschat, 0)
   assert.ok(som < r.lengteKm * 0.75, `geschat ${som} km lopen, niet de ${r.lengteKm} km met de boot`)
+})
+
+test('veer: vaartijd, naam en rederij uit de POI-laag (OSM duration)', () => {
+  assert.equal(V.leesDuur('PT2H'), 120)
+  assert.equal(V.leesDuur('PT1H35M'), 95)
+  assert.equal(V.leesDuur('00:10'), 10)
+  assert.equal(V.leesDuur('0:10:30'), 11)
+  assert.equal(V.leesDuur('2'), 2)
+  assert.equal(V.leesDuur('ongeveer een uur'), null)
+  assert.equal(V.leesDuur(null), null)
+  // route Harlingen → West-Terschelling: 1 km lopen, dan de boot langs de lijn van de veerpont
+  const coords = [[53.170, 5.420], [53.176, 5.413], [53.27, 5.31], [53.356, 5.216], [53.358, 5.214]]
+  const cum = Geo.opgeteld(coords)
+  const route = { coords, km: cum.at(-1) / 1000, veerM: cum[3] - cum[1], stukken: [{ van: 0, tot: cum[1] }, { van: cum[1], tot: cum[3], veer: true }, { van: cum[3], tot: cum[4] }] }
+  const laag = {
+    velden: ['lat', 'lon', 'osm', 'naam', 'opening_hours', 'seasonal', 'duration', 'foot', 'bicycle', 'operator', 'lijn'],
+    items: [
+      [53.27, 5.31, 'way/40118831', 'Harlingen - Terschelling', null, null, 'PT2H', 'yes', 'yes', 'Rederij Doeksen', [[53.1772, 5.4142], [53.27, 5.31], [53.3568, 5.2171]]],
+      [53.233, 5.187, 'way/1051140121', 'Harlingen - Vlieland', null, null, 'PT1H35M', 'yes', 'yes', 'Rederij Doeksen', [[53.1765, 5.4122], [53.234, 5.187], [53.296, 5.076]]],
+    ],
+  }
+  const veren = V.koppelVeren(route, laag)
+  assert.equal(veren.length, 1)
+  assert.equal(veren[0].naam, 'Harlingen - Terschelling', 'de goede boot, niet die naar Vlieland')
+  assert.deepEqual(veren[0].ook, [], 'Vlieland deelt de vaargeul niet tot het eind')
+  assert.equal(veren[0].duurMin, 120)
+  route.veren = veren
+  assert.equal(V.vaarMinutenRoute(route), 130, '2 u varen + 10 min wachten')
+  const w = dagWaarschuwingen({ route: { ...route, water: { punten: [] } }, tijd: { minuten: 150 }, datum: '2027-07-02', naar: { coords: coords.at(-1) } }, Model.nieuweTocht())
+  assert.match(w.find((x) => x.soort === 'veer').tekst, /^Met de boot: Harlingen - Terschelling, 2 u 00 min varen \(Rederij Doeksen\)\. [\d,]+ km over water, ongeveer 2 u 10 min met wachten \(vaartijd volgens OpenStreetMap\)/)
+  assert.deepEqual(V.koppelVeren(route, { ...laag, items: [] }), [null], 'geen pont in de buurt')
+  // de snelboot ligt dichter bij de route: die bepaalt de tijd (onbekend), de gewone boot staat erbij
+  const snel = [53.27, 5.3101, 'way/1237096925', 'Harlingen - Terschelling snelboot', null, null, null, 'yes', 'no', 'Rederij Doeksen', coords.slice(1, 4)]
+  const r2 = { ...route, veren: V.koppelVeren(route, { ...laag, items: [snel, ...laag.items] }) }
+  assert.equal(r2.veren[0].naam, 'Harlingen - Terschelling snelboot')
+  assert.deepEqual(r2.veren[0].ook.map((x) => x.naam), ['Harlingen - Terschelling'])
+  const w2 = dagWaarschuwingen({ route: { ...r2, water: { punten: [] } }, tijd: { minuten: 150 }, datum: '2027-07-02', naar: { coords: coords.at(-1) } }, Model.nieuweTocht())
+  assert.match(w2.find((x) => x.soort === 'veer').tekst, /^Met de boot: Harlingen - Terschelling snelboot of Harlingen - Terschelling, 2 u 00 min varen \(Rederij Doeksen\)\. .* \(schatting\)/)
 })

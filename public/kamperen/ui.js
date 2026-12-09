@@ -575,6 +575,7 @@ async function rekenPlan({ vanaf = 1, tot = Infinity } = {}) {
       if (ac.signal.aborted) return
       st.etappes = nieuw
       afsluitVoor(d - 1)
+      veerVoor(d - 1)
     } catch (e) {
       if (ac.signal.aborted) return
       st.etappes[d - 1] = { ...st.etappes[d - 1], route: null, fout: foutTekst(e) }
@@ -611,6 +612,21 @@ async function afsluitVoor(i) {
   const oud = JSON.stringify(nu.afsluit || [])
   nu.afsluit = afsluitingenLangs(route.coords, laag, datum, { venster: dagTijden(nu, st.trip.tempo).venster })
   if (JSON.stringify(nu.afsluit) === oud) return
+  toonLinks()
+  if (st.details && st.details.soort === 'dag' && st.details.i === i) toonRechts()
+}
+
+/** Naam, rederij en vaartijd van de veerponten op dag i, uit de POI-laag; daarna de tijd van die dag opnieuw. */
+async function veerVoor(i) {
+  const e = st.etappes[i]
+  if (!e || !e.route || !(e.route.veerM > 0) || e.route.veren) return
+  const route = e.route
+  const laag = await laadPoiLaag('veerponten')
+  const nu = st.etappes[i]
+  if (!laag || !nu || nu.route !== route) return
+  route.veren = V.koppelVeren(route, laag)
+  if (!route.veren.some(Boolean)) return
+  nu.tijd = P.dagTijd(st.trip, i + 1, route)
   toonLinks()
   if (st.details && st.details.soort === 'dag' && st.details.i === i) toonRechts()
 }

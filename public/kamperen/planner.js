@@ -216,13 +216,16 @@ export async function rekenEtappes(trip, etappes, ctx, { vanaf = 1, tot = Infini
       }
       Object.assign(nieuw, { route, km: route.km, varianten: { ...(e.varianten || {}), [v]: route } })
     }
-    if (nieuw.route) {
-      const minPerKm = tempoOpDag(trip.tempo.minPerKm, dag, 0)
-      nieuw.tijd = etappeTijd({ km: nieuw.route.km, stijgen: nieuw.route.stijgen || 0, veerKm: veerKm(nieuw.route), vaarMin: vaarMinutenRoute(nieuw.route) }, { ...trip.tempo, minPerKm })
-    }
+    if (nieuw.route) nieuw.tijd = dagTijd(trip, dag, nieuw.route)
     uit.push(nieuw)
   }
   return uit
+}
+
+/** De tijd voor dag 'dag' over deze route: lopen in je eigen tempo, plus varen en wachten (veer.js). */
+export function dagTijd(trip, dag, route) {
+  const minPerKm = tempoOpDag(trip.tempo.minPerKm, dag, 0)
+  return etappeTijd({ km: route.km, stijgen: route.stijgen || 0, veerKm: veerKm(route), vaarMin: vaarMinutenRoute(route) }, { ...trip.tempo, minPerKm })
 }
 
 /** Routeren langs tussenpunten; lukt dat niet (bv. een tussenpunt in het water), dan zonder. */
