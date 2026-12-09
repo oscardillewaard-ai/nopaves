@@ -36,6 +36,7 @@ export function etappeTijd({ km, stijgen = 0, veerKm = 0, vaarMin = null }, { mi
 /** "5 u 25 min" */
 export function duur(min) {
   if (min == null || !isFinite(min)) return '–'
+  min = Math.round(min) // eerst afronden, anders '1 u 60 min'
   const u = Math.floor(min / 60)
   const m = Math.round(min - u * 60)
   return u ? `${u} u ${String(m).padStart(2, '0')} min` : `${m} min`

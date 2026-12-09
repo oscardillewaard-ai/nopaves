@@ -150,3 +150,10 @@ test('onverhardLopen: alleen de klasse onverhard, zonder half verhard en zonder 
   // zonder klassen per stuk (bv. een nep-router): terug op zacht
   assert.equal(V.onverhardLopen({ km: 4, zacht: 0.5, stukken: [{ van: 0, tot: 4000, zacht: true }] }), V.zachtLopen({ km: 4, zacht: 0.5, stukken: [{ van: 0, tot: 4000, zacht: true }] }))
 })
+
+test('duur rondt eerst af: nooit "1 u 60 min"', async () => {
+  const { duur } = await import('../public/kamperen/tijd.js')
+  assert.equal(duur(119.6), '2 u 00 min')
+  assert.equal(duur(59.7), '1 u 00 min')
+  assert.equal(duur(125), '2 u 05 min')
+})

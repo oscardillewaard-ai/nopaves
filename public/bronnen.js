@@ -1024,6 +1024,12 @@ export function laadManifest(signal) {
       }
       if (!m) throw laatste
       m.soort = m.map === GRAAF_MAPPEN.nl ? 'nl' : 'regio'
+      // heel NL gevraagd maar even niet bereikbaar (time-out, 5xx)? Dan nu de regio, en na een minuut heel NL
+      // opnieuw proberen; alleen bij 'bestaat niet' (404) of een verkeerd formaat blijft het de regio
+      if (graafSoort === 'nl' && m.soort === 'regio' && laatste && !/HTTP 404|onbekend formaat/.test(`${laatste.melding || ''} ${laatste.message || ''}`)) {
+        const deze = manifestBelofte
+        setTimeout(() => { if (manifestBelofte === deze) manifestBelofte = null }, 60000)
+      }
       m.index = new Map(m.blokken.map((b) => [b.x + '/' + b.y, b]))
       return m
     })()

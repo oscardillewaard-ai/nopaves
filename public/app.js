@@ -297,6 +297,10 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
 
 // ---------- Kaart ----------
 const kaart = L.map('kaart', { maxZoom: 21, zoomControl: false }).setView([52.1, 5.3], 8)
+// heeft de gebruiker de kaart zelf bewogen (slepen, scrollen, knijpen, dubbeltikken, zoomknoppen)? Dan zetten we
+// hem na het tussenresultaat niet terug op de route.
+let zelfBewogen = false
+for (const soort of ['wheel', 'touchstart', 'mousedown', 'dblclick']) kaart.getContainer().addEventListener(soort, () => { zelfBewogen = true }, { passive: true })
 // zoomknoppen rechtsonder, met Nederlandse namen (op een aanraakscherm verbergt de css ze: knijpen werkt daar)
 L.control.zoom({ position: 'bottomright', zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(kaart)
 kaart.attributionControl.setPrefix('<a href="https://leafletjs.com" title="Kaartbibliotheek Leaflet">Leaflet</a>')
@@ -607,14 +611,14 @@ function foutUitleg(fout, wat = 'Plannen') {
   const eigen = ['Tekening', 'GPX'].includes(fout.bron) // de fout zit in de tekening of het bestand, niet in een bron
   let tekst
   let opnieuw = false
-  if (!navigator.onLine && (netwerk || !eigen)) {
+  if (!navigator.onLine && netwerk) {
     tekst = 'Geen internetverbinding. Plannen heeft internet nodig.'
     opnieuw = true
   } else if (netwerk) {
     tekst = `${bron} antwoordt niet. Probeer het zo opnieuw.`
     opnieuw = true
-  } else if (m(/dichtstbijzijnde pad ligt (\d+) m van de start/)) tekst = `Bij deze start liggen geen paden: het dichtstbijzijnde ligt ${m(/(\d+) m/)[1]} m verderop. Kies een start bij een pad.`
-  else if (m(/dichtstbijzijnde pad ligt (\d+) m van een punt/)) tekst = `Bij een van de punten liggen geen paden: het dichtstbijzijnde ligt ${m(/(\d+) m/)[1]} m verderop. Zet het punt bij een pad.`
+  } else if (m(/dichtstbijzijnde pad ligt (\d+) m van de start/)) tekst = `Bij deze start liggen geen paden: het dichtstbijzijnde ligt ${m(/dichtstbijzijnde pad ligt (\d+) m van de start/)[1]} m verderop. Kies een start bij een pad.`
+  else if (m(/dichtstbijzijnde pad ligt (\d+) m van een punt/)) tekst = `Bij een van de punten liggen geen paden: het dichtstbijzijnde ligt ${m(/dichtstbijzijnde pad ligt (\d+) m van een punt/)[1]} m verderop. Zet het punt bij een pad.`
   else if (/geen paden in de buurt van de start/.test(melding)) tekst = 'Bij deze start liggen geen paden. Kies een start bij een pad.'
   else if (/geen paden in de buurt van een punt/.test(melding)) tekst = 'Bij een van de punten liggen geen paden. Zet het punt bij een pad.'
   else if (/binnen dit gebied/.test(melding)) tekst = 'Geen rondje gevonden binnen dit gebied. Teken het gebied groter, of zet de start erin.'
@@ -1293,6 +1297,7 @@ async function planNu() {
           onthouden = true
         }
         const eerste = !tussenGetoond
+        if (eerste) zelfBewogen = false
         tussenGetoond = true
         uitslag = deel
         gekozen = 0
@@ -1332,7 +1337,7 @@ async function planNu() {
     if (alleenAanvulling) vulResultaatAan()
     else toonResultaat(!tussenGetoond)
     // de definitieve routes (en alternatieven) in beeld: het tussenresultaat paste alleen op route A
-    if (tussenGetoond) routesInBeeld()
+    if (tussenGetoond && !zelfBewogen) routesInBeeld()
   } catch (fout) {
     gelukt = fout.name === 'AbortError' ? 'gestopt' : 'fout'
     const opnieuw = opnieuwNaStop // Opnieuw proberen: geen 'Gestopt'-melding, meteen opnieuw
@@ -3143,7 +3148,7 @@ function werkPlankaart() {
     const label = uitslag ? PLANTEKST[staat.modus].replace(/^Plan /, 'Plan opnieuw: ').replace('Zoek routes', 'Zoek opnieuw routes') : PLANTEKST[staat.modus]
     // uitgeschakeld zegt de knop waarom, op een tweede regel
     const reden = stopper ? 'Even rekenen…' : klaar ? '' : staat.modus !== 'route' ? 'Tik je start op de kaart' : staat.punten.length ? 'Kies nu het eind' : 'Kies start en eind'
-    el('planKnop').innerHTML = `<span class="planlabel">${veilig(label)}</span>${reden ? `<span class="planreden">${reden}</span>` : ''}`
+    el('planKnop').innerHTML = `<span class="planlabel">${veilig(label)}</span>${reden ? `<span class="sr-only">, </span><span class="planreden">${reden}</span>` : ''}`
     el('planKnop').disabled = !klaar || !!stopper
   }
   el('voorkeurtekst').textContent = voorkeurSamenvatting()

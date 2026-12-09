@@ -88,12 +88,20 @@ export function tegelVan([lat, lon], z) {
 
 const poiCache = new Map() // url → Promise<json>
 const haalJson = (url, signal) => {
+  // één verzoek per url, zonder het signaal van de eerste vrager: breekt die af, dan krijgen de anderen het toch
   if (!poiCache.has(url)) {
-    const p = fetch(url, { signal }).then((r) => (r.ok ? r.json() : null))
+    const p = fetch(url).then((r) => (r.ok ? r.json() : null))
     poiCache.set(url, p)
     p.then((x) => { if (!x) poiCache.delete(url) }, () => poiCache.delete(url))
   }
-  return poiCache.get(url)
+  const gedeeld = poiCache.get(url)
+  if (!signal) return gedeeld
+  if (signal.aborted) return Promise.reject(new DOMException('Afgebroken', 'AbortError'))
+  return new Promise((ok, nee) => {
+    const stop = () => nee(new DOMException('Afgebroken', 'AbortError'))
+    signal.addEventListener('abort', stop, { once: true })
+    gedeeld.then(ok, nee).finally(() => signal.removeEventListener('abort', stop))
+  })
 }
 
 /**
