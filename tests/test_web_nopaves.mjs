@@ -19,6 +19,9 @@ const fouten = []
 page.on('console', (m) => m.type() === 'error' && fouten.push(m.text()))
 page.on('pageerror', (e) => fouten.push('PAGEERROR ' + e.message))
 const basis = process.env.ONVERHARD_URL || 'http://localhost:8765/nopaves/'
+// staat de graaf voor heel NL in deze site (sinds v1.4.0 de standaard)? In CI niet (die staat buiten git), lokaal
+// en live wel: buiten de regio Delft rekent de app dan ook vooraf, anders met tegels en BRouter
+const metNL = await fetch(new URL('graaf-nl/actueel.json', basis)).then((r) => r.ok, () => false)
 const stap = (tekst) => console.log(`✓ ${soort}: ${tekst}`)
 
 // ---- de kaart zelf: vectortegels in de eigen stijl (Veldboek), met de bronvermelding ----
@@ -829,8 +832,11 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.equal(delft.router, 'nopave', 'A naar B in de regio Delft: standaard de Nopave-router')
   assert.equal(delft.brouter, 0, 'in de regio Delft geen BRouter-verzoeken')
   const utrecht = await planAB('', [52.0907, 5.1214], [52.0850, 5.1500])
-  assert.equal(utrecht.router, 'brouter', 'A naar B buiten de regio: BRouter')
-  assert.ok(utrecht.brouter > 0, 'buiten de regio wel BRouter-verzoeken')
+  if (metNL) assert.equal(utrecht.router, 'nopave', 'A naar B buiten de regio, met de graaf voor heel NL: Nopave-router')
+  else {
+    assert.equal(utrecht.router, 'brouter', 'A naar B buiten de regio, zonder de graaf voor heel NL: BRouter')
+    assert.ok(utrecht.brouter > 0, 'buiten de regio wel BRouter-verzoeken')
+  }
   const dwing = await planAB('?router=brouter', [52.0116, 4.3571], [52.0170, 4.3830])
   assert.equal(dwing.router, 'brouter', '?router=brouter dwingt BRouter af, ook in de regio')
   stap(`A naar B zonder parameter: Delft ${delft.km.toFixed(2)} km met de Nopave-router (0 BRouter-verzoeken), Utrecht met BRouter, ?router=brouter dwingt BRouter af`)
@@ -857,7 +863,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await v.locator('#snelkeuzes [data-waarde="10"]').click()
   await v.evaluate(() => window.onverhard.kaart.fire('click', { latlng: L.latLng(52.0116, 4.3571) }))
   await v.waitForFunction(() => window.onverhard.vooraf && window.onverhard.vooraf.klaar, null, { timeout: 120000 })
-  const blokkenInCache = await v.evaluate(async () => (await (await caches.open('nopaves-data-v1')).keys()).filter((r) => r.url.includes('/graaf/')).length)
+  const blokkenInCache = await v.evaluate(async () => (await (await caches.open('nopaves-data-v1')).keys()).filter((r) => /\/graaf(-nl)?\//.test(r.url)).length)
   assert.ok(blokkenInCache >= 1, `blokken vooraf in de cache: ${blokkenInCache}`)
   await v.locator('#planKnop').click()
   await klaar()
@@ -889,9 +895,14 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await klaar()
   assert.equal(await v.locator('#fout').textContent(), '')
   b = await bronnen()
-  assert.equal(b.bron, 'tegels', 'buiten de regio: kaarttegels')
-  assert.ok(b.bgt > 0, 'buiten de regio: BGT zoals altijd')
-  stap('graaf buiten de regio (Utrecht): terugval op kaarttegels + BGT')
+  if (metNL) {
+    assert.equal(b.bron, 'vooraf', 'buiten de regio, met de graaf voor heel NL: vooraf')
+    stap('graaf buiten de regio (Utrecht): de graaf voor heel NL')
+  } else {
+    assert.equal(b.bron, 'tegels', 'buiten de regio: kaarttegels')
+    assert.ok(b.bgt > 0, 'buiten de regio: BGT zoals altijd')
+    stap('graaf buiten de regio (Utrecht): terugval op kaarttegels + BGT')
+  }
   // A naar B met de Nopave-router op de vooraf bewerkte graaf, via de oude naam ?router=eigen (alias), en verslepen (verse context: de start in
   // Utrecht van hierboven wordt onthouden, en dat zou terecht een terugval geven)
   await v.close()
@@ -1068,7 +1079,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   // met Opnieuw proberen
   {
     const vast = []
-    await mc.route(/\/graaf\//, (r) => vast.push(r))
+    await mc.route(/\/graaf(-nl)?\//, (r) => vast.push(r))
     const v = await mc.newPage()
     v.on('pageerror', (e) => mf.push('PAGEERROR ' + e.message))
     await v.goto(`${basis}#p=52.0116,4.3571&rondje=6`)
@@ -1080,7 +1091,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
     await mc.setOffline(false)
     await v.waitForFunction(() => /Weer verbonden/.test(document.getElementById('wacht').textContent), null, { timeout: 10000 })
     assert.doesNotMatch(await v.locator('#wacht').textContent(), /Dit duurt lang/, 'weer verbonden zegt niet dat het lang duurt')
-    await mc.unroute(/\/graaf\//)
+    await mc.unroute(/\/graaf(-nl)?\//)
     for (const r of vast) await r.continue().catch(() => {})
     await v.locator('#wacht .opnieuwknop').click()
     await v.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })
@@ -1096,7 +1107,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   if (!mobiel) {
     const tc = await browser.newContext({ ...opties, serviceWorkers: 'block' })
     const vast = []
-    await tc.route(/\/graaf\//, (r) => vast.push(r))
+    await tc.route(/\/graaf(-nl)?\//, (r) => vast.push(r))
     const r2 = await tc.newPage()
     r2.on('pageerror', (e) => mf.push('PAGEERROR ' + e.message))
     await r2.goto(`${basis}#p=52.0116,4.3571&rondje=8`)
@@ -1109,7 +1120,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
     const tekst = await r2.evaluate(() => ['wacht', 'fout'].map((i) => document.getElementById(i)).filter((e) => !e.hidden).map((e) => e.textContent).join(' '))
     assert.match(tekst, /Dit duurt lang|antwoordt niet/, `melding bij een trage bron: ${tekst}`)
     assert.ok(wacht <= 30, `melding binnen 30 s (${wacht} s)`)
-    await tc.unroute(/\/graaf\//)
+    await tc.unroute(/\/graaf(-nl)?\//)
     for (const r of vast) await r.continue().catch(() => {})
     await knop.click()
     await r2.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })

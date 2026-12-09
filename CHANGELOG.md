@@ -18,6 +18,10 @@ Alle noemenswaardige wijzigingen aan Nopav.es, in gewone taal. Versies volgen
 - **De gewone app is rustiger.** Op de pc zweeft het paneel boven de kaart, knoppen zijn vlakken in plaats van
   kaders, en de hoofdknop zegt waarom hij nog uit staat ("Tik je start op de kaart"). Een nieuw logo en
   pictogram.
+- **Overal in Nederland sneller.** De vooraf bewerkte kaart, die rond Delft al werd gebruikt, geldt nu voor heel
+  Nederland: buiten Delft krijg je je route 3 tot 8 keer sneller (gemeten op vijf plekken: 1 à 3 seconden in
+  plaats van 8 à 12). Op twee van de vijf proefroutes scoorde de route iets lager; dat zoeken we nog uit. De oude
+  werking: `?graaf=tegels`.
 - Alles werkt verder zoals het werkte.
 
 ## v1.3.0 (2026-11-21): Een nieuwe look, Veldboek

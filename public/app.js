@@ -27,8 +27,10 @@ const routerKeuze = () => {
 // De vooraf bewerkte routegraaf (regio Delft). 'vooraf' = blokken gebruiken binnen de regio (buiten de
 // regio of bij een fout: de gewone werking met kaarttegels en BGT). Standaard sinds v1.1.0; de oude
 // werking blijft bereikbaar met ?graaf=tegels. Zie docs/GRAAF-PROEF.md.
-// 'nl' = de graaf voor heel Nederland (graaf-nl/, uit een release; terugval: de regio, dan de tegels).
-const STANDAARD_GRAAF = 'vooraf'
+// 'nl' = de graaf voor heel Nederland (graaf-nl/, uit een release; terugval: de regio, dan de tegels). Standaard
+// sinds v1.4.0, op verzoek van Oscar, hoewel beslisregel 1 op de score niet gehaald is (3 van 5; issue #39).
+// Alleen de regio: ?graaf=vooraf.
+const STANDAARD_GRAAF = 'nl'
 const GRAAF = (() => {
   const q = new URLSearchParams(location.search).get('graaf')
   return q === 'vooraf' ? 'vooraf' : q === 'nl' ? 'nl' : q === 'tegels' ? null : STANDAARD_GRAAF
