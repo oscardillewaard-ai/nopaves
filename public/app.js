@@ -637,9 +637,9 @@ function foutUitleg(fout, wat = 'Plannen') {
 /**
  * Ligt dit punt midden in groot water (IJsselmeer, Noordzee)? Kijkt op de getekende kaart: het punt én vier
  * punten op 400 m (zo ver zoekt de planner nog een pad) liggen in water. Een sloot of gracht telt dus niet.
- * Ver uitgezoomd (400 m korter dan 3 px, zoom 9 en lager) is een tik niet preciezer dan de afstand tot een
- * smalle dijk; dan weten we het niet en beslist de planner zelf. Zonder de eigen kaart (geen WebGL), nog niet
- * geladen of buiten beeld: ook onbekend, dan false.
+ * Ver uitgezoomd (400 m korter dan 4 px, zoom 9 en lager) is een tik niet preciezer dan een paar pixels en
+ * springen die vier punten over een smalle dijk heen: dan moet elke pixel binnen 4 px water zijn (minstens
+ * 860 m). Zonder de eigen kaart (geen WebGL), nog niet geladen of buiten beeld: onbekend, dan false.
  */
 function inGrootWater([lat, lon]) {
   try {
@@ -647,13 +647,18 @@ function inGrootWater([lat, lon]) {
     const gl = korrelLaag.getMaplibreMap()
     if (!gl || !gl.getLayer('water')) return false
     const vak = gl.getContainer()
+    const water = ({ x, y }) => x >= 0 && y >= 0 && x <= vak.clientWidth && y <= vak.clientHeight && gl.queryRenderedFeatures([x, y], { layers: ['water'] }).length > 0
     const dLat = 400 / 111320
-    if (Math.abs(gl.project([lon, lat]).y - gl.project([lon, lat + dLat]).y) < 3) return false
+    const midden = gl.project([lon, lat])
+    if (Math.abs(midden.y - gl.project([lon, lat + dLat]).y) < 4) {
+      for (let dx = -4; dx <= 4; dx++) {
+        for (let dy = -4; dy <= 4; dy++) if (dx * dx + dy * dy <= 16 && !water({ x: midden.x + dx, y: midden.y + dy })) return false
+      }
+      return true
+    }
     const dLon = 400 / (111320 * Math.cos((lat * Math.PI) / 180))
     for (const [a, b] of [[lat, lon], [lat + dLat, lon], [lat - dLat, lon], [lat, lon + dLon], [lat, lon - dLon]]) {
-      const pt = gl.project([b, a])
-      if (pt.x < 0 || pt.y < 0 || pt.x > vak.clientWidth || pt.y > vak.clientHeight) return false
-      if (!gl.queryRenderedFeatures([pt.x, pt.y], { layers: ['water'] }).length) return false
+      if (!water(gl.project([b, a]))) return false
     }
     return true
   } catch {
