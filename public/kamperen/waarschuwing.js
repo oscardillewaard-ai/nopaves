@@ -4,7 +4,7 @@
 // route.veerM = meters met de veerpont.
 
 import { zonOpOnder, klok } from './zon.js'
-import { veerStukken, vaarMinuten } from './veer.js'
+import { veerStukken, vaarMinutenRoute } from './veer.js'
 import { duur } from './tijd.js'
 
 const minuten = (hhmm) => {
@@ -79,8 +79,9 @@ export function dagWaarschuwingen(e, trip) {
   if (misschien.length) uit.push({ soort: 'afgesloten', tekst: `Misschien afgesloten: ${namen(misschien)} (${misschien[0].reden}). Kijk ter plekke naar de borden.` })
   if (e.route.veerM > 0) {
     const km = e.route.veerM / 1000
-    const wat = km >= 3 ? 'de boot' : 'de veerpont'
-    uit.push({ soort: 'veer', tekst: `Met ${wat}: ${km.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km over water, ongeveer ${duur(vaarMinuten(km))} met wachten (telt niet als lopen). Kijk de vaartijden na: de laatste boot gaat soms vroeg, en buiten het seizoen vaart niet elke pont.` })
+    const n = veerStukken(e.route.stukken).length
+    const wat = n > 1 ? `${n} veerponten` : km >= 3 ? 'de boot' : 'de veerpont'
+    uit.push({ soort: 'veer', tekst: `Met ${wat}: ${km.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km over water, ongeveer ${duur(vaarMinutenRoute(e.route))} met wachten (telt niet als lopen). Kijk de vaartijden na: de laatste boot gaat soms vroeg, en buiten het seizoen vaart niet elke pont.` })
   }
   return uit
 }

@@ -13,6 +13,13 @@ export function vaarMinuten(veerKm, varen = VAREN) {
   return veerKm > 0 ? Math.round(varen.wachtMin + (60 * veerKm) / varen.kmPerUur) : 0
 }
 
+/** Minuten varen en wachten voor een route: per overtocht apart (elk pontje heeft zijn eigen wachttijd). */
+export function vaarMinutenRoute(route, varen = VAREN) {
+  const stukken = veerStukken(route && route.stukken)
+  if (stukken.length) return stukken.reduce((m, [v, t]) => m + vaarMinuten(t - v, varen), 0)
+  return vaarMinuten(veerKm(route), varen) // zonder stukken: één overtocht
+}
+
 /** Km over water in een route. */
 export const veerKm = (route) => (route && route.veerM > 0 ? route.veerM / 1000 : 0)
 

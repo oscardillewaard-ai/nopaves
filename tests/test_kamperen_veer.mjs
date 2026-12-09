@@ -47,6 +47,23 @@ test('veer: looptijd zonder de boot, varen apart en uitgelegd', () => {
   assert.match(uitlegTijd({ km: 38, veerKm: 30 }, { minPerKm: 12, klimPer100m: 8, pauzePer2u: 10 }), /^8 km × 12 min\/km \+ 2 u 10 min varen en wachten \(schatting\) = 3 u 46 min$/)
 })
 
+test('veer: elke overtocht zijn eigen wachttijd (code-review)', () => {
+  const twee = { km: 10, veerM: 400, stukken: [{ van: 0, tot: 3000 }, { van: 3000, tot: 3200, veer: true }, { van: 3200, tot: 6000 }, { van: 6000, tot: 6200, veer: true }, { van: 6200, tot: 10000 }] }
+  assert.equal(V.vaarMinutenRoute(twee), 2 * V.vaarMinuten(0.2))
+  assert.equal(V.vaarMinutenRoute({ km: 5, veerM: 1000 }), V.vaarMinuten(1), 'zonder stukken: één overtocht')
+  const w = dagWaarschuwingen({ route: { ...twee, water: { punten: [] } }, tijd: { minuten: 150 }, datum: '2027-07-02', naar: { coords: [52, 5] } }, Model.nieuweTocht())
+  assert.match(w.find((x) => x.soort === 'veer').tekst, /^Met 2 veerponten: 0,4 km over water, ongeveer 22 min met wachten/)
+})
+
+test('veer: geen groene omweg op een dag met een boot (code-review)', async () => {
+  const { groeneOmweg } = await import('../public/kamperen/planner.js')
+  let gevraagd = 0
+  const basis = { km: 38, veerM: 30000, zacht: 0.1, stukken, coords: [] }
+  const r = await groeneOmweg([53.17, 5.41], [53.36, 5.22], basis, 0.5, { routeer: async () => { gevraagd++; return basis } })
+  assert.equal(gevraagd, 0)
+  assert.match(r.meldingen.at(-1), /Geen groene omweg op een dag met een boot of pont/)
+})
+
 test('veer: geen droog stuk over het water, wel een melding met de vaartijd', () => {
   const droog = droogsteStuk(route)
   assert.equal(droog.km, 5, 'het langste stuk lopen zonder water is na de boot')

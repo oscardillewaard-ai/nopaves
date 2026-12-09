@@ -26,10 +26,10 @@ export function doelPerDag({ dagen, totaalKm = null, kmDag1 = null, factor = 0.0
 }
 
 /** Minuten voor een etappe. 'veerKm' (over water, in km) loop je niet: die tijd is varen (veer.js). */
-export function etappeTijd({ km, stijgen = 0, veerKm = 0 }, { minPerKm = STANDAARD_TEMPO.minPerKm, klimPer100m = STANDAARD_TEMPO.klimPer100m, pauzePer2u = STANDAARD_TEMPO.pauzePer2u } = {}) {
+export function etappeTijd({ km, stijgen = 0, veerKm = 0, vaarMin = null }, { minPerKm = STANDAARD_TEMPO.minPerKm, klimPer100m = STANDAARD_TEMPO.klimPer100m, pauzePer2u = STANDAARD_TEMPO.pauzePer2u } = {}) {
   const lopen = Math.max(0, km - veerKm) * minPerKm + (Math.max(0, stijgen) / 100) * klimPer100m
   const pauzes = Math.floor(lopen / 120) * pauzePer2u
-  const varen = vaarMinuten(veerKm)
+  const varen = vaarMin ?? vaarMinuten(veerKm) // vaarMin: per overtocht opgeteld (veer.js vaarMinutenRoute)
   return { minuten: Math.round(lopen + pauzes + varen), lopen: Math.round(lopen), pauzes, varen }
 }
 
@@ -42,8 +42,8 @@ export function duur(min) {
 }
 
 /** Uitleg in gewone taal: "14,2 km × 12 min/km + 85 m klimmen × 8 min/100 m + 10 min pauze = 3 u 07 min". */
-export function uitlegTijd({ km, stijgen = 0, veerKm = 0 }, tempo = STANDAARD_TEMPO) {
-  const t = etappeTijd({ km, stijgen, veerKm }, tempo)
+export function uitlegTijd({ km, stijgen = 0, veerKm = 0, vaarMin = null }, tempo = STANDAARD_TEMPO) {
+  const t = etappeTijd({ km, stijgen, veerKm, vaarMin }, tempo)
   const nl = (x, d = 1) => x.toLocaleString('nl-NL', { maximumFractionDigits: d })
   const delen = [`${nl(Math.max(0, km - veerKm))} km × ${nl(tempo.minPerKm)} min/km`]
   if (stijgen > 0) delen.push(`${Math.round(stijgen)} m klimmen × ${nl(tempo.klimPer100m)} min/100 m`)

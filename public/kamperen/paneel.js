@@ -10,7 +10,7 @@ import { aandachtspunten } from './reisgids.js'
 import { telLink } from './boeking.js'
 import { dagTijden, dagWaarschuwingen } from './waarschuwing.js'
 import { uitlegTijd, duur } from './tijd.js'
-import { loopKm, veerKm, zachtLopen } from './veer.js'
+import { loopKm, veerKm, zachtLopen, vaarMinutenRoute, veerStukken } from './veer.js'
 
 const ico = (naam) => `<svg aria-hidden="true"><use href="#i-${naam}"/></svg>`
 const pct = (x) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : 'onbekend')
@@ -215,7 +215,7 @@ export function voorstellenHtml(st) {
   if (!v.voorstellen.length) {
     return `${kop}<h2 class="kop">Geen voorstel gevonden</h2>
     <div class="melding fout" role="alert">${ico('let-op')}<div>${v.meldingen.map((m) => `<p>${esc(m)}</p>`).join('')}</div></div>
-    <p class="uitleg">${t.modus === 'lus' ? `Een rondje van ongeveer ${kmTekst(v.lengteKm)}; binnen bereik van je auto liggen ${v.kandidaten.length} slaapplekken die door je filters komen.` : `De basisroute is ${kmTekst(v.lengteKm)}; binnen ${nl(v.zoekKm ?? t.corridorKm, 0)} km ervan liggen ${v.kandidaten.length} slaapplekken die door je filters komen.`}</p>
+    <p class="uitleg">${t.modus === 'lus' ? `Een rondje van ongeveer ${kmTekst(v.lengteKm)}; binnen bereik van je auto liggen ${v.kandidaten.length} slaapplekken die door je filters komen.` : `De basisroute is ${kmTekst(v.lengteKm - (v.veerKm || 0))}${v.veerKm > 0.05 ? ` lopen, plus ${kmTekst(v.veerKm)} met de boot of pont` : ''}; binnen ${nl(v.zoekKm ?? t.corridorKm, 0)} km ervan liggen ${v.kandidaten.length} slaapplekken die door je filters komen.`}</p>
     <button type="button" class="hoofdknop" data-actie="naar-opzet">Instellingen aanpassen</button>`
   }
   const items = v.voorstellen.map((p, i) => {
@@ -406,9 +406,9 @@ export function dagDetailsHtml(st, i) {
     delen.push(`<div class="feiten"><div><b>${kmTekst(loopKm(r))}</b><span>${boot ? `lopen, plus ${kmTekst(boot)} varen` : 'afstand'}</span></div><div><b>${pct(zachtLopen(r))}</b><span>onverhard</span></div>
       <div><b>↗ ${nl(r.stijgen || 0)} ↘ ${nl(r.dalen || 0)}</b><span>meter klimmen en dalen</span></div><div><b>${e.tijd ? duur(e.tijd.minuten) : '–'}</b><span>${boot ? 'onderweg, schatting' : 'lopen, schatting'}</span></div></div>`)
     delen.push(strookHtml(r))
-    if (r.hoogte) delen.push(`<div class="profielvak">${profielSvg(r.hoogte, { breedte: 360, hoogte: 132, label: `Hoogteprofiel dag ${i + 1}`, stukken: r.stukken.map((s) => ({ van: s.van, tot: s.tot, klasse: String(s.klasse || 'onbekend').split(' ')[0] })) })}</div>`)
+    if (r.hoogte) delen.push(`<div class="profielvak">${profielSvg(r.hoogte, { breedte: 360, hoogte: 132, label: `Hoogteprofiel dag ${i + 1}`, stukken: r.stukken.map((s) => ({ van: s.van, tot: s.tot, klasse: s.veer ? 'boot' : String(s.klasse || 'onbekend').split(' ')[0] })), markeringen: veerStukken(r.stukken).map(([v]) => ({ d: v * 1000, label: 'boot' })) })}</div>`)
     delen.push(`<h3>Tijden</h3><p>Vertrek ${tijden.vertrek}${tijden.aankomst ? ` · aankomst rond ${tijden.aankomst}` : ''}${tijden.zonOnder ? ` · zon onder ${tijden.zonOnder}` : ''}</p>
-      <p class="klein">${esc(uitlegTijd({ km: r.km, stijgen: r.stijgen || 0, veerKm: boot }, t.tempo))}</p>`)
+      <p class="klein">${esc(uitlegTijd({ km: r.km, stijgen: r.stijgen || 0, veerKm: boot, vaarMin: vaarMinutenRoute(r) }, t.tempo))}</p>`)
     const w = [...dagWaarschuwingen(e, t).map((x) => x.tekst), ...aandachtspunten({ ...e, waarschuwingen: [] }, e.datum)]
     if (w.length) delen.push(`<h3>Let op</h3>${w.map((x) => `<div class="melding">${ico('let-op')}<div><p>${esc(x)}</p></div></div>`).join('')}`)
     const variant = t.etappes[i].variant

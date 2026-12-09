@@ -45,6 +45,8 @@ export function tijdvakken(wanneer, venster = {}) {
     if (/sunrise|dawn/i.test(x)) return Number.isFinite(venster.zonOp) ? venster.zonOp : null
     return null
   }
+  // staat er na de tijdvakken nog een tijd (bv. "sunset+01:00"), dan lezen we het niet half: liever 'misschien'
+  if (/\d{1,2}:\d{2}|sunset|sunrise|dusk|dawn/i.test(wanneer.replace(TIJDVAK, ''))) return null
   const uit = []
   for (const m of wanneer.matchAll(TIJDVAK)) {
     const a = tijd(m[1])
@@ -66,7 +68,9 @@ export function geldtOp(wanneer, datum, venster = null) {
     const uren = venster && Number.isFinite(venster.van) && Number.isFinite(venster.tot) ? tijdvakken(wanneer, venster) : null
     if (!uren) return 'uren'
     const marge = 30 // de aankomsttijd is een schatting
-    if (!uren.some(([a, b]) => a < venster.tot + marge && b > venster.van - marge)) return 'nee'
+    // loop je over middernacht (tot > 24:00), dan gelden de uren van de volgende dag ook
+    const alle = venster.tot + marge > 24 * 60 ? [...uren, ...uren.map(([a, b]) => [a + 24 * 60, b + 24 * 60])] : uren
+    if (!alle.some(([a, b]) => a < venster.tot + marge && b > venster.van - marge)) return 'nee'
     const rest = wanneer.replace(TIJDVAK, '').replace(/[\s,:]+$/, '').trim()
     return rest && geldtOp(rest, datum) === 'nee' ? 'nee' : 'uren'
   }

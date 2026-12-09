@@ -596,12 +596,18 @@ async function rekenPlan({ vanaf = 1, tot = Infinity } = {}) {
 /** Tijdelijke afsluitingen op de datum van dag i (B7), uit de POI-laag; daarna opnieuw tekenen als er iets is. */
 async function afsluitVoor(i) {
   const e = st.etappes[i]
-  if (!e || !e.route || !e.datum) return
+  if (!e) return
+  if (!e.route || !e.datum) {
+    // geen datum (meer): oude afsluitingen van een eerdere datum horen er niet meer bij
+    if (e.afsluit && e.afsluit.length) { e.afsluit = undefined; toonLinks(); if (st.details && st.details.soort === 'dag' && st.details.i === i) toonRechts() }
+    return
+  }
   const route = e.route
   const datum = e.datum
   const laag = await laadPoiLaag('afsluitingen', undefined, { omhullende: Geo.omhullende(route.coords.filter((_, k) => k % 20 === 0).concat([route.coords[route.coords.length - 1]]), 500) })
   const nu = st.etappes[i]
-  if (!laag || !nu || nu.route !== route || nu.datum !== datum) return
+  if (!nu || nu.route !== route || nu.datum !== datum) return
+  if (!laag) { nu.afsluit = undefined; return } // geen laag (bv. alleen de regio Delft): niets zeggen in plaats van iets ouds
   const oud = JSON.stringify(nu.afsluit || [])
   nu.afsluit = afsluitingenLangs(route.coords, laag, datum, { venster: dagTijden(nu, st.trip.tempo).venster })
   if (JSON.stringify(nu.afsluit) === oud) return

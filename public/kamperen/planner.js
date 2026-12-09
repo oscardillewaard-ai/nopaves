@@ -12,7 +12,7 @@ import { kiesSlaapplekken, inCorridor, meldingTekst, STANDAARD } from './etappes
 import { datumVanDag } from './model.js'
 import { nl } from './opmaak.js'
 import { etappeTijd, tempoOpDag } from './tijd.js'
-import { loopAs, loopKm, veerKm } from './veer.js'
+import { loopAs, loopKm, veerKm, vaarMinutenRoute } from './veer.js'
 
 const LANGER_ZOEKEN_KM = 10 // corridor voor een eerlijk alternatief als een etappe niet past
 const VOORKEUR = { 'Groene Boekje': 0, Trekkersveld: 0, 'Camping (OSM)': 3 } // gewone campings: minder zeker voor wandelaars met een tentje
@@ -218,7 +218,7 @@ export async function rekenEtappes(trip, etappes, ctx, { vanaf = 1, tot = Infini
     }
     if (nieuw.route) {
       const minPerKm = tempoOpDag(trip.tempo.minPerKm, dag, 0)
-      nieuw.tijd = etappeTijd({ km: nieuw.route.km, stijgen: nieuw.route.stijgen || 0, veerKm: veerKm(nieuw.route) }, { ...trip.tempo, minPerKm })
+      nieuw.tijd = etappeTijd({ km: nieuw.route.km, stijgen: nieuw.route.stijgen || 0, veerKm: veerKm(nieuw.route), vaarMin: vaarMinutenRoute(nieuw.route) }, { ...trip.tempo, minPerKm })
     }
     uit.push(nieuw)
   }
@@ -276,6 +276,8 @@ const etappesMetRondje = (trip) => (trip.etappes || []).filter((x) => x.rondje).
 export async function groeneOmweg(a, b, basis, factor, ctx) {
   const d = Geo.afstand(a, b)
   if (d < 500 || !(factor > 0)) return basis
+  // met een boot of pont rekent de omweg met de overtocht mee en ligt een punt opzij al snel in het water
+  if (veerKm(basis) > 0) return { ...basis, meldingen: [...(basis.meldingen || []), 'Geen groene omweg op een dag met een boot of pont; dit is de gewone route.'] }
   const f = Math.max(1.1, (basis.km * 1000) / d)
   const doelKm = basis.km * (1 + factor)
   const h = Math.sqrt(Math.max(0, ((doelKm * 1000) / (2 * f)) ** 2 - (d / 2) ** 2))

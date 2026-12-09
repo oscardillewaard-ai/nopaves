@@ -38,6 +38,11 @@ test('uren: buiten je looptijd telt een afsluiting niet (testtochten 2 en 3)', (
   assert.equal(geldtOp('Sa,Su 08:00-12:00', '2027-06-12', venster), 'uren', 'weekdagen blijven misschien')
   assert.equal(geldtOp('13:00-14:00', '2027-06-12', venster), 'uren', 'binnen 30 min na de geschatte aankomst')
   assert.equal(geldtOp('sunset-sunrise', '2027-06-12'), 'uren', 'zonder venster: zoals voorheen')
+  // code-review: een verschuiving bij zonsondergang lezen we niet half, en een nacht na middernacht telt mee
+  assert.equal(tijdvakken('(sunset+01:00)-(sunrise-01:00)', venster), null)
+  assert.equal(geldtOp('(sunset+01:00)-(sunrise-01:00)', '2027-06-12', venster), 'uren')
+  assert.equal(geldtOp('00:00-06:00', '2027-06-12', { ...venster, van: 900, tot: 1480 }), 'uren', 'aankomst 00:40')
+  assert.equal(geldtOp('00:00-06:00', '2027-06-12', { ...venster, van: 900, tot: 1380 }), 'nee', 'aankomst 23:00 (met marge tot 23:30)')
   assert.equal(statusOp({ 'access:conditional': 'no @ (sunset-sunrise)' }, '2027-06-12', venster).status, 'open')
   assert.equal(statusOp({ 'access:conditional': 'no @ (sunset-sunrise)' }, '2027-06-12', { ...venster, tot: 1350 }).status, 'misschien', 'aankomst na zonsondergang')
 })
