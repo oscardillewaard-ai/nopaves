@@ -20,9 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -31,6 +31,18 @@ jobs:
 
       - name: Unit-tests
         run: npm run test:unit
+
+      - name: Graaf samenvoegen (provincies -> heel NL, op de graaf van de regio Delft)
+        run: npm run test:graaf
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: POI-lagen, veerponten en zeeblokken (klein test-PBF met pyosmium)
+        run: |
+          pip install osmium
+          npm run test:pbf
 
       - name: Lint
         run: npm run lint
@@ -49,6 +61,9 @@ jobs:
       - name: Playwright desktop
         run: npm run test:desktop
 
+      - name: Playwright kampeerplanner (pc en telefoon)
+        run: npm run test:kamperen-ui
+
       # Voorlopig niet-blokkerend: de wandeling hangt af van live diensten (BRouter, Overpass, PDOK), en de
       # basisbeelden van de visuele test zijn in de cloudomgeving gemaakt; kleine verschillen in letterweergave
       # tussen die Chromium en die van CI zijn mogelijk. De verschilbeelden staan in de bijlage
@@ -63,7 +78,7 @@ jobs:
 
       - name: Schermafbeeldingen bewaren
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: schermafbeeldingen
           path: test-uitvoer/

@@ -977,24 +977,71 @@ export async function haalTegelsRuw(tegels, signal, voortgang = () => {}, { zoom
 
 // ---------- Vooraf bewerkte graaf (graaf-proef, achter ?graaf=vooraf) ----------
 const GRAAF_BRON = 'de vooraf bewerkte graaf'
-const GRAAF_MAP = new URL('graaf/', import.meta.url)
+// Twee graven met hetzelfde formaat (NPG1): 'regio' (graaf/, regio Delft, in git) en 'nl' (graaf-nl/, heel
+// Nederland, uit een release-bijlage; zie docs/PLAN-heel-nederland.md). Met 'nl' eerst heel NL; ontbreekt
+// die (nog niet goedgekeurd, of de site heeft hem niet), dan de regio; daarbuiten de kaarttegels.
+const GRAAF_MAPPEN = { nl: new URL('graaf-nl/', import.meta.url), regio: new URL('graaf/', import.meta.url) }
+let graafSoort = 'regio'
 let manifestBelofte = null
 
-/** Het manifest van de vooraf bewerkte graaf (één keer per sessie; bij een fout de volgende keer opnieuw). */
+/** Welke vooraf bewerkte graaf: 'nl' (heel Nederland, met de regio als terugval) of 'regio'. */
+export function zetGraafSoort(soort) {
+  const nieuw = soort === 'nl' ? 'nl' : 'regio'
+  if (nieuw !== graafSoort) manifestBelofte = null
+  graafSoort = nieuw
+}
+export const welkeGraafSoort = () => graafSoort
+
+async function leesManifest(map, signal) {
+  if (map.protocol === 'file:') {
+    // Node (tests, vergelijkingen): rechtstreeks van schijf
+    const fs = await import('node:fs')
+    return JSON.parse(fs.readFileSync(new URL('actueel.json', map), 'utf8'))
+  }
+  const r = await vraag(GRAAF_BRON, new URL('actueel.json', map).href, { signal, tijdslimiet: 15000, cache: 'no-cache' }, 2)
+  if (!r.ok) throw new BronFout(GRAAF_BRON, `manifest: HTTP ${r.status}`)
+  return await r.json()
+}
+
+/** Het manifest van de vooraf bewerkte graaf (één keer per sessie; bij een fout de volgende keer opnieuw).
+ * Het ophalen zelf is gedeeld en luistert naar niemands signal: anders breekt het stoppen van het voorladen
+ * (stopVooraf bij Plannen) ook het plannen af dat op hetzelfde manifest wacht. Elke aanvrager wacht met zijn eigen signal. */
 export function laadManifest(signal) {
+  const gedeeld = haalManifest()
+  if (!signal) return gedeeld
+  if (signal.aborted) return Promise.reject(signal.reason || new DOMException('Afgebroken', 'AbortError'))
+  return new Promise((ja, nee) => {
+    const stop = () => nee(signal.reason || new DOMException('Afgebroken', 'AbortError'))
+    signal.addEventListener('abort', stop, { once: true })
+    gedeeld.then(ja, nee).finally(() => signal.removeEventListener('abort', stop))
+  })
+}
+function haalManifest() {
   if (!manifestBelofte) {
     manifestBelofte = (async () => {
-      let m
-      if (GRAAF_MAP.protocol === 'file:') {
-        // Node (tests, vergelijkingen): rechtstreeks van schijf
-        const fs = await import('node:fs')
-        m = JSON.parse(fs.readFileSync(new URL('actueel.json', GRAAF_MAP), 'utf8'))
-      } else {
-        const r = await vraag(GRAAF_BRON, new URL('actueel.json', GRAAF_MAP).href, { signal, tijdslimiet: 15000, cache: 'no-cache' }, 2)
-        if (!r.ok) throw new BronFout(GRAAF_BRON, `manifest: HTTP ${r.status}`)
-        m = await r.json()
+      const mappen = graafSoort === 'nl' ? [GRAAF_MAPPEN.nl, GRAAF_MAPPEN.regio] : [GRAAF_MAPPEN.regio]
+      let m = null
+      let laatste = null
+      for (const map of mappen) {
+        try {
+          m = await leesManifest(map)
+          if (m.formaat !== 'NPG1') throw new BronFout(GRAAF_BRON, `onbekend formaat ${m.formaat}`)
+          m.map = map
+          break
+        } catch (fout) {
+          if (afgebroken(fout)) throw fout
+          laatste = fout
+          m = null
+        }
       }
-      if (m.formaat !== 'NPG1') throw new BronFout(GRAAF_BRON, `onbekend formaat ${m.formaat}`)
+      if (!m) throw laatste
+      m.soort = m.map === GRAAF_MAPPEN.nl ? 'nl' : 'regio'
+      // heel NL gevraagd maar even niet bereikbaar (time-out, 5xx)? Dan nu de regio, en na een minuut heel NL
+      // opnieuw proberen; alleen bij 'bestaat niet' (404) of een verkeerd formaat blijft het de regio
+      if (graafSoort === 'nl' && m.soort === 'regio' && laatste && !/HTTP 404|onbekend formaat/.test(`${laatste.melding || ''} ${laatste.message || ''}`)) {
+        const deze = manifestBelofte
+        setTimeout(() => { if (manifestBelofte === deze) manifestBelofte = null }, 60000)
+      }
       m.index = new Map(m.blokken.map((b) => [b.x + '/' + b.y, b]))
       return m
     })()
@@ -1012,7 +1059,7 @@ export async function voorafBlokUrls(tegels, signal, zoom = 14) {
   for (const [x, y] of BG.blokkenVoorTegels(tegels, zoom)) {
     const b = m.index.get(x + '/' + y)
     if (!b) return null
-    uit.push(new URL(b.bestand, GRAAF_MAP).href)
+    uit.push(new URL(b.bestand, m.map).href)
   }
   return uit
 }
@@ -1097,8 +1144,8 @@ export async function voorafOphalen(start, soort, km, signal, { max = soort === 
   } catch {
     // onbekend: gewoon doen
   }
-  if (graaf === 'vooraf') {
-    // graaf-proef: binnen de regio alleen de blokken (die hebben ondergrond en hoogte al)
+  if (graaf === 'vooraf' || graaf === 'nl') {
+    // binnen de vooraf bewerkte graaf alleen de blokken (die hebben ondergrond en hoogte al)
     try {
       const urls = await voorafBlokUrls(T.tegelsRond(start[0], start[1], soort === 'station' ? km * 1000 : (km * 1000) / 2), signal)
       if (urls) {
@@ -2167,7 +2214,7 @@ export async function maakPlan(opties) {
   const tekenInstel = {
     trail: br.trail, alles: br.alles, strandMijden: br.strandMijden, kaartje: br.kaartje, tekening: opties.tekening, start: opties.punten && opties.punten[0],
     km: opties.rondjeKm || 10, wegen: opties.wegen, zonderDoodlopend: opties.zonderDoodlopend, paden: opties.paden, voortgang: opties.voortgang, heuvels: opties.heuvels,
-    vooraf: opties.graaf === 'vooraf' && !!bgt, // graaf-proef: alleen met de officiële kaart (het oordeel is BGT + OSM)
+    vooraf: (opties.graaf === 'vooraf' || opties.graaf === 'nl') && !!bgt, // alleen met de officiële kaart (het oordeel is BGT + OSM)
   }
   // stap 3: tussenresultaten. Eerst route A volgens OpenStreetMap (voorlopig), daarna alle routes na
   // de officiële kaart (zonder hoogte en water), en tot slot het hele plan (de return).

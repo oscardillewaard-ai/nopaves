@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Nopav.es kampeerplanner: een meerdaagse tocht over onverharde paden, met legale slaapplekken (Groene Boekje, trekkersvelden, campings) en etappes op jouw tempo." />
+    <meta name="theme-color" content="#F7F7F1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#163A28" media="(prefers-color-scheme: dark)" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="vendor/leaflet.css" />
+    <link rel="stylesheet" href="vendor/maplibre-gl.css" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="kamperen.css" />
+    <script>
+      try {
+        const k = localStorage.getItem('onverhard.thema') || 'auto'
+        const donker = k === 'donker' || (k === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = donker ? 'dark' : 'light'
+      } catch {
+        // geen opslag: de media-query in de css regelt het
+      }
+    </script>
+    <title>Kampeertocht plannen · Nopav.es</title>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="i-sluit" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+        <symbol id="i-terug" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+        <symbol id="i-pijl" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+        <symbol id="i-ongedaan" viewBox="0 0 24 24"><path d="M9 7H4V2"/><path d="M4.5 7A8 8 0 1 1 4 14"/></symbol>
+        <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+        <symbol id="i-gpx" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+        <symbol id="i-gids" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h6"/></symbol>
+        <symbol id="i-boek" viewBox="0 0 24 24"><path d="M4 6h16v13H4zM4 10h16M8 3v5M16 3v5"/></symbol>
+        <symbol id="i-lijst" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></symbol>
+        <symbol id="i-tent" viewBox="0 0 24 24"><path d="M2 20h20M4.5 20L12 6l7.5 14M12 6l-2-3M12 6l2-3M10 20l2-5 2 5"/></symbol>
+        <symbol id="i-station" viewBox="0 0 24 24"><path d="M6 4h12v12H6zM6 10h12M8 21l2-5M16 21l-2-5"/><path d="M9 13h.01M15 13h.01"/></symbol>
+        <symbol id="i-vink" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+        <symbol id="i-offline" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.5 4.3 4.3 0 0 0 7 18Z"/><path d="M12 10v6M9.5 13.5 12 16l2.5-2.5"/></symbol>
+        <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3C12 3 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 3 12 3Z"/></symbol>
+        <symbol id="i-zon" viewBox="0 0 24 24"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 7v3M5 11l2 2M19 11l-2 2"/></symbol>
+        <symbol id="i-let-op" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></symbol>
+        <symbol id="i-paneel-l" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9 4v16"/></symbol>
+        <symbol id="i-paneel-r" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM15 4v16"/></symbol>
+        <symbol id="i-locatie" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-veer" viewBox="0 0 24 24"><path d="M3 16h18l-2 4H5zM6 16V9h9l3 7M9 9V6h3"/></symbol>
+      </defs>
+    </svg>
+
+    <div class="kamp" id="kamp" data-links="open" data-rechts="dicht">
+      <header class="kamp-balk">
+        <a class="merk" href="./" aria-label="Terug naar Nopav.es">No<s>pav</s>.es</a>
+        <span class="kamp-titel">Kampeertocht</span>
+        <nav class="werkbalk" aria-label="Tocht">
+          <button type="button" class="ico" data-actie="paneel-links" aria-label="Plan tonen of verbergen" aria-pressed="true"><svg><use href="#i-paneel-l"/></svg><span>Plan</span></button>
+          <button type="button" class="ico" data-actie="ongedaan" aria-label="Ongedaan maken (Ctrl+Z)" disabled><svg><use href="#i-ongedaan"/></svg><span>Ongedaan</span></button>
+          <button type="button" class="ico" data-actie="link" aria-label="Link naar deze tocht kopiëren"><svg><use href="#i-link"/></svg><span>Link</span></button>
+          <button type="button" class="ico" data-actie="boeken" aria-label="Boekingen per nacht"><svg><use href="#i-boek"/></svg><span>Boeken</span></button>
+          <button type="button" class="ico" data-actie="checklist" aria-label="Klaar voor vertrek"><svg><use href="#i-lijst"/></svg><span>Checklist</span></button>
+          <button type="button" class="ico" data-actie="gpx-alles" aria-label="GPX van de hele tocht"><svg><use href="#i-gpx"/></svg><span>GPX</span></button>
+          <button type="button" class="ico" data-actie="reisgids" aria-label="Reisgids om te printen of als PDF te bewaren"><svg><use href="#i-gids"/></svg><span>Reisgids</span></button>
+          <button type="button" class="ico" data-actie="paneel-rechts" aria-label="Details tonen of verbergen" aria-pressed="false"><svg><use href="#i-paneel-r"/></svg><span>Details</span></button>
+        </nav>
+      </header>
+
+      <aside class="kolom links" id="links" aria-label="Je tocht">
+        <button type="button" class="sheetgreep" id="greep" aria-label="Paneel groter of kleiner"><span></span></button>
+        <div id="links-inhoud"></div>
+      </aside>
+
+      <div class="kaartvak">
+        <div id="kaart" role="application" aria-label="Kaart van de tocht. Rechtsklik voor start, eind of een overnachting."></div>
+        <div class="kaartmelding" id="kaartmelding" role="status" aria-live="polite" hidden></div>
+        <button type="button" class="nood" data-actie="nood" aria-label="Dichtstbijzijnde station vanaf hier"><svg><use href="#i-station"/></svg><span>Station vanaf hier</span></button>
+      </div>
+
+      <aside class="kolom rechts" id="rechts" aria-label="Details">
+        <div class="rechts-kop">
+          <h2 id="rechts-titel">Details</h2>
+          <button type="button" class="ico" data-actie="sluit-details" aria-label="Details sluiten (Esc)"><svg><use href="#i-sluit"/></svg></button>
+        </div>
+        <div id="rechts-inhoud"></div>
+      </aside>
+    </div>
+
+    <div class="contextmenu" id="contextmenu" role="menu" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="vendor/leaflet.js"></script>
+    <script src="vendor/maplibre-gl.js"></script>
+    <script src="vendor/leaflet-maplibre-gl.js"></script>
+    <script type="module" src="kamperen/ui.js"></script>
+  </body>
+</html>

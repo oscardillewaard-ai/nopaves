@@ -107,6 +107,13 @@ export function snijLijn(xy, a, b) {
 }
 
 // ---------- BRouter ----------
+// Veerponten (route=ferry): niet verboden maar duur. Een veerstuk kost 2x zijn lengte, in BRouter en in de
+// eigen router. Pontjes zijn kort, dus de router neemt er een als die een flinke omweg scheelt; naar de
+// Waddeneilanden is het de enige weg. Aanname: de wachttijd zit niet in de kosten (geen vaste instapkosten).
+export const VEER_FACTOR = 2
+// Wachten op de pont: in BRouter een vaste prijs per overtocht (initialcost, ~1 km lopen), zodat een pontje
+// alleen wint als het echt een omweg scheelt. Aanname, niet gemeten. De eigen router kent (nog) geen vaste prijs.
+export const VEER_WACHT = 1000
 const PROFIEL = `# onverhard-planner: voorkeur voor onverharde paden (hardlopen)
 ---context:global
 assign processUnusedTags = true
@@ -121,6 +128,7 @@ assign forbidden = or highway=motorway|motorway_link|trunk|trunk_link|constructi
                    or ( and access=private|no not footok ) foot=no|private
 assign base =
   if forbidden then 10000
+  else if route=ferry then ( if or ( and access=private|no not footok ) foot=no|private then 10000 else ${VEER_FACTOR} )
   else if isunpaved then 1
   else if ishalf then 1.1
   else if ispaved then
@@ -136,7 +144,7 @@ assign base =
 assign islaw = or route_hiking_nwn=yes route_hiking_iwn=yes
 assign costfactor = if islaw then base else multiply base NIETLAW
 assign turncost = 0
-assign initialcost = 0
+assign initialcost = if route=ferry then ${VEER_WACHT} else 0
 ---context:node
 assign initialcost = 0
 `
@@ -167,6 +175,7 @@ assign base`)
 // minder, ruiterpaden even duur als brede zandwegen, verharding het minst.
 const TRAIL_BASIS = `assign base =
   if forbidden then 10000
+  else if route=ferry then ( if or ( and access=private|no not footok ) foot=no|private then 10000 else ${VEER_FACTOR} )
   else if ispaved then
      ( if highway=path|track|footway|pedestrian|bridleway then 3 else if highway=primary|primary_link then 8 else if highway=secondary|secondary_link then 6 else 4 )
   else if highway=path then ( if ishalf then 1.1 else 1 )
@@ -332,8 +341,14 @@ export function isLaw(tags) {
   return t.route_hiking_nwn === 'yes' || t.route_hiking_iwn === 'yes'
 }
 
+const VEER_TAG = /(?:^|\s)highway=ferry(?:\s|$)/
+
+/** Een veerpont? (tools/graaf/bron_pbf.py geeft route=ferry door als highway=ferry.) */
+export const isVeer = (tags) => VEER_TAG.test(tags)
+
 /** De kostenfactor uit het routeprofiel, maar met een gegeven ondergrondklasse. */
 export function kostenfactor(klasse, tags, trail = false) {
+  if (isVeer(tags)) return VEER_FACTOR // geen ondergrond: zelfde kosten als in het BRouter-profiel
   if (trail && (klasse === ONVERHARD || klasse === HALF)) {
     const highway = tagsObject(tags).highway || ''
     const half = klasse === HALF

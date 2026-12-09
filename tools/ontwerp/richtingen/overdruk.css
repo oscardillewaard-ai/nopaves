@@ -1,0 +1,56 @@
+/* Richting B: Overdruk. Nopav.es als oriëntatieloopkaart: wit papier, zwarte inkt, de route in de paarse
+   overdruk waarmee een uitgezette baan op een o-kaart staat, de score in een postcirkel, het hoogteprofiel
+   in hoogtelijnbruin. Eén accent (overdrukpaars) doet het werk van mos én heide. Alleen Karla.
+   Kaartkleuren: overdruk.kaart.mjs (o-kaart: open terrein geel, bos wit, water blauw, paden zwart).
+   Geladen ná _basis.css. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --kop: var(--tekst); --kop-gewicht: 700; --kop-gewicht-2: 700; --kop-spatie: -.01em;
+  --pagina: #FFFFFF; --vlak: #FFFFFF; --vlak-2: #F0EFEA; --knop: #EAE8E1; --rand: #D4D1C8;
+  --inkt: #1B1A17; --inkt-2: #45433E; --inkt-3: #5E5B55; --lijn-kleur: #1B1A17;
+  --balk: #9B1F86; --balk-tekst: #FFFFFF; --balk-tekst-2: #F3D6EC;
+  --route: #9B1F86; --route-inkt: #FFFFFF; --accent: #9B1F86; --accent-tekst: #FFFFFF;
+  --heide: #9B1F86; --tekenkleur: #9B1F86; --sleepstip: #9B1F86; --nadruk-ring: rgb(155 31 134 / .25);
+  --greep-streep: #9A968C; --water-vlak: #9FD8F0; --zand: #FFE9A8; --hoogtelijn: #B5651D;
+  --onverhard: #8A1B78; --half: #C04AA2; --open: #E2A3D3; --gesloten: #1B1A17; --onbekend: #A29E95;
+  --omweg: #3E7A2C; --omweg-tekst: #FFFFFF;
+}
+:root[data-theme="dark"] {
+  --kop: var(--tekst); --kop-gewicht: 700; --kop-gewicht-2: 700; --kop-spatie: -.01em;
+  --pagina: #19181C; --vlak: #222126; --vlak-2: #2B2A30; --knop: #34323A; --rand: #3F3D46;
+  --inkt: #F2F0EC; --inkt-2: #CAC6BF; --inkt-3: #ABA79F; --lijn-kleur: #CAC6BF;
+  --balk: #E894D6; --balk-tekst: #19181C; --balk-tekst-2: #3A2034;
+  --route: #E894D6; --route-inkt: #19181C; --accent: #E894D6; --accent-tekst: #19181C;
+  --heide: #E894D6; --tekenkleur: #E894D6; --sleepstip: #E894D6; --nadruk-ring: rgb(232 148 214 / .3);
+  --greep-streep: #5E5A66; --hoogtelijn: #E0A066;
+  --onverhard: #EFA6DE; --half: #C45FB0; --open: #8A3C7E; --gesloten: #F2F0EC; --onbekend: #6E6B66;
+  --omweg: #9CCB7E; --omweg-tekst: #19181C;
+}
+:focus-visible { outline: 2px solid var(--inkt); outline-offset: 2px; }
+
+/* woordmerk in Karla; 'pav' grijs met een paarse streep (overdruk) */
+h1, .wm { font-family: var(--tekst); font-weight: 700; letter-spacing: -.03em; }
+.wm .pav { color: var(--inkt-3); }
+.wm .pav::after { background: var(--route); height: .1em; top: 55%; transform: rotate(-6deg); }
+
+/* knoppen: plat, de gekozen in paars */
+.segment button, .snelkeuzes button, .meerlijst > button, .startknoppen button, .andereknop, .eindknoppen button:not(.hoofd) { font-family: var(--tekst); font-weight: 700; font-size: 16px; }
+.segment { border-radius: 0; background: var(--vlak); padding: 0; gap: 0; border-bottom: 2px solid var(--inkt); }
+.segment button { border-radius: 0; }
+.segment button[aria-pressed="true"] { background: var(--route); color: var(--route-inkt); }
+.planknop, button.hoofd { font: 700 19px/1 var(--tekst); letter-spacing: 0; }
+
+/* score in een postcirkel, de rest als een postomschrijving */
+.kern .score { background: var(--vlak); color: var(--inkt); align-items: center; padding: 6px 4px; }
+.kern .score b { flex: none; display: grid; place-items: center; width: 82px; height: 82px; border: 4px solid var(--route);
+                 border-radius: 50%; color: var(--route); font: 700 38px/1 var(--tekst); letter-spacing: -.03em; }
+.kern .score span { color: var(--inkt-2); font: 600 14px/1.3 var(--tekst); }
+.kern div:not(.score):not(.strook) { background: var(--vlak); border-top: 2px solid var(--inkt); border-radius: 0; }
+.kern b { font-family: var(--tekst); font-weight: 700; }
+.optie .badge, .piekbalk .pscore { background: var(--vlak); color: var(--route); border: 2px solid var(--route); border-radius: 50%; }
+[data-ui="nieuw"] #opties .gekozen .badge { background: var(--route-inkt); color: var(--route); }
+
+/* pinnen: start en finish als paarse postcirkels */
+.leaflet-marker-icon .punt:not(.via):not(.tw):not(.alt):not(.sleep) { background: var(--vlak); color: var(--route); border: 3px solid var(--route);
+                                                                        font-family: var(--tekst); font-weight: 700; line-height: 20px; }
+.punt.alt { border-color: var(--route); border-style: solid; color: var(--route); }

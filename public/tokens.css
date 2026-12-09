@@ -7,9 +7,10 @@
    geen schaduw in het paneel. Donker: het diepe groen van het bos (Bosgroen), met een frisgroene knop.
 
    Rollen:
-   --pagina          achtergrond van het paneel           --vlak, --vlak-2   oppervlak, en een tint dieper
-   --inkt, -2, -3    tekst, zachter, zachtst (>= 4,5:1)   --rand             fijne scheidingslijn
-   --lijn-kleur      rand van velden en knoppen           --balk             vlak met nadruk (score)
+   --pagina          achtergrond van het paneel           --vlak, --vlak-2   oppervlak, en een tint dieper (lezen)
+   --inkt, -2, -3    tekst, zachter, zachtst (>= 4,5:1)   --knop, -hover     wat je aantikt: één tint dieper dan lezen
+   --rand            fijne scheidingslijn                 --lijn-kleur       rand van invoervelden (alleen invoer heeft een kader)
+   --score-*         het scorevlak, cijfer en bijschrift  --balk             vlak met nadruk (piekscore, badge)
    --route           hoofdknop en gekozen keuze           --accent           vinkjes en kleine accenten
    --heide           tekenen en focus                     --fout-*, --let-op-*, --goed   status
    klassen: --onverhard, --half, --open, --gesloten, --onbekend; --twijfel */
@@ -20,12 +21,13 @@
 :root {
   color-scheme: light;
   /* ---- letters ---- */
-  --kop: 'Literata', Georgia, serif;                          /* koppen, knoppen, grote cijfers */
-  --tekst: 'Karla', system-ui, -apple-system, 'Segoe UI', sans-serif; /* lopende tekst */
+  --kop: 'Literata', Georgia, serif;                          /* woordmerk, koppen, hoofdknop, score, grote cijfers */
+  --tekst: 'Karla', system-ui, -apple-system, 'Segoe UI', sans-serif; /* lopende tekst en alle bediening */
   --mono: var(--tekst);                                       /* kleine data: tekstletter met tabelcijfers */
   --kaartletter: var(--tekst);                                /* Leaflet-bediening en popups */
   --kop-gewicht: 650;
   --kop-gewicht-2: 600;
+  --bediening: 600 16px/1.2 var(--tekst);                     /* knoppen, keuzes, snelkeuzes, menu */
   --kop-spatie: -.005em;
   --kop-kast: none;
   --tekst-maat: 16px;
@@ -33,24 +35,28 @@
   --klein-kast: none;
 
   /* ---- vorm ---- */
-  --hoek: 4px;            /* knoppen, velden, segment */
+  --hoek: 4px;            /* knoppen, velden, keuzes in het spoor */
   --hoek-vlak: 6px;       /* kaarten, dialogen */
   --hoek-pil: 4px;        /* badges, chips */
   --hoek-sheet: 8px;      /* bovenkant van de sheet op de telefoon */
-  --lijn: 1.5px;          /* rand van knoppen en velden */
+  --lijn: 1.5px;          /* rand van invoervelden en de ondergrondstrook (knoppen hebben geen rand) */
   --lijn-kleur: #4B5040;
   --scheiding: 1px solid var(--rand);
   --schaduw: none;
   --schaduw-zwevend: 0 4px 16px rgb(38 41 31 / .14);  /* popups, menu, toast, kaartknoppen */
   --schaduw-sheet: none;
   --schaduw-markering: 0 1px 2px rgb(38 41 31 / .3);  /* pinnen op de kaart */
+  --woordmerk-rand: 0 0 0 .024em var(--pagina);        /* papier rond de streep door "pav" */
+  --binnen-streep: inset 3px 0 0 var(--heide);          /* het gebied waarbinnen je plant (tekenkleur) */
   --keuze-rand: 4px solid var(--route);               /* streep links bij een gekozen route of soort */
   --doel: 44px;           /* kleinste aanraakdoel */
 
   /* ---- afstanden ---- */
   --r-1: 4px; --r-2: 8px; --r-3: 12px; --r-4: 16px; --r-5: 24px; --r-6: 32px;
   --goot: 16px;
-  --paneel-breed: 440px;
+  --paneel-breed: 440px;   /* tussenmaat (701-860 px): paneel onder de kaart */
+  --zweef-breed: 404px;    /* pc: het paneel zweeft links op de kaart */
+  --zweef-marge: 12px;     /* afstand van het zwevende paneel tot de rand van de kaart */
 
   /* ---- beweging ---- */
   --duur-kort: .12s;
@@ -63,13 +69,18 @@
   --pagina-beeld: none;
   --vlak: #F7F7F1;
   --vlak-2: #E0E3D6;
-  --rand: #C5C9B6;
+  --knop: #DCE0D0;
+  --knop-hover: #D1D6C3;
+  --rand: #BFC4AF;
   --inkt: #26291F;
   --inkt-2: #4B5040;
   --inkt-3: #5C6250;
   --balk: #3E5A24;
   --balk-tekst: #F7F7F1;
   --balk-tekst-2: #D8DDC8;
+  --score-vlak: #3E5A24;
+  --score-cijfer: #F7F7F1;
+  --score-tekst: #D8DDC8;
   --route: #3E5A24;
   --route-inkt: #F7F7F1;
   --accent: #3E5A24;
@@ -130,16 +141,17 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --lijn-kleur: #A9C2AE; --schaduw-zwevend: 0 4px 16px rgb(0 0 0 / .45); --schaduw-markering: 0 1px 2px rgb(0 0 0 / .6);
-    --pagina: #163A28; --vlak: #1D4532; --vlak-2: #24503B; --rand: #2F6047;
+    --pagina: #163A28; --vlak: #1D4532; --vlak-2: #24503B; --knop: #2A5842; --knop-hover: #316349; --rand: #2F6047;
     --inkt: #EEF3EA; --inkt-2: #C2D3C4; --inkt-3: #A5BCA9;
     --balk: #C6E36A; --balk-tekst: #14301F; --balk-tekst-2: #2C4A30;
+  --score-vlak: #24503B; --score-cijfer: #C6E36A; --score-tekst: #C2D3C4; /* frisgroen als cijfer, niet als groot vlak */
     --route: #C6E36A; --route-inkt: #14301F; --accent: #C6E36A; --accent-tekst: #14301F;
     --heide: #E3A8CB; --asfalt: #BDC2CC; --asfalt-korrel: #6B7180;
     --greep: var(--pagina); --greep-streep: #4E7A62; --nadruk-ring: rgb(227 168 203 / .35); --sluier: rgb(0 0 0 / .55);
     --rouw: #163A28;
     --fout-vlak: #4A211B; --fout-rand: #B5604D; --fout-inkt: #FFD3C7;
     --let-op-vlak: #3F3A16; --let-op-rand: #A8962E;
-    --goed: #9BE3B0; --score-laag: #FFD3C7; --score-laag-tekst: #4A211B; --score-laag-cijfer: #6B1F12;
+    --goed: #9BE3B0; --score-laag: #FFD3C7; --score-laag-tekst: #4A211B; --score-laag-cijfer: #FFD3C7;
     --hoogtelijn: #E5C48F; --omweg: #C6E36A; --omweg-tekst: #0F2418;
     --punt-rand: #163A28; --water-vlak: #1E4550; --station-vlak: #1D4532;
     --tekenschaduw: #000000; --korrel-inkt: #0F2418; --korrel-licht: #0F2418;
@@ -151,16 +163,17 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --lijn-kleur: #A9C2AE; --schaduw-zwevend: 0 4px 16px rgb(0 0 0 / .45); --schaduw-markering: 0 1px 2px rgb(0 0 0 / .6);
-  --pagina: #163A28; --vlak: #1D4532; --vlak-2: #24503B; --rand: #2F6047;
+  --pagina: #163A28; --vlak: #1D4532; --vlak-2: #24503B; --knop: #2A5842; --knop-hover: #316349; --rand: #2F6047;
   --inkt: #EEF3EA; --inkt-2: #C2D3C4; --inkt-3: #A5BCA9;
   --balk: #C6E36A; --balk-tekst: #14301F; --balk-tekst-2: #2C4A30;
+  --score-vlak: #24503B; --score-cijfer: #C6E36A; --score-tekst: #C2D3C4; /* frisgroen als cijfer, niet als groot vlak */
   --route: #C6E36A; --route-inkt: #14301F; --accent: #C6E36A; --accent-tekst: #14301F;
   --heide: #E3A8CB; --asfalt: #BDC2CC; --asfalt-korrel: #6B7180;
   --greep: var(--pagina); --greep-streep: #4E7A62; --nadruk-ring: rgb(227 168 203 / .35); --sluier: rgb(0 0 0 / .55);
   --rouw: #163A28;
   --fout-vlak: #4A211B; --fout-rand: #B5604D; --fout-inkt: #FFD3C7;
   --let-op-vlak: #3F3A16; --let-op-rand: #A8962E;
-  --goed: #9BE3B0; --score-laag: #FFD3C7; --score-laag-tekst: #4A211B; --score-laag-cijfer: #6B1F12;
+  --goed: #9BE3B0; --score-laag: #FFD3C7; --score-laag-tekst: #4A211B; --score-laag-cijfer: #FFD3C7;
   --hoogtelijn: #E5C48F; --omweg: #C6E36A; --omweg-tekst: #0F2418;
   --punt-rand: #163A28; --water-vlak: #1E4550; --station-vlak: #1D4532;
   --tekenschaduw: #000000; --korrel-inkt: #0F2418; --korrel-licht: #0F2418;

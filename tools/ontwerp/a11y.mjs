@@ -8,7 +8,7 @@ const query = process.argv[2] || ''
 const axe = fs.readFileSync(process.env.AXE, 'utf8')
 const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined
 const browser = await chromium.launch({ proxy, executablePath: process.env.CHROMIUM_PAD || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
-const basis = 'http://localhost:8765/nopaves/' + (query ? `?${query}` : '')
+const basis = (process.env.NOPAVES_URL || 'http://localhost:8765/nopaves/') + (query ? `?${query}` : '')
 const uit = {}
 for (const thema of ['licht', 'donker']) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: thema === 'donker' ? 'dark' : 'light' })

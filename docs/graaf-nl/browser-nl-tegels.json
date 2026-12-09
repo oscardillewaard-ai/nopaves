@@ -1,0 +1,3133 @@
+{
+ "gemeten": "2026-12-09, tools/onverhard/benchmark_snelheid.mjs groep nl, N=3 koud en 3 warm, Chromium in de cloudomgeving, graaf nl20261209-r4",
+ "nl": {
+  "nl rondje-10 Kootwijkerzand": {
+   "hash": "p=52.1858,5.77&rondje=10",
+   "koud": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 1506,
+    "eerste": 1378,
+    "fasen": {
+     "blokken": 67,
+     "graaf": 112,
+     "route": 710,
+     "ahn": 3,
+     "water": 5
+    },
+    "bronnen": {
+     "overig": {
+      "n": 7,
+      "kB": 938,
+      "cache": 0
+     }
+    },
+    "score": 88,
+    "km": 10.72,
+    "zacht": 92.3,
+    "router": "nopave",
+    "graaf": "vooraf",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "warm": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 1766,
+    "eerste": 1668,
+    "fasen": {
+     "blokken": 69,
+     "graaf": 120,
+     "route": 509,
+     "ahn": 2,
+     "water": 4
+    },
+    "bronnen": {
+     "overig": {
+      "n": 7,
+      "kB": 938,
+      "cache": 6
+     }
+    },
+    "score": 88,
+    "km": 10.72,
+    "zacht": 92.3,
+    "router": "nopave",
+    "graaf": "vooraf",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "ruw": {
+    "koud": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2474,
+      "meting": {
+       "totaal": 1506,
+       "fasen": {
+        "blokken": 62,
+        "graaf": 112,
+        "route": 730,
+        "ahn": 4,
+        "water": 7
+       },
+       "bronnen": {
+        "overig": {
+         "n": 7,
+         "bytes": 960989,
+         "cache": 0,
+         "ms": 345
+        }
+       }
+      },
+      "eersteMs": 1378,
+      "score": 88,
+      "km": 10.718573323958248,
+      "zacht": 0.9227436207156252,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2321,
+      "meting": {
+       "totaal": 1613,
+       "fasen": {
+        "blokken": 82,
+        "graaf": 170,
+        "route": 691,
+        "ahn": 3,
+        "water": 5
+       },
+       "bronnen": {
+        "overig": {
+         "n": 7,
+         "bytes": 960989,
+         "cache": 0,
+         "ms": 401
+        }
+       }
+      },
+      "eersteMs": 1514,
+      "score": 88,
+      "km": 10.718573323958248,
+      "zacht": 0.9227436207156252,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2218,
+      "meting": {
+       "totaal": 1437,
+       "fasen": {
+        "blokken": 67,
+        "graaf": 94,
+        "route": 710,
+        "ahn": 3,
+        "water": 4
+       },
+       "bronnen": {
+        "overig": {
+         "n": 7,
+         "bytes": 960989,
+         "cache": 0,
+         "ms": 379
+        }
+       }
+      },
+      "eersteMs": 1335,
+      "score": 88,
+      "km": 10.718573323958248,
+      "zacht": 0.9227436207156252,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ],
+    "warm": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2004,
+      "meting": {
+       "totaal": 1765,
+       "fasen": {
+        "blokken": 68,
+        "graaf": 118,
+        "route": 451,
+        "ahn": 2,
+        "water": 4
+       },
+       "bronnen": {
+        "overig": {
+         "n": 7,
+         "bytes": 960989,
+         "cache": 6,
+         "ms": 338
+        }
+       }
+      },
+      "eersteMs": 1634,
+      "score": 88,
+      "km": 10.718573323958248,
+      "zacht": 0.9227436207156252,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 1967,
+      "meting": {
+       "totaal": 1766,
+       "fasen": {
+        "blokken": 94,
+        "graaf": 120,
+        "route": 509,
+        "ahn": 2,
+        "water": 4
+       },
+       "bronnen": {
+        "overig": {
+         "n": 7,
+         "bytes": 960989,
+         "cache": 6,
+         "ms": 341
+        }
+       }
+      },
+      "eersteMs": 1668,
+      "score": 88,
+      "km": 10.718573323958248,
+      "zacht": 0.9227436207156252,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2053,
+      "meting": {
+       "totaal": 1845,
+       "fasen": {
+        "blokken": 69,
+        "graaf": 128,
+        "route": 536,
+        "ahn": 3,
+        "water": 5
+       },
+       "bronnen": {
+        "overig": {
+         "n": 7,
+         "bytes": 960989,
+         "cache": 6,
+         "ms": 353
+        }
+       }
+      },
+      "eersteMs": 1733,
+      "score": 88,
+      "km": 10.718573323958248,
+      "zacht": 0.9227436207156252,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ]
+   }
+  },
+  "nl ab Ermelo station → Garderen": {
+   "hash": "p=52.2989,5.6206;52.2300,5.7140",
+   "koud": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 1763,
+    "eerste": 1584,
+    "fasen": {
+     "blokken": 147,
+     "graaf": 335,
+     "route": 181,
+     "ahn": 4,
+     "water": 20
+    },
+    "bronnen": {
+     "overig": {
+      "n": 11,
+      "kB": 2025,
+      "cache": 0
+     }
+    },
+    "score": 69,
+    "km": 13.24,
+    "zacht": 79.8,
+    "router": "nopave",
+    "graaf": "vooraf",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "warm": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 1759,
+    "eerste": 1610,
+    "fasen": {
+     "blokken": 146,
+     "graaf": 273,
+     "route": 161,
+     "ahn": 3,
+     "water": 15
+    },
+    "bronnen": {
+     "overig": {
+      "n": 11,
+      "kB": 2025,
+      "cache": 10
+     }
+    },
+    "score": 69,
+    "km": 13.24,
+    "zacht": 79.8,
+    "router": "nopave",
+    "graaf": "vooraf",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "ruw": {
+    "koud": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2122,
+      "meting": {
+       "totaal": 1875,
+       "fasen": {
+        "blokken": 208,
+        "graaf": 402,
+        "route": 167,
+        "ahn": 4,
+        "water": 20
+       },
+       "bronnen": {
+        "overig": {
+         "n": 11,
+         "bytes": 2073525,
+         "cache": 0,
+         "ms": 624
+        }
+       }
+      },
+      "eersteMs": 1733,
+      "score": 69,
+      "km": 13.237778115890535,
+      "zacht": 0.7979071891777619,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2218,
+      "meting": {
+       "totaal": 1562,
+       "fasen": {
+        "blokken": 134,
+        "graaf": 335,
+        "route": 443,
+        "ahn": 4,
+        "water": 14
+       },
+       "bronnen": {
+        "overig": {
+         "n": 11,
+         "bytes": 2073525,
+         "cache": 0,
+         "ms": 392
+        }
+       }
+      },
+      "eersteMs": 1418,
+      "score": 69,
+      "km": 13.237778115890535,
+      "zacht": 0.7979071891777619,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2164,
+      "meting": {
+       "totaal": 1763,
+       "fasen": {
+        "blokken": 147,
+        "graaf": 317,
+        "route": 181,
+        "ahn": 7,
+        "water": 20
+       },
+       "bronnen": {
+        "overig": {
+         "n": 11,
+         "bytes": 2073525,
+         "cache": 0,
+         "ms": 493
+        }
+       }
+      },
+      "eersteMs": 1584,
+      "score": 69,
+      "km": 13.237778115890535,
+      "zacht": 0.7979071891777619,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ],
+    "warm": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 1978,
+      "meting": {
+       "totaal": 1764,
+       "fasen": {
+        "blokken": 153,
+        "graaf": 273,
+        "route": 161,
+        "ahn": 3,
+        "water": 13
+       },
+       "bronnen": {
+        "overig": {
+         "n": 11,
+         "bytes": 2073525,
+         "cache": 10,
+         "ms": 443
+        }
+       }
+      },
+      "eersteMs": 1616,
+      "score": 69,
+      "km": 13.237778115890535,
+      "zacht": 0.7979071891777619,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 1990,
+      "meting": {
+       "totaal": 1759,
+       "fasen": {
+        "blokken": 146,
+        "graaf": 279,
+        "route": 148,
+        "ahn": 3,
+        "water": 17
+       },
+       "bronnen": {
+        "overig": {
+         "n": 11,
+         "bytes": 2073525,
+         "cache": 10,
+         "ms": 563
+        }
+       }
+      },
+      "eersteMs": 1610,
+      "score": 69,
+      "km": 13.237778115890535,
+      "zacht": 0.7979071891777619,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2212,
+      "meting": {
+       "totaal": 1511,
+       "fasen": {
+        "blokken": 142,
+        "graaf": 271,
+        "route": 397,
+        "ahn": 4,
+        "water": 15
+       },
+       "bronnen": {
+        "overig": {
+         "n": 11,
+         "bytes": 2073525,
+         "cache": 10,
+         "ms": 541
+        }
+       }
+      },
+      "eersteMs": 1353,
+      "score": 69,
+      "km": 13.237778115890535,
+      "zacht": 0.7979071891777619,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ]
+   }
+  },
+  "nl rondje-10 Valkenburg": {
+   "hash": "p=50.8659,5.8283&rondje=10",
+   "koud": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 2802,
+    "eerste": 2611,
+    "fasen": {
+     "blokken": 83,
+     "graaf": 197,
+     "route": 1887,
+     "ahn": 3,
+     "water": 24
+    },
+    "bronnen": {
+     "overig": {
+      "n": 5,
+      "kB": 1362,
+      "cache": 0
+     }
+    },
+    "score": 76,
+    "km": 9.34,
+    "zacht": 82.7,
+    "router": "nopave",
+    "graaf": "vooraf",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "warm": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 3292,
+    "eerste": 3080,
+    "fasen": {
+     "blokken": 93,
+     "graaf": 180,
+     "route": 1672,
+     "ahn": 3,
+     "water": 22
+    },
+    "bronnen": {
+     "overig": {
+      "n": 5,
+      "kB": 1362,
+      "cache": 4
+     }
+    },
+    "score": 76,
+    "km": 9.34,
+    "zacht": 82.7,
+    "router": "nopave",
+    "graaf": "vooraf",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "ruw": {
+    "koud": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3454,
+      "meting": {
+       "totaal": 3174,
+       "fasen": {
+        "blokken": 83,
+        "graaf": 245,
+        "route": 2031,
+        "ahn": 3,
+        "water": 22
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 1395048,
+         "cache": 0,
+         "ms": 288
+        }
+       }
+      },
+      "eersteMs": 2975,
+      "score": 76,
+      "km": 9.34355168472815,
+      "zacht": 0.8270546110406131,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3060,
+      "meting": {
+       "totaal": 2802,
+       "fasen": {
+        "blokken": 129,
+        "graaf": 197,
+        "route": 1668,
+        "ahn": 3,
+        "water": 24
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 1395048,
+         "cache": 0,
+         "ms": 296
+        }
+       }
+      },
+      "eersteMs": 2611,
+      "score": 76,
+      "km": 9.34355168472815,
+      "zacht": 0.8270546110406131,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3041,
+      "meting": {
+       "totaal": 2794,
+       "fasen": {
+        "blokken": 71,
+        "graaf": 121,
+        "route": 1887,
+        "ahn": 4,
+        "water": 28
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 1395048,
+         "cache": 0,
+         "ms": 269
+        }
+       }
+      },
+      "eersteMs": 2589,
+      "score": 76,
+      "km": 9.34355168472815,
+      "zacht": 0.8270546110406131,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ],
+    "warm": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3508,
+      "meting": {
+       "totaal": 3294,
+       "fasen": {
+        "blokken": 115,
+        "graaf": 266,
+        "route": 1711,
+        "ahn": 3,
+        "water": 22
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 1395048,
+         "cache": 4,
+         "ms": 276
+        }
+       }
+      },
+      "eersteMs": 3102,
+      "score": 76,
+      "km": 9.34355168472815,
+      "zacht": 0.8270546110406131,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2928,
+      "meting": {
+       "totaal": 2729,
+       "fasen": {
+        "blokken": 75,
+        "graaf": 180,
+        "route": 1394,
+        "ahn": 3,
+        "water": 22
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 1395048,
+         "cache": 4,
+         "ms": 256
+        }
+       }
+      },
+      "eersteMs": 2547,
+      "score": 76,
+      "km": 9.34355168472815,
+      "zacht": 0.8270546110406131,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3509,
+      "meting": {
+       "totaal": 3292,
+       "fasen": {
+        "blokken": 93,
+        "graaf": 180,
+        "route": 1672,
+        "ahn": 3,
+        "water": 24
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 1395048,
+         "cache": 4,
+         "ms": 235
+        }
+       }
+      },
+      "eersteMs": 3080,
+      "score": 76,
+      "km": 9.34355168472815,
+      "zacht": 0.8270546110406131,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ]
+   }
+  },
+  "nl ab Middelburg station → Veere": {
+   "hash": "p=51.4952,3.6166;51.5487,3.6668",
+   "koud": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 1087,
+    "eerste": 892,
+    "fasen": {
+     "blokken": 78,
+     "graaf": 153,
+     "route": 152,
+     "ahn": 2,
+     "water": 24
+    },
+    "bronnen": {
+     "overig": {
+      "n": 8,
+      "kB": 1348,
+      "cache": 0
+     }
+    },
+    "score": 66,
+    "km": 8.15,
+    "zacht": 70.7,
+    "router": "nopave",
+    "graaf": "vooraf",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "warm": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 1497,
+    "eerste": 1300,
+    "fasen": {
+     "blokken": 69,
+     "graaf": 175,
+     "route": 127,
+     "ahn": 3,
+     "water": 29
+    },
+    "bronnen": {
+     "overig": {
+      "n": 8,
+      "kB": 1348,
+      "cache": 7
+     }
+    },
+    "score": 66,
+    "km": 8.15,
+    "zacht": 70.7,
+    "router": "nopave",
+    "graaf": "vooraf",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "ruw": {
+    "koud": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2133,
+      "meting": {
+       "totaal": 1010,
+       "fasen": {
+        "blokken": 78,
+        "graaf": 125,
+        "route": 152,
+        "ahn": 2,
+        "water": 20
+       },
+       "bronnen": {
+        "overig": {
+         "n": 8,
+         "bytes": 1379982,
+         "cache": 0,
+         "ms": 338
+        }
+       }
+      },
+      "eersteMs": 849,
+      "score": 66,
+      "km": 8.149365186999926,
+      "zacht": 0.7065628550198318,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2352,
+      "meting": {
+       "totaal": 1436,
+       "fasen": {
+        "blokken": 91,
+        "graaf": 198,
+        "route": 432,
+        "ahn": 2,
+        "water": 24
+       },
+       "bronnen": {
+        "overig": {
+         "n": 8,
+         "bytes": 1379982,
+         "cache": 0,
+         "ms": 392
+        }
+       }
+      },
+      "eersteMs": 1284,
+      "score": 66,
+      "km": 8.149365186999926,
+      "zacht": 0.7065628550198318,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2437,
+      "meting": {
+       "totaal": 1087,
+       "fasen": {
+        "blokken": 73,
+        "graaf": 153,
+        "route": 150,
+        "ahn": 4,
+        "water": 31
+       },
+       "bronnen": {
+        "overig": {
+         "n": 8,
+         "bytes": 1379982,
+         "cache": 0,
+         "ms": 342
+        }
+       }
+      },
+      "eersteMs": 892,
+      "score": 66,
+      "km": 8.149365186999926,
+      "zacht": 0.7065628550198318,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ],
+    "warm": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 1722,
+      "meting": {
+       "totaal": 1497,
+       "fasen": {
+        "blokken": 69,
+        "graaf": 177,
+        "route": 123,
+        "ahn": 4,
+        "water": 29
+       },
+       "bronnen": {
+        "overig": {
+         "n": 8,
+         "bytes": 1379982,
+         "cache": 7,
+         "ms": 347
+        }
+       }
+      },
+      "eersteMs": 1300,
+      "score": 66,
+      "km": 8.149365186999926,
+      "zacht": 0.7065628550198318,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 1746,
+      "meting": {
+       "totaal": 1526,
+       "fasen": {
+        "blokken": 67,
+        "graaf": 175,
+        "route": 158,
+        "ahn": 3,
+        "water": 25
+       },
+       "bronnen": {
+        "overig": {
+         "n": 8,
+         "bytes": 1379982,
+         "cache": 7,
+         "ms": 341
+        }
+       }
+      },
+      "eersteMs": 1389,
+      "score": 66,
+      "km": 8.149365186999926,
+      "zacht": 0.7065628550198318,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 1657,
+      "meting": {
+       "totaal": 1431,
+       "fasen": {
+        "blokken": 92,
+        "graaf": 150,
+        "route": 127,
+        "ahn": 3,
+        "water": 31
+       },
+       "bronnen": {
+        "overig": {
+         "n": 8,
+         "bytes": 1379982,
+         "cache": 7,
+         "ms": 370
+        }
+       }
+      },
+      "eersteMs": 1252,
+      "score": 66,
+      "km": 8.149365186999926,
+      "zacht": 0.7065628550198318,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ]
+   }
+  },
+  "nl rondje-10 Appelscha": {
+   "hash": "p=52.9530,6.3480&rondje=10",
+   "koud": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 2457,
+    "eerste": 2260,
+    "fasen": {
+     "blokken": 49,
+     "graaf": 92,
+     "route": 1582,
+     "ahn": 4,
+     "water": 8
+    },
+    "bronnen": {
+     "overig": {
+      "n": 5,
+      "kB": 760,
+      "cache": 0
+     }
+    },
+    "score": 81,
+    "km": 10.32,
+    "zacht": 90.6,
+    "router": "nopave",
+    "graaf": "vooraf",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "warm": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 2832,
+    "eerste": 2655,
+    "fasen": {
+     "blokken": 44,
+     "graaf": 104,
+     "route": 1461,
+     "ahn": 3,
+     "water": 7
+    },
+    "bronnen": {
+     "overig": {
+      "n": 5,
+      "kB": 760,
+      "cache": 4
+     }
+    },
+    "score": 81,
+    "km": 10.32,
+    "zacht": 90.6,
+    "router": "nopave",
+    "graaf": "vooraf",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "ruw": {
+    "koud": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2711,
+      "meting": {
+       "totaal": 2462,
+       "fasen": {
+        "blokken": 46,
+        "graaf": 78,
+        "route": 1594,
+        "ahn": 5,
+        "water": 8
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 778424,
+         "cache": 0,
+         "ms": 324
+        }
+       }
+      },
+      "eersteMs": 2286,
+      "score": 81,
+      "km": 10.319978452988007,
+      "zacht": 0.9059729048267287,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2694,
+      "meting": {
+       "totaal": 2412,
+       "fasen": {
+        "blokken": 49,
+        "graaf": 92,
+        "route": 1582,
+        "ahn": 4,
+        "water": 11
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 778424,
+         "cache": 0,
+         "ms": 271
+        }
+       }
+      },
+      "eersteMs": 2233,
+      "score": 81,
+      "km": 10.319978452988007,
+      "zacht": 0.9059729048267287,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2682,
+      "meting": {
+       "totaal": 2457,
+       "fasen": {
+        "blokken": 49,
+        "graaf": 121,
+        "route": 1572,
+        "ahn": 3,
+        "water": 8
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 778424,
+         "cache": 0,
+         "ms": 295
+        }
+       }
+      },
+      "eersteMs": 2260,
+      "score": 81,
+      "km": 10.319978452988007,
+      "zacht": 0.9059729048267287,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ],
+    "warm": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3055,
+      "meting": {
+       "totaal": 2832,
+       "fasen": {
+        "blokken": 44,
+        "graaf": 104,
+        "route": 1461,
+        "ahn": 3,
+        "water": 7
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 778424,
+         "cache": 4,
+         "ms": 259
+        }
+       }
+      },
+      "eersteMs": 2655,
+      "score": 81,
+      "km": 10.319978452988007,
+      "zacht": 0.9059729048267287,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 2839,
+      "meting": {
+       "totaal": 2627,
+       "fasen": {
+        "blokken": 26,
+        "graaf": 102,
+        "route": 1302,
+        "ahn": 4,
+        "water": 7
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 778424,
+         "cache": 4,
+         "ms": 220
+        }
+       }
+      },
+      "eersteMs": 2453,
+      "score": 81,
+      "km": 10.319978452988007,
+      "zacht": 0.9059729048267287,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3129,
+      "meting": {
+       "totaal": 2907,
+       "fasen": {
+        "blokken": 44,
+        "graaf": 141,
+        "route": 1481,
+        "ahn": 3,
+        "water": 10
+       },
+       "bronnen": {
+        "overig": {
+         "n": 5,
+         "bytes": 778424,
+         "cache": 4,
+         "ms": 287
+        }
+       }
+      },
+      "eersteMs": 2725,
+      "score": 81,
+      "km": 10.319978452988007,
+      "zacht": 0.9059729048267287,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "vooraf",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ]
+   }
+  }
+ },
+ "tegels": {
+  "nl rondje-10 Kootwijkerzand": {
+   "hash": "p=52.1858,5.77&rondje=10",
+   "koud": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 9767,
+    "eerste": 2368,
+    "fasen": {
+     "tegels": 1392,
+     "graaf": 343,
+     "route": 526,
+     "bgt": 5054,
+     "ahn": 1656,
+     "water": 132
+    },
+    "bronnen": {
+     "tegels": {
+      "n": 67,
+      "kB": 1151,
+      "cache": 27
+     },
+     "bgt": {
+      "n": 172,
+      "kB": 1983,
+      "cache": 0
+     },
+     "ahn": {
+      "n": 38,
+      "kB": 275,
+      "cache": 0
+     }
+    },
+    "score": 79,
+    "km": 10.93,
+    "zacht": 85.3,
+    "router": "nopave",
+    "graaf": "tegels",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "warm": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 3660,
+    "eerste": 1856,
+    "fasen": {
+     "tegels": 617,
+     "graaf": 337,
+     "route": 501,
+     "bgt": 1107,
+     "ahn": 67,
+     "water": 61
+    },
+    "bronnen": {
+     "tegels": {
+      "n": 67,
+      "kB": 1151,
+      "cache": 66
+     },
+     "bgt": {
+      "n": 172,
+      "kB": 1983,
+      "cache": 172
+     },
+     "ahn": {
+      "n": 38,
+      "kB": 275,
+      "cache": 38
+     }
+    },
+    "score": 79,
+    "km": 10.93,
+    "zacht": 85.3,
+    "router": "nopave",
+    "graaf": "tegels",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "ruw": {
+    "koud": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 9977,
+      "meting": {
+       "totaal": 9703,
+       "fasen": {
+        "tegels": 1392,
+        "graaf": 290,
+        "route": 540,
+        "bgt": 5077,
+        "ahn": 1656,
+        "water": 114
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 67,
+         "bytes": 1178810,
+         "cache": 27,
+         "ms": 4518
+        },
+        "bgt": {
+         "n": 172,
+         "bytes": 2030874,
+         "cache": 0,
+         "ms": 43356
+        },
+        "ahn": {
+         "n": 38,
+         "bytes": 281850,
+         "cache": 0,
+         "ms": 9431
+        }
+       }
+      },
+      "eersteMs": 2368,
+      "score": 79,
+      "km": 10.929898537718278,
+      "zacht": 0.8532310343786295,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 10058,
+      "meting": {
+       "totaal": 9821,
+       "fasen": {
+        "tegels": 1500,
+        "graaf": 379,
+        "route": 464,
+        "bgt": 5054,
+        "ahn": 1643,
+        "water": 132
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 67,
+         "bytes": 1178810,
+         "cache": 27,
+         "ms": 3590
+        },
+        "bgt": {
+         "n": 172,
+         "bytes": 2030874,
+         "cache": 0,
+         "ms": 43899
+        },
+        "ahn": {
+         "n": 38,
+         "bytes": 281850,
+         "cache": 0,
+         "ms": 9354
+        }
+       }
+      },
+      "eersteMs": 2468,
+      "score": 79,
+      "km": 10.929898537718278,
+      "zacht": 0.8532310343786295,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 9992,
+      "meting": {
+       "totaal": 9767,
+       "fasen": {
+        "tegels": 1385,
+        "graaf": 343,
+        "route": 526,
+        "bgt": 4911,
+        "ahn": 1900,
+        "water": 159
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 67,
+         "bytes": 1178810,
+         "cache": 27,
+         "ms": 4432
+        },
+        "bgt": {
+         "n": 172,
+         "bytes": 2030874,
+         "cache": 0,
+         "ms": 42863
+        },
+        "ahn": {
+         "n": 38,
+         "bytes": 281850,
+         "cache": 0,
+         "ms": 10371
+        }
+       }
+      },
+      "eersteMs": 2320,
+      "score": 79,
+      "km": 10.929898537718278,
+      "zacht": 0.8532310343786295,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ],
+    "warm": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3481,
+      "meting": {
+       "totaal": 3302,
+       "fasen": {
+        "tegels": 546,
+        "graaf": 197,
+        "route": 490,
+        "bgt": 1107,
+        "ahn": 66,
+        "water": 53
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 67,
+         "bytes": 1178810,
+         "cache": 66,
+         "ms": 1073
+        },
+        "bgt": {
+         "n": 172,
+         "bytes": 2030874,
+         "cache": 172,
+         "ms": 8664
+        },
+        "ahn": {
+         "n": 38,
+         "bytes": 281850,
+         "cache": 38,
+         "ms": 147
+        }
+       }
+      },
+      "eersteMs": 1642,
+      "score": 79,
+      "km": 10.929898537718278,
+      "zacht": 0.8532310343786295,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3876,
+      "meting": {
+       "totaal": 3660,
+       "fasen": {
+        "tegels": 631,
+        "graaf": 369,
+        "route": 525,
+        "bgt": 1046,
+        "ahn": 67,
+        "water": 61
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 67,
+         "bytes": 1178810,
+         "cache": 66,
+         "ms": 1284
+        },
+        "bgt": {
+         "n": 172,
+         "bytes": 2030874,
+         "cache": 172,
+         "ms": 8280
+        },
+        "ahn": {
+         "n": 38,
+         "bytes": 281850,
+         "cache": 38,
+         "ms": 167
+        }
+       }
+      },
+      "eersteMs": 1948,
+      "score": 79,
+      "km": 10.929898537718278,
+      "zacht": 0.8532310343786295,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3883,
+      "meting": {
+       "totaal": 3673,
+       "fasen": {
+        "tegels": 617,
+        "graaf": 337,
+        "route": 501,
+        "bgt": 1151,
+        "ahn": 87,
+        "water": 69
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 67,
+         "bytes": 1178810,
+         "cache": 66,
+         "ms": 1178
+        },
+        "bgt": {
+         "n": 172,
+         "bytes": 2030874,
+         "cache": 172,
+         "ms": 8222
+        },
+        "ahn": {
+         "n": 38,
+         "bytes": 281850,
+         "cache": 38,
+         "ms": 225
+        }
+       }
+      },
+      "eersteMs": 1856,
+      "score": 79,
+      "km": 10.929898537718278,
+      "zacht": 0.8532310343786295,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ]
+   }
+  },
+  "nl ab Ermelo station → Garderen": {
+   "hash": "p=52.2989,5.6206;52.2300,5.7140",
+   "koud": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 12293,
+    "eerste": 8805,
+    "fasen": {
+     "brouter": 4730,
+     "bgt": 3903,
+     "ahn": 2820,
+     "tegels": 425,
+     "water": 440
+    },
+    "bronnen": {
+     "brouter": {
+      "n": 3,
+      "kB": 71,
+      "cache": 0
+     },
+     "bgt": {
+      "n": 144,
+      "kB": 6177,
+      "cache": 0
+     },
+     "ahn": {
+      "n": 55,
+      "kB": 381,
+      "cache": 0
+     },
+     "tegels": {
+      "n": 45,
+      "kB": 1896,
+      "cache": 1
+     }
+    },
+    "score": 75,
+    "km": 13.57,
+    "zacht": 82.4,
+    "router": "brouter",
+    "graaf": "",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "warm": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 3327,
+    "eerste": 2995,
+    "fasen": {
+     "brouter": 2592,
+     "bgt": 197,
+     "ahn": 114,
+     "tegels": 149,
+     "water": 168
+    },
+    "bronnen": {
+     "brouter": {
+      "n": 3,
+      "kB": 71,
+      "cache": 0
+     },
+     "bgt": {
+      "n": 144,
+      "kB": 6177,
+      "cache": 144
+     },
+     "ahn": {
+      "n": 55,
+      "kB": 381,
+      "cache": 55
+     },
+     "tegels": {
+      "n": 45,
+      "kB": 1896,
+      "cache": 45
+     }
+    },
+    "score": 75,
+    "km": 13.57,
+    "zacht": 82.4,
+    "router": "brouter",
+    "graaf": "",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "ruw": {
+    "koud": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 12514,
+      "meting": {
+       "totaal": 12293,
+       "fasen": {
+        "brouter": 4730,
+        "bgt": 3903,
+        "ahn": 2820,
+        "tegels": 592,
+        "water": 611
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 73048,
+         "cache": 0,
+         "ms": 4725
+        },
+        "bgt": {
+         "n": 144,
+         "bytes": 6324908,
+         "cache": 0,
+         "ms": 36069
+        },
+        "ahn": {
+         "n": 55,
+         "bytes": 389820,
+         "cache": 0,
+         "ms": 15610
+        },
+        "tegels": {
+         "n": 45,
+         "bytes": 1941514,
+         "cache": 1,
+         "ms": 4267
+        }
+       }
+      },
+      "eersteMs": 8805,
+      "score": 75,
+      "km": 13.574915147495192,
+      "zacht": 0.8235136777449625,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 12933,
+      "meting": {
+       "totaal": 12706,
+       "fasen": {
+        "brouter": 5219,
+        "bgt": 4042,
+        "ahn": 2753,
+        "tegels": 425,
+        "water": 440
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 73048,
+         "cache": 0,
+         "ms": 5214
+        },
+        "bgt": {
+         "n": 144,
+         "bytes": 6324908,
+         "cache": 0,
+         "ms": 37607
+        },
+        "ahn": {
+         "n": 55,
+         "bytes": 389820,
+         "cache": 0,
+         "ms": 15111
+        },
+        "tegels": {
+         "n": 45,
+         "bytes": 1941514,
+         "cache": 0,
+         "ms": 2907
+        }
+       }
+      },
+      "eersteMs": 9454,
+      "score": 75,
+      "km": 13.574915147495192,
+      "zacht": 0.8235136777449625,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 9969,
+      "meting": {
+       "totaal": 9730,
+       "fasen": {
+        "brouter": 2350,
+        "bgt": 3811,
+        "ahn": 2901,
+        "tegels": 391,
+        "water": 414
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 73048,
+         "cache": 0,
+         "ms": 2345
+        },
+        "bgt": {
+         "n": 144,
+         "bytes": 6324908,
+         "cache": 0,
+         "ms": 35613
+        },
+        "ahn": {
+         "n": 55,
+         "bytes": 389820,
+         "cache": 0,
+         "ms": 15214
+        },
+        "tegels": {
+         "n": 45,
+         "bytes": 1941514,
+         "cache": 1,
+         "ms": 2683
+        }
+       }
+      },
+      "eersteMs": 6342,
+      "score": 75,
+      "km": 13.574915147495192,
+      "zacht": 0.8235136777449625,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ],
+    "warm": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3813,
+      "meting": {
+       "totaal": 3223,
+       "fasen": {
+        "brouter": 2538,
+        "bgt": 197,
+        "ahn": 124,
+        "tegels": 136,
+        "water": 165
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 73048,
+         "cache": 0,
+         "ms": 2051
+        },
+        "bgt": {
+         "n": 144,
+         "bytes": 6324908,
+         "cache": 144,
+         "ms": 1183
+        },
+        "ahn": {
+         "n": 55,
+         "bytes": 389820,
+         "cache": 55,
+         "ms": 286
+        },
+        "tegels": {
+         "n": 45,
+         "bytes": 1941514,
+         "cache": 44,
+         "ms": 720
+        }
+       }
+      },
+      "eersteMs": 2883,
+      "score": 75,
+      "km": 13.574915147495192,
+      "zacht": 0.8235136777449625,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3668,
+      "meting": {
+       "totaal": 3327,
+       "fasen": {
+        "brouter": 2592,
+        "bgt": 228,
+        "ahn": 114,
+        "tegels": 151,
+        "water": 170
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 73048,
+         "cache": 0,
+         "ms": 2025
+        },
+        "bgt": {
+         "n": 144,
+         "bytes": 6324908,
+         "cache": 144,
+         "ms": 1464
+        },
+        "ahn": {
+         "n": 55,
+         "bytes": 389820,
+         "cache": 55,
+         "ms": 216
+        },
+        "tegels": {
+         "n": 45,
+         "bytes": 1941514,
+         "cache": 45,
+         "ms": 818
+        }
+       }
+      },
+      "eersteMs": 2995,
+      "score": 75,
+      "km": 13.574915147495192,
+      "zacht": 0.8235136777449625,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 4513,
+      "meting": {
+       "totaal": 4084,
+       "fasen": {
+        "brouter": 3422,
+        "bgt": 193,
+        "ahn": 104,
+        "tegels": 149,
+        "water": 168
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 73048,
+         "cache": 0,
+         "ms": 2837
+        },
+        "bgt": {
+         "n": 144,
+         "bytes": 6324908,
+         "cache": 144,
+         "ms": 1225
+        },
+        "ahn": {
+         "n": 55,
+         "bytes": 389820,
+         "cache": 55,
+         "ms": 217
+        },
+        "tegels": {
+         "n": 45,
+         "bytes": 1941514,
+         "cache": 45,
+         "ms": 762
+        }
+       }
+      },
+      "eersteMs": 3767,
+      "score": 75,
+      "km": 13.574915147495192,
+      "zacht": 0.8235136777449625,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ]
+   }
+  },
+  "nl rondje-10 Valkenburg": {
+   "hash": "p=50.8659,5.8283&rondje=10",
+   "koud": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 8568,
+    "eerste": 2995,
+    "fasen": {
+     "tegels": 1472,
+     "graaf": 345,
+     "route": 982,
+     "bgt": 3996,
+     "ahn": 1152,
+     "water": 88
+    },
+    "bronnen": {
+     "tegels": {
+      "n": 57,
+      "kB": 2898,
+      "cache": 20
+     },
+     "bgt": {
+      "n": 122,
+      "kB": 6547,
+      "cache": 0
+     },
+     "ahn": {
+      "n": 19,
+      "kB": 133,
+      "cache": 0
+     }
+    },
+    "score": 78,
+    "km": 9.03,
+    "zacht": 85.8,
+    "router": "nopave",
+    "graaf": "tegels",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "warm": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 4367,
+    "eerste": 2655,
+    "fasen": {
+     "tegels": 788,
+     "graaf": 472,
+     "route": 949,
+     "bgt": 1212,
+     "ahn": 41,
+     "water": 97
+    },
+    "bronnen": {
+     "tegels": {
+      "n": 57,
+      "kB": 2898,
+      "cache": 56
+     },
+     "bgt": {
+      "n": 122,
+      "kB": 6547,
+      "cache": 122
+     },
+     "ahn": {
+      "n": 19,
+      "kB": 133,
+      "cache": 19
+     }
+    },
+    "score": 78,
+    "km": 9.03,
+    "zacht": 85.8,
+    "router": "nopave",
+    "graaf": "tegels",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "ruw": {
+    "koud": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 8799,
+      "meting": {
+       "totaal": 8568,
+       "fasen": {
+        "tegels": 1472,
+        "graaf": 378,
+        "route": 916,
+        "bgt": 3996,
+        "ahn": 1171,
+        "water": 88
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 2967379,
+         "cache": 20,
+         "ms": 4473
+        },
+        "bgt": {
+         "n": 122,
+         "bytes": 6704511,
+         "cache": 0,
+         "ms": 33258
+        },
+        "ahn": {
+         "n": 19,
+         "bytes": 136390,
+         "cache": 0,
+         "ms": 6292
+        }
+       }
+      },
+      "eersteMs": 2965,
+      "score": 78,
+      "km": 9.025449502138605,
+      "zacht": 0.8579704909320366,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 8981,
+      "meting": {
+       "totaal": 8742,
+       "fasen": {
+        "tegels": 1544,
+        "graaf": 283,
+        "route": 982,
+        "bgt": 4119,
+        "ahn": 1118,
+        "water": 112
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 2967379,
+         "cache": 20,
+         "ms": 4429
+        },
+        "bgt": {
+         "n": 122,
+         "bytes": 6704511,
+         "cache": 0,
+         "ms": 33958
+        },
+        "ahn": {
+         "n": 19,
+         "bytes": 136390,
+         "cache": 0,
+         "ms": 5849
+        }
+       }
+      },
+      "eersteMs": 3010,
+      "score": 78,
+      "km": 9.025449502138605,
+      "zacht": 0.8579704909320366,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 8757,
+      "meting": {
+       "totaal": 8540,
+       "fasen": {
+        "tegels": 1429,
+        "graaf": 345,
+        "route": 1002,
+        "bgt": 3940,
+        "ahn": 1152,
+        "water": 87
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 2967379,
+         "cache": 20,
+         "ms": 3322
+        },
+        "bgt": {
+         "n": 122,
+         "bytes": 6704511,
+         "cache": 0,
+         "ms": 32939
+        },
+        "ahn": {
+         "n": 19,
+         "bytes": 136390,
+         "cache": 0,
+         "ms": 6061
+        }
+       }
+      },
+      "eersteMs": 2995,
+      "score": 78,
+      "km": 9.025449502138605,
+      "zacht": 0.8579704909320366,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ],
+    "warm": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 4570,
+      "meting": {
+       "totaal": 4367,
+       "fasen": {
+        "tegels": 859,
+        "graaf": 387,
+        "route": 933,
+        "bgt": 1212,
+        "ahn": 40,
+        "water": 97
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 2967379,
+         "cache": 56,
+         "ms": 2058
+        },
+        "bgt": {
+         "n": 122,
+         "bytes": 6704511,
+         "cache": 122,
+         "ms": 9145
+        },
+        "ahn": {
+         "n": 19,
+         "bytes": 136390,
+         "cache": 19,
+         "ms": 100
+        }
+       }
+      },
+      "eersteMs": 2655,
+      "score": 78,
+      "km": 9.025449502138605,
+      "zacht": 0.8579704909320366,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 4661,
+      "meting": {
+       "totaal": 4467,
+       "fasen": {
+        "tegels": 788,
+        "graaf": 476,
+        "route": 1006,
+        "bgt": 1297,
+        "ahn": 48,
+        "water": 107
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 2967379,
+         "cache": 56,
+         "ms": 1836
+        },
+        "bgt": {
+         "n": 122,
+         "bytes": 6704511,
+         "cache": 122,
+         "ms": 9217
+        },
+        "ahn": {
+         "n": 19,
+         "bytes": 136390,
+         "cache": 19,
+         "ms": 128
+        }
+       }
+      },
+      "eersteMs": 2658,
+      "score": 78,
+      "km": 9.025449502138605,
+      "zacht": 0.8579704909320366,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 4012,
+      "meting": {
+       "totaal": 3813,
+       "fasen": {
+        "tegels": 725,
+        "graaf": 472,
+        "route": 949,
+        "bgt": 1112,
+        "ahn": 41,
+        "water": 92
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 2967379,
+         "cache": 56,
+         "ms": 1691
+        },
+        "bgt": {
+         "n": 122,
+         "bytes": 6704511,
+         "cache": 122,
+         "ms": 5250
+        },
+        "ahn": {
+         "n": 19,
+         "bytes": 136390,
+         "cache": 19,
+         "ms": 91
+        }
+       }
+      },
+      "eersteMs": 2218,
+      "score": 78,
+      "km": 9.025449502138605,
+      "zacht": 0.8579704909320366,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ]
+   }
+  },
+  "nl ab Middelburg station → Veere": {
+   "hash": "p=51.4952,3.6166;51.5487,3.6668",
+   "koud": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 7952,
+    "eerste": 5932,
+    "fasen": {
+     "brouter": 4014,
+     "bgt": 1817,
+     "ahn": 1266,
+     "tegels": 325,
+     "water": 351
+    },
+    "bronnen": {
+     "brouter": {
+      "n": 3,
+      "kB": 44,
+      "cache": 0
+     },
+     "bgt": {
+      "n": 51,
+      "kB": 3703,
+      "cache": 0
+     },
+     "ahn": {
+      "n": 16,
+      "kB": 131,
+      "cache": 0
+     },
+     "tegels": {
+      "n": 24,
+      "kB": 1798,
+      "cache": 1
+     }
+    },
+    "score": 64,
+    "km": 8.11,
+    "zacht": 67.6,
+    "router": "brouter",
+    "graaf": "",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "warm": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 5020,
+    "eerste": 3864,
+    "fasen": {
+     "brouter": 3653,
+     "bgt": 111,
+     "ahn": 53,
+     "tegels": 884,
+     "water": 906
+    },
+    "bronnen": {
+     "brouter": {
+      "n": 3,
+      "kB": 44,
+      "cache": 0
+     },
+     "bgt": {
+      "n": 51,
+      "kB": 3703,
+      "cache": 51
+     },
+     "ahn": {
+      "n": 16,
+      "kB": 131,
+      "cache": 16
+     },
+     "tegels": {
+      "n": 24,
+      "kB": 1798,
+      "cache": 23
+     }
+    },
+    "score": 64,
+    "km": 8.11,
+    "zacht": 67.6,
+    "router": "brouter",
+    "graaf": "",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "ruw": {
+    "koud": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 9337,
+      "meting": {
+       "totaal": 9108,
+       "fasen": {
+        "brouter": 5358,
+        "bgt": 1859,
+        "ahn": 1237,
+        "tegels": 501,
+        "water": 519
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 44656,
+         "cache": 0,
+         "ms": 5355
+        },
+        "bgt": {
+         "n": 51,
+         "bytes": 3791709,
+         "cache": 0,
+         "ms": 15693
+        },
+        "ahn": {
+         "n": 16,
+         "bytes": 134465,
+         "cache": 0,
+         "ms": 6928
+        },
+        "tegels": {
+         "n": 24,
+         "bytes": 1840650,
+         "cache": 1,
+         "ms": 3242
+        }
+       }
+      },
+      "eersteMs": 7318,
+      "score": 64,
+      "km": 8.109893236757575,
+      "zacht": 0.6763321333253929,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 8163,
+      "meting": {
+       "totaal": 7952,
+       "fasen": {
+        "brouter": 4014,
+        "bgt": 1813,
+        "ahn": 1668,
+        "tegels": 300,
+        "water": 319
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 44656,
+         "cache": 0,
+         "ms": 4010
+        },
+        "bgt": {
+         "n": 51,
+         "bytes": 3791709,
+         "cache": 0,
+         "ms": 15163
+        },
+        "ahn": {
+         "n": 16,
+         "bytes": 134465,
+         "cache": 0,
+         "ms": 7458
+        },
+        "tegels": {
+         "n": 24,
+         "bytes": 1840650,
+         "cache": 1,
+         "ms": 1906
+        }
+       }
+      },
+      "eersteMs": 5932,
+      "score": 64,
+      "km": 8.109893236757575,
+      "zacht": 0.6763321333253929,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 7646,
+      "meting": {
+       "totaal": 7420,
+       "fasen": {
+        "brouter": 3842,
+        "bgt": 1817,
+        "ahn": 1266,
+        "tegels": 325,
+        "water": 351
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 44656,
+         "cache": 0,
+         "ms": 3838
+        },
+        "bgt": {
+         "n": 51,
+         "bytes": 3791709,
+         "cache": 0,
+         "ms": 15369
+        },
+        "ahn": {
+         "n": 16,
+         "bytes": 134465,
+         "cache": 0,
+         "ms": 7039
+        },
+        "tegels": {
+         "n": 24,
+         "bytes": 1840650,
+         "cache": 1,
+         "ms": 2085
+        }
+       }
+      },
+      "eersteMs": 5764,
+      "score": 64,
+      "km": 8.109893236757575,
+      "zacht": 0.6763321333253929,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ],
+    "warm": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 4908,
+      "meting": {
+       "totaal": 4724,
+       "fasen": {
+        "brouter": 3560,
+        "bgt": 103,
+        "ahn": 35,
+        "tegels": 884,
+        "water": 906
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 44656,
+         "cache": 0,
+         "ms": 3555
+        },
+        "bgt": {
+         "n": 51,
+         "bytes": 3791709,
+         "cache": 51,
+         "ms": 456
+        },
+        "ahn": {
+         "n": 16,
+         "bytes": 134465,
+         "cache": 16,
+         "ms": 88
+        },
+        "tegels": {
+         "n": 24,
+         "bytes": 1840650,
+         "cache": 24,
+         "ms": 5690
+        }
+       }
+      },
+      "eersteMs": 3752,
+      "score": 64,
+      "km": 8.109893236757575,
+      "zacht": 0.6763321333253929,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 5776,
+      "meting": {
+       "totaal": 5563,
+       "fasen": {
+        "brouter": 4407,
+        "bgt": 113,
+        "ahn": 53,
+        "tegels": 844,
+        "water": 865
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 44656,
+         "cache": 0,
+         "ms": 3723
+        },
+        "bgt": {
+         "n": 51,
+         "bytes": 3791709,
+         "cache": 51,
+         "ms": 594
+        },
+        "ahn": {
+         "n": 16,
+         "bytes": 134465,
+         "cache": 16,
+         "ms": 110
+        },
+        "tegels": {
+         "n": 24,
+         "bytes": 1840650,
+         "cache": 23,
+         "ms": 5275
+        }
+       }
+      },
+      "eersteMs": 4612,
+      "score": 64,
+      "km": 8.109893236757575,
+      "zacht": 0.6763321333253929,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 5210,
+      "meting": {
+       "totaal": 5020,
+       "fasen": {
+        "brouter": 3653,
+        "bgt": 111,
+        "ahn": 61,
+        "tegels": 1024,
+        "water": 1046
+       },
+       "bronnen": {
+        "brouter": {
+         "n": 3,
+         "bytes": 44656,
+         "cache": 0,
+         "ms": 3648
+        },
+        "bgt": {
+         "n": 51,
+         "bytes": 3791709,
+         "cache": 51,
+         "ms": 612
+        },
+        "ahn": {
+         "n": 16,
+         "bytes": 134465,
+         "cache": 16,
+         "ms": 128
+        },
+        "tegels": {
+         "n": 24,
+         "bytes": 1840650,
+         "cache": 23,
+         "ms": 5856
+        }
+       }
+      },
+      "eersteMs": 3864,
+      "score": 64,
+      "km": 8.109893236757575,
+      "zacht": 0.6763321333253929,
+      "n": 2,
+      "router": "brouter",
+      "graaf": null,
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ]
+   }
+  },
+  "nl rondje-10 Appelscha": {
+   "hash": "p=52.9530,6.3480&rondje=10",
+   "koud": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 8291,
+    "eerste": 2430,
+    "fasen": {
+     "tegels": 1215,
+     "graaf": 209,
+     "route": 790,
+     "bgt": 4025,
+     "ahn": 1432,
+     "water": 57
+    },
+    "bronnen": {
+     "tegels": {
+      "n": 57,
+      "kB": 1414,
+      "cache": 20
+     },
+     "bgt": {
+      "n": 119,
+      "kB": 2215,
+      "cache": 0
+     },
+     "ahn": {
+      "n": 30,
+      "kB": 226,
+      "cache": 0
+     }
+    },
+    "score": 80,
+    "km": 8.72,
+    "zacht": 88.2,
+    "router": "nopave",
+    "graaf": "tegels",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "warm": {
+    "ok": 3,
+    "van": 3,
+    "totaal": 3730,
+    "eerste": 2168,
+    "fasen": {
+     "tegels": 638,
+     "graaf": 308,
+     "route": 786,
+     "bgt": 1044,
+     "ahn": 69,
+     "water": 56
+    },
+    "bronnen": {
+     "tegels": {
+      "n": 57,
+      "kB": 1414,
+      "cache": 56
+     },
+     "bgt": {
+      "n": 119,
+      "kB": 2215,
+      "cache": 119
+     },
+     "ahn": {
+      "n": 30,
+      "kB": 226,
+      "cache": 30
+     }
+    },
+    "score": 80,
+    "km": 8.72,
+    "zacht": 88.2,
+    "router": "nopave",
+    "graaf": "tegels",
+    "verboden": 0,
+    "verbodenSoorten": {}
+   },
+   "ruw": {
+    "koud": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 8497,
+      "meting": {
+       "totaal": 8291,
+       "fasen": {
+        "tegels": 1191,
+        "graaf": 186,
+        "route": 760,
+        "bgt": 4064,
+        "ahn": 1432,
+        "water": 48
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 1447753,
+         "cache": 20,
+         "ms": 4520
+        },
+        "bgt": {
+         "n": 119,
+         "bytes": 2268555,
+         "cache": 0,
+         "ms": 32453
+        },
+        "ahn": {
+         "n": 30,
+         "bytes": 230994,
+         "cache": 0,
+         "ms": 8130
+        }
+       }
+      },
+      "eersteMs": 2348,
+      "score": 80,
+      "km": 8.72425475830599,
+      "zacht": 0.8820528316977571,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 8635,
+      "meting": {
+       "totaal": 8425,
+       "fasen": {
+        "tegels": 1260,
+        "graaf": 244,
+        "route": 800,
+        "bgt": 4025,
+        "ahn": 1415,
+        "water": 60
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 1447753,
+         "cache": 20,
+         "ms": 3050
+        },
+        "bgt": {
+         "n": 119,
+         "bytes": 2268555,
+         "cache": 0,
+         "ms": 31715
+        },
+        "ahn": {
+         "n": 30,
+         "bytes": 230994,
+         "cache": 0,
+         "ms": 8044
+        }
+       }
+      },
+      "eersteMs": 2529,
+      "score": 80,
+      "km": 8.72425475830599,
+      "zacht": 0.8820528316977571,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 8504,
+      "meting": {
+       "totaal": 8272,
+       "fasen": {
+        "tegels": 1215,
+        "graaf": 209,
+        "route": 790,
+        "bgt": 3917,
+        "ahn": 1468,
+        "water": 57
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 1447753,
+         "cache": 20,
+         "ms": 3184
+        },
+        "bgt": {
+         "n": 119,
+         "bytes": 2268555,
+         "cache": 0,
+         "ms": 31247
+        },
+        "ahn": {
+         "n": 30,
+         "bytes": 230994,
+         "cache": 0,
+         "ms": 8225
+        }
+       }
+      },
+      "eersteMs": 2430,
+      "score": 80,
+      "km": 8.72425475830599,
+      "zacht": 0.8820528316977571,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ],
+    "warm": [
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 4156,
+      "meting": {
+       "totaal": 3946,
+       "fasen": {
+        "tegels": 1025,
+        "graaf": 218,
+        "route": 798,
+        "bgt": 1044,
+        "ahn": 69,
+        "water": 64
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 1447753,
+         "cache": 56,
+         "ms": 1320
+        },
+        "bgt": {
+         "n": 119,
+         "bytes": 2268555,
+         "cache": 119,
+         "ms": 5875
+        },
+        "ahn": {
+         "n": 30,
+         "bytes": 230994,
+         "cache": 30,
+         "ms": 180
+        }
+       }
+      },
+      "eersteMs": 2296,
+      "score": 80,
+      "km": 8.72425475830599,
+      "zacht": 0.8820528316977571,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3928,
+      "meting": {
+       "totaal": 3730,
+       "fasen": {
+        "tegels": 622,
+        "graaf": 330,
+        "route": 786,
+        "bgt": 1047,
+        "ahn": 75,
+        "water": 52
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 1447753,
+         "cache": 56,
+         "ms": 1134
+        },
+        "bgt": {
+         "n": 119,
+         "bytes": 2268555,
+         "cache": 119,
+         "ms": 8342
+        },
+        "ahn": {
+         "n": 30,
+         "bytes": 230994,
+         "cache": 30,
+         "ms": 191
+        }
+       }
+      },
+      "eersteMs": 2168,
+      "score": 80,
+      "km": 8.72425475830599,
+      "zacht": 0.8820528316977571,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     },
+     {
+      "ok": true,
+      "fout": "",
+      "wand": 3820,
+      "meting": {
+       "totaal": 3628,
+       "fasen": {
+        "tegels": 638,
+        "graaf": 308,
+        "route": 785,
+        "bgt": 990,
+        "ahn": 64,
+        "water": 56
+       },
+       "bronnen": {
+        "tegels": {
+         "n": 57,
+         "bytes": 1447753,
+         "cache": 56,
+         "ms": 996
+        },
+        "bgt": {
+         "n": 119,
+         "bytes": 2268555,
+         "cache": 119,
+         "ms": 7413
+        },
+        "ahn": {
+         "n": 30,
+         "bytes": 230994,
+         "cache": 30,
+         "ms": 134
+        }
+       }
+      },
+      "eersteMs": 2134,
+      "score": 80,
+      "km": 8.72425475830599,
+      "zacht": 0.8820528316977571,
+      "n": 2,
+      "router": "nopave",
+      "graaf": "tegels",
+      "verboden": 0,
+      "verbodenSoorten": {}
+     }
+    ]
+   }
+  }
+ }
+}

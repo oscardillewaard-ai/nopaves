@@ -8,7 +8,9 @@ import { profielVanReeks } from './hoogte.js'
 import { tegelXY } from './osmtegels.js'
 
 export const ONBEKEND_H = 32767
-export const VLAG = { AFGESLOTEN: 1, STRAND: 2, PAADJE: 4, NATUUR: 8, TWIJFEL: 16 }
+// VEER (32): een veerpont (highway=ferry, tools/graaf/bron_pbf.py). Vlag is een Uint8 met bit 5 vrij, dus
+// geen breuk: oude blokken hebben hem nooit, oude app-versies negeren hem.
+export const VLAG = { AFGESLOTEN: 1, STRAND: 2, PAADJE: 4, NATUUR: 8, TWIJFEL: 16, VEER: 32 }
 const BLOK_ZOOM = 12
 
 /** Het blok (zoom 12) waar een kaarttegel (zoom 14) in valt. */

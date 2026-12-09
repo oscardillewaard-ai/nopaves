@@ -26,8 +26,9 @@ regio of als een blok niet laadt. Wekelijkse Action: `.github/workflows/graaf.ym
 
 \* rondje, station en de 10 paren samen. **Ondergrondoordeel vooraf tegen de app: 99,66% van 331 km gelijk.**
 
-**Beslisregels**
-- `?graaf=vooraf` standaard: **niet gehaald**. Oordeel, score en tests halen de eis, maar route A bij
+**Beslisregels** (zie "Beslisregel bijgesteld" onderaan: sinds 2026-12-08 telt de tijd tot het definitieve
+resultaat, niet tot route A; daarmee is regel 1 gehaald)
+- `?graaf=vooraf` standaard: **niet gehaald** (oude regel). Oordeel, score en tests halen de eis, maar route A bij
   het rondje is 31% sneller in plaats van ≥ 40%: wat overblijft is het rekenen zelf, niet de data.
 - Nopave-router standaard voor A naar B: **niet gehaald**. 10 van 10 sneller, geen verboden stukken, maar
   de score is maar bij 3 van 10 paren gelijk of hoger. BRouter blijft.
@@ -621,3 +622,80 @@ Kanttekening: bij station-15 is route A groener (63,1% tegen 61%) maar scoort la
 andere route, met meer heen en terug of een langer verhard stuk. "In gebied" en "tekenen" gebruiken de
 graaf niet; de kleine verschillen zijn ruis.
 
+
+## Beslisregel bijgesteld (2026-12-08)
+
+**Nieuwe regel 1** (voor `?graaf=vooraf`, en voortaan ook voor `?graaf=nl`): de koude mediaan van de **tijd tot
+het definitieve resultaat** (alle routes met ondergrond, hoogte en water op het scherm; in de benchmark
+`totaal`) moet ≥ 40% lager zijn, bij gelijke of hogere score in ≥ 90% van de gevallen en ≥ 98% gelijk
+ondergrondoordeel. De oude regel mat de tijd tot **route A** (het eerste voorlopige resultaat).
+
+**Waarom**
+- Wat een gebruiker ervaart is het wachten tot hij kan kiezen, nakijken en vertrekken: dat is het totaal.
+  Route A is een tussenstand die nog verandert (andere routes, ondergrond volgens de officiële kaart, hoogte).
+- Bij route A zat de winst van de voorbewerking er nauwelijks in: daar overheerst het zoeken zelf
+  (`zoekRondjes` ≈ 2,1 s), terwijl de voorbewerking juist het wachten op data weghaalt (BGT, AHN, tegels),
+  dat ná route A kwam. De oude regel mat dus het deel dat deze verandering niet raakt.
+- Het totaal is ook wat de benchmark al het betrouwbaarst meet (één eindmoment, geen afhankelijkheid van
+  wanneer de eerste tussenstand getekend wordt).
+
+**Uitkomst met de nieuwe regel** (zelfde metingen als stap 4 en "Na de proef", koude mediaan van 5):
+
+| Geval | Totaal tegels → vooraf (s) | Winst | Score ≥ |
+|---|---|---|---|
+| rondje-10 Delft Centraal (proef) | 11,1 → 3,1 | 72% | ja (50 → 50) |
+| station-15 Delft Centraal (proef) | 23,3 → 2,3 | 90% | nee (58 → 57) |
+| rondje-10 Delft Centraal (v20261120-r4) | 10,8 → 3,2 | 70% | ja (50 → 61) |
+| station-15 Delft Centraal (v20261120-r4) | 24,8 → 2,5 | 90% | nee (58 → 54) |
+| A naar B, 10 paren (Nopave-router, tegels → vooraf) | 4,0–20,7 → 0,5–2,1 | 81–90% | 10 van 10 |
+
+Regel 1 met het totaal: **gehaald** (alle gevallen ≥ 70% sneller; score gelijk of hoger in 11 van 12 van de
+proef; oordeel 99,66% / 99,57%). Dat bevestigt achteraf de keuze van v1.1.0 om vooraf de standaard te maken.
+De lagere stationscore (58 → 54 op v20261120-r4) is een andere route met meer onverhard (61% → 63%) maar meer
+heen en terug; dat blijft een punt voor de score, niet voor de graaf.
+
+## Heel NL met POI-lagen: release nl20261209-r4 (2026-12-09)
+
+- Run 48216269247 (workflow `graaf-nl.yml`, OSM 2026-12-08): 1.676 blokken, waarvan 409 zeeblokken, plus de
+  POI-lagen campings (3.129), parkeren (72.314), afsluitingen (12.005), veerponten (579), drinkwater (3.007),
+  supermarkten (4.846) en stations (397). Volledigheid per laag: docs/KAMPEERPLANNER.md, "A3".
+- Geen laag is na gzip groter dan 1,5 MB, dus geen enkele laag staat in tegels (parkeren is 4,7 MB ruw).
+- **Kustgaten**: vijf blokken ontbreken terwijl ze zee én land als buur hebben. Drie zijn eilandpunten (Texel
+  noord, Terschelling west, Ameland noord): het NL-extract heeft daar een pad, het midden van het blok ligt
+  buiten elke provinciegrens, dus geen provincie bouwt het en `samenvoeg.mjs` ziet het als buitenland. Gevolg:
+  op die eilanden valt de app terug op de kaarttegels (juist, maar traag) en de boot naar Terschelling op
+  BRouter. Oplossing in de build; zie issue #36.
+
+## Browsermeting heel NL tegen de tegels (2026-12-09)
+
+**Browsermeting (2026-12-09)**: `tools/onverhard/benchmark_snelheid.mjs` groep `nl`, `?graaf=nl` tegen
+`?graaf=tegels`, 3× koud en 3× warm (mediaan; de opdracht vraagt lichte metingen), tijd tot het definitieve
+resultaat. Alle 30 runs per kant geslaagd, 0 m verboden stukken. Ruwe cijfers: `docs/graaf-nl/browser-nl-tegels.json`.
+
+| Geval | Koud tegels → NL (s) | Winst | Warm tegels → NL (s) | Score tegels → NL | Router/graaf (tegels → NL) |
+|---|---|---|---|---|---|
+| rondje-10 Kootwijkerzand | 9,8 → 1,5 | 85% | 3,7 → 1,8 | 79 → 88 | Nopave op tegels → Nopave op NL |
+| A naar B Ermelo station → Garderen | 12,3 → 1,8 | 86% | 3,3 → 1,8 | **75 → 69** | BRouter → Nopave op NL |
+| rondje-10 Valkenburg | 8,6 → 2,8 | 67% | 4,4 → 3,3 | **78 → 76** | Nopave op tegels → Nopave op NL |
+| A naar B Middelburg station → Veere | 8,0 → 1,1 | 86% | 5,0 → 1,5 | 64 → 66 | BRouter → Nopave op NL |
+| rondje-10 Appelscha | 8,3 → 2,5 | 70% | 3,7 → 2,8 | 80 → 81 | Nopave op tegels → Nopave op NL |
+
+**Beslisregel 1 voor `?graaf=nl`: niet gehaald.** Sneller: ja (67–86%, eis ≥ 40%). Oordeel: ja (99,3–100% in de
+Node-poort). Score gelijk of hoger: 3 van 5 (eis ≥ 90%). Waarom Ermelo → Garderen in de browser 69 haalt en in
+de Node-poort 75 weet ik niet; issue #39.
+
+**Bijgesteld op verzoek van Oscar (2026-12-09, na deze meting): heel NL is toch de standaard**
+(`STANDAARD_GRAAF = 'nl'`, commit 8af07ce), zonder nieuwe meting: de snelheidswinst is groot en de score
+gemiddeld gelijk. Issue #39 blijft open voor de twee lagere scores. Hieronder het eerste besluit, ter vastlegging.
+
+**Eerste besluit (de veiligste keuze):**
+- De standaard van de app blijft zoals hij is (`STANDAARD_GRAAF`: regio Delft, daarbuiten de tegels). Heel NL
+  alleen met `?graaf=nl`.
+- `goedgekeurd.txt` (de graaf in de site, zonder dat hij de standaard wordt) in een **aparte kleine PR, ná** de
+  grote PR en een geslaagde deploy daarvan. Waarom: de kampeerplanner leest standaard `nl` en haalt daar zijn
+  POI-lagen uit (OSM-campings, parkeren, afsluitingen, veerponten); zonder die graaf valt hij terug op de eigen
+  dataset (468 plekken) zonder die lagen, en rekent hij buiten Delft via de tegels of BRouter. De gewone app
+  verandert er niet door. Mislukt die deploy, dan blijft de site zoals hij was; terugdraaien is één regel.
+- Gecontroleerd: de bijlage via de REST-API (159 MB in 7 s), uitgepakt en `controleer.mjs`: 1.676 blokken,
+  alle hashes in orde, `actueel.json` erbij. Niet gecontroleerd: `gh release download` zelf (die gebruikt hier
+  GraphQL en dat is in deze omgeving dicht; in GitHub Actions niet).

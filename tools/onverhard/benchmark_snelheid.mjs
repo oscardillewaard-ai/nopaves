@@ -5,7 +5,8 @@
 //   CHROMIUM_PAD=/opt/pw-browsers/chromium node tools/onverhard/benchmark_snelheid.mjs uit.json [N=5] [filter] [groep]
 //
 // groep: 'ab' = alleen de A-naar-B-paren (BRouter of Nopave-router), 'rest' = de andere gevallen, leeg = alles,
-// 'nieuw' = de nieuwe A-naar-B-paren uit tools/graaf/ab_nieuw.mjs (niet gebruikt bij het afstellen).
+// 'nieuw' = de nieuwe A-naar-B-paren uit tools/graaf/ab_nieuw.mjs (niet gebruikt bij het afstellen), 'nl' = vijf
+// gevallen buiten Delft (A2: heel NL tegen de tegels).
 // Koud = een nieuwe browsercontext (lege HTTP-cache en lege Cache Storage). Warm = dezelfde context na
 // één opwarmronde, met elke keer de pagina opnieuw geladen (geheugen leeg, caches gevuld).
 // ONVERHARD_QUERY=router=nopave voegt ?router=nopave toe (stap 6; de oude naam router=eigen werkt ook).
@@ -37,6 +38,17 @@ let GEVALLEN = [
 if (groep === 'nieuw') {
   const { AB_NIEUW } = await import('../graaf/ab_nieuw.mjs')
   GEVALLEN = AB_NIEUW.map(({ naam, van, naar }) => [`nieuw ${naam}`, `p=${van.join(',')};${naar.join(',')}`])
+}
+// 'nl' = buiten Delft, uit de kwaliteitspoort van A2 (tools/graaf/regios_nl.mjs): heel NL (?graaf=nl) tegen de
+// kaarttegels (?graaf=tegels), via ONVERHARD_QUERY
+if (groep === 'nl') {
+  GEVALLEN = [
+    ['nl rondje-10 Kootwijkerzand', 'p=52.1858,5.77&rondje=10'],
+    ['nl ab Ermelo station → Garderen', 'p=52.2989,5.6206;52.2300,5.7140'],
+    ['nl rondje-10 Valkenburg', 'p=50.8659,5.8283&rondje=10'],
+    ['nl ab Middelburg station → Veere', 'p=51.4952,3.6166;51.5487,3.6668'],
+    ['nl rondje-10 Appelscha', 'p=52.9530,6.3480&rondje=10'],
+  ]
 }
 if (groep === 'ab') GEVALLEN = GEVALLEN.filter(([n]) => n.startsWith('ab-'))
 if (groep === 'rest') GEVALLEN = GEVALLEN.filter(([n]) => !n.startsWith('ab-'))

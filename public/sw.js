@@ -1,7 +1,7 @@
 // Network-first: haal altijd de nieuwste versie op als er internet is, val
 // terug op de cache als je offline bent. Plannen zelf heeft internet nodig
 // (BRouter en PDOK); offline zie je alleen de app en je bewaarde punten.
-const CACHE = 'nopaves-app-v51'
+const CACHE = 'nopaves-app-v61'
 const SHELL = [
   './',
   'index.html',
@@ -28,10 +28,41 @@ const SHELL = [
   'vendor/maplibre-gl.js',
   'vendor/maplibre-gl.css',
   'vendor/leaflet-maplibre-gl.js',
+  'kamperen.html',
+  'kamperen.css',
+  'kamperen/afsluitingen.js',
+  'kamperen/boeking.js',
+  'kamperen/etappes.js',
+  'kamperen/geo.js',
+  'kamperen/gpx.js',
+  'kamperen/kaart.js',
+  'kamperen/koppeling.js',
+  'kamperen/lus.js',
+  'kamperen/model.js',
+  'kamperen/offline.js', 'kamperen/veer.js',
+  'kamperen/opmaak.js',
+  'kamperen/paneel.js',
+  'kamperen/plan.js',
+  'kamperen/planner.js',
+  'kamperen/profielgrafiek.js',
+  'kamperen/reisgids.js',
+  'kamperen/seizoen.js',
+  'kamperen/slaapplekken.js',
+  'kamperen/tijd.js',
+  'kamperen/ui.js',
+  'kamperen/voorstellen.js',
+  'kamperen/waarschuwing.js',
+  'kamperen/zon.js',
+  'data/kampeerplekken.geojson',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',
+  'icons/icon-maskable-192.png',
+  'icons/icon-maskable-512.png',
+  'icons/favicon.svg',
+  'icons/favicon-32.png',
+  'icons/favicon.ico',
   'fonts/karla-latin-variable.woff2',
   'fonts/literata-latin-variable.woff2',
 ]
@@ -58,7 +89,7 @@ self.addEventListener('fetch', (event) => {
   // Alleen de app zelf; kaarttegels, BRouter en PDOK gaan rechtstreeks.
   if (new URL(event.request.url).origin !== self.location.origin) return
   // de blokken van de vooraf bewerkte graaf: die bewaart de datacache al (onveranderlijk, versie in het pad)
-  if (/\/graaf\/[^?]+\.npg\.gz$/.test(new URL(event.request.url).pathname)) return
+  if (/\/graaf(-nl)?\/[^?]+\.npg\.gz$/.test(new URL(event.request.url).pathname)) return
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE)

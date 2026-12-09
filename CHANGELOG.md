@@ -3,6 +3,28 @@
 Alle noemenswaardige wijzigingen aan Nopav.es, in gewone taal. Versies volgen
 [semver](https://semver.org/lang/nl/): groot.klein.reparatie.
 
+## v1.4.0 (2026-12-09): Kampeertocht
+
+- **Plan een tocht van een paar dagen, met elke nacht een legale slaapplek.** Onder Meer → Kampeertocht: kies
+  start en eind, je datum en het aantal nachten, en je krijgt een paar voorstellen langs Groene Boekje,
+  trekkersvelden en campings. Werk er een uit tot een planning per dag, met de echte route, het hoogteprofiel,
+  wanneer je aankomt en wanneer de zon ondergaat.
+- **Ook een rondje vanaf de auto**, of elke dag een rondje vanaf één camping.
+- **Eerlijke waarschuwingen**: lange stukken zonder drinkwater, aankomst in het donker, een pad dat op jouw
+  datum dicht is, een veerpont (met naam en vaartijd, als OpenStreetMap die kent) en wanneer je de
+  Natuurkampeerkaart nodig hebt. Of een plek open is, weten we niet altijd; dan staat er "open: onbekend".
+- **Klaar voor vertrek**: per nacht bijhouden wat je geboekt hebt (met een klaargezette mail), een checklist,
+  GPX per dag of voor de hele tocht, een reisgids om te printen, en de tocht offline klaarzetten.
+- **De gewone app is rustiger.** Op de pc zweeft het paneel boven de kaart, knoppen zijn vlakken in plaats van
+  kaders, en de hoofdknop zegt waarom hij nog uit staat ("Tik je start op de kaart"). Een nieuw logo en
+  pictogram.
+- **Overal in Nederland sneller.** De vooraf bewerkte kaart, die rond Delft al werd gebruikt, geldt nu voor heel
+  Nederland: buiten Delft krijg je je route 3 tot 8 keer sneller (gemeten op vijf plekken: 1 à 3 seconden in
+  plaats van 8 à 12). Op twee van de vijf proefroutes scoorde de route iets lager; dat zoeken we nog uit. De oude
+  werking: `?graaf=tegels`.
+- Plannen terwijl de app de kaart nog aan het klaarzetten was, stopte soms meteen met "Gestopt". Opgelost.
+- Alles werkt verder zoals het werkte.
+
 ## v1.3.0 (2026-11-21): Een nieuwe look, Veldboek
 
 - **Nopav.es ziet er anders uit.** Een rustige, aardse stijl: mos, veen, stro en heide op salie-grijs papier,

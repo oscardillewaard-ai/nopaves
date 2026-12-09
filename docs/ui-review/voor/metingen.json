@@ -1,0 +1,60 @@
+{
+  "sheetBegin": {
+    "venster": 844,
+    "sheet": 446
+  },
+  "aria": "- region \"Map\"\n- button \"Zoom in\"\n- button \"Zoom out\"\n- button \"Layers\"\n- text: 30 km\n- link \"Leaflet\":\n  - /url: https://leafletjs.com\n- link \"OpenFreeMap\":\n  - /url: https://openfreemap.org\n- text: ©\n- link \"OpenMapTiles\":\n  - /url: https://www.openmaptiles.org/\n- text: · ©\n- link \"OSM\":\n  - /url: https://www.openstreetmap.org/copyright\n- main:\n  - button \"Paneel groter of kleiner\"\n  - heading \"Nopav.es\" [level=1]: no pav .es\n  - button \"Uitleg\": \"?\"\n  - region \"Plan een route\":\n    - group \"Soort route\":\n      - button \"Rondje\" [pressed]\n      - button \"Station\"\n      - button \"A naar B\"\n      - button \"Meer\"\n    - text: Tik op de kaart of gebruik je locatie daar begint je route\n    - button \"Gebruik mijn locatie\"\n    - button \"Zoek een plek\"\n    - button \"1 km korter\"\n    - button \"Afstand, tik om te typen\": \"10\"\n    - 'button \"Eenheid: km (stel een tempo in voor minuten)\" [disabled]': km\n    - button \"1 km langer\"\n    - button \"5\"\n    - button \"10\" [pressed]\n    - button \"15\"\n    - button \"20\"\n    - button \"Paadjes · strand overslaan\"\n    - button \"Plan rondje\" [disabled]",
+  "knopVraagteken": 0,
+  "knopUitleg": 1,
+  "planknop": {
+    "tekst": "Plan rondje",
+    "disabled": true,
+    "kleur": "rgb(92, 98, 80)",
+    "achtergrond": "rgba(0, 0, 0, 0)",
+    "rand": "rgb(197, 201, 182)",
+    "title": "",
+    "describedby": null
+  },
+  "zoom": [
+    8,
+    {
+      "lat": 52.09975692575725,
+      "lng": 5.300903320312501
+    }
+  ],
+  "waterStart": {
+    "fout": null,
+    "start": "Start: op de kaart\nsleep de pin om te verschuiven",
+    "plan": false
+  },
+  "waterFoutNaMs": 33810,
+  "waterFout": "Het lukte niet bij BRouter: geen enkel rondje gevonden: geen heenweg naar het keerpunt; geen heenweg naar het keerpunt; geen heenweg naar het keerpunt; geen heenweg naar het keerpunt; geen heenweg naar het keerpunt; geen heenweg naar het keerpunt; geen heenweg naar het keerpunt; geen heenweg naar het keerpunt. Er is geen route gemaakt.",
+  "sheetMetStart": 436,
+  "rondjeDelftMs": 3304,
+  "rekenTekstZichtbaar": {
+    "piekbalk": "Stop",
+    "status": "Rondjes zoeken…",
+    "statusZichtbaar": "rect(0px, 0px, 0px, 0px)"
+  },
+  "rondjeUtrechtMs": 12390,
+  "eersteUtrechtMs": 3758,
+  "offline": "(geen fout)",
+  "pcPaneel": {
+    "paneelHoogte": 900,
+    "inhoudTot": 438
+  },
+  "tabvolgorde": [
+    "div#kaart \"Kaart: tik om punten te zetten\"",
+    "a \"Zoom in\"",
+    "a \"Zoom out\"",
+    "a \"\"",
+    "a \"Leaflet\"",
+    "a \"OpenFreeMap\"",
+    "a \"OpenMapTiles\"",
+    "a \"OSM\"",
+    "button#uitleg \"Uitleg\"",
+    "button \"Rondje\"",
+    "button \"Station\"",
+    "button \"A naar B\""
+  ]
+}
