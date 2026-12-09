@@ -679,7 +679,10 @@ main.meermodus #stapper .stapnr[data-nr="1"] { opacity: .5; }
 .meerlijst { display: grid; grid-template-columns: 1fr; padding: 2px 0; border-radius: var(--hoek-vlak); background: var(--vlak); }
 .meerlijst[hidden], .pkregels[hidden] { display: none; }
 .meerlijst > button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: var(--doel); border-radius: 0; background: transparent; font: var(--bediening); }
-.meerlijst > button + button { border-top: var(--scheiding); }
+.meerlijst > button + button, .meerlijst > * + .meerlink, .meerlijst > .meerlink + button { border-top: var(--scheiding); }
+/* de kampeerplanner is een andere pagina, dus een link, maar hij ziet eruit als de knoppen ernaast */
+.meerlink { display: flex; align-items: center; gap: 8px; min-height: var(--doel); padding: 8px 12px; border: var(--lijn) solid transparent; color: var(--inkt); font: var(--bediening); text-decoration: none; }
+@media (hover: hover) { .meerlink:hover { background: var(--knop-hover); } }
 .meerlijst > button[aria-pressed="true"] { background: var(--route); color: var(--route-inkt); }
 .meerlijst .mijnplek { grid-column: 1 / -1; padding: 0 12px; }
 .pkregels { display: grid; gap: 8px; }

@@ -340,6 +340,31 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await nieuw.close()
 }
 
+// ---- de kampeerplanner via het menu Meer, en terug, met dezelfde vlag ----
+{
+  const opties = mobiel ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }
+  const kc = await browser.newContext(opties)
+  const k = await kc.newPage()
+  const kf = []
+  k.on('pageerror', (e) => kf.push('PAGEERROR ' + e.message))
+  await k.goto(basis + '?graaf=tegels')
+  await k.locator('[data-soort="meer"]').click()
+  const link = k.getByRole('link', { name: 'Kampeertocht' })
+  assert.ok(await link.isVisible(), 'Kampeertocht staat in het menu Meer')
+  const hoog = await link.evaluate((a) => a.getBoundingClientRect().height)
+  assert.ok(hoog >= 44, `aanraakdoel ${hoog} px`)
+  await link.click()
+  await k.waitForURL(/kamperen\.html\?graaf=tegels$/)
+  await k.locator('.kamp-titel', { hasText: 'Kampeertocht' }).waitFor()
+  assert.equal(await k.locator('.merk').getAttribute('href'), './?graaf=tegels', 'terug houdt de vlag')
+  await k.locator('.merk').click()
+  await k.waitForURL(/\/nopaves\/\?graaf=tegels$/)
+  await k.locator('[data-soort="meer"]').waitFor()
+  assert.deepEqual(kf, [], 'geen paginafouten')
+  stap('Meer → Kampeertocht opent de kampeerplanner met dezelfde vlag (?graaf=tegels), het logo brengt je terug')
+  await kc.close()
+}
+
 // ---- UX fase 2: de plankaart, alles via de knoppen ----
 {
   const NIEUW = basis // de nieuwe interface is de standaard

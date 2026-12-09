@@ -3413,6 +3413,8 @@ function startNieuweUi() {
     const b = e.target.closest('[data-soort]')
     if (b) kiesSoort(b.dataset.soort)
   })
+  // naar de kampeerplanner met dezelfde vlaggen (?graaf=, ?router=); de tocht zelf staat daar in de link
+  el('kampeerLink').href = 'kamperen.html' + location.search
   el('meerlijst').addEventListener('click', (e) => {
     const b = e.target.closest('[data-meer]')
     if (b) kiesMeer(b.dataset.meer)

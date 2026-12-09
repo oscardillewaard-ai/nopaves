@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="styles.css" />
     <script>
-      // de kampeerplanner (nog achter een vlag): ?kamperen=1 gaat naar de eigen pagina, met de rest van de vlaggen en de tocht
+      // oude link naar de kampeerplanner (nu in het menu Meer): ?kamperen=1 gaat naar de eigen pagina, met de rest van de vlaggen en de tocht
       if (new URLSearchParams(location.search).get('kamperen') === '1') {
         const q = new URLSearchParams(location.search)
         q.delete('kamperen')
@@ -80,6 +80,7 @@
         <symbol id="i-rondje" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v5h-5"/></symbol>
         <symbol id="i-gebied" viewBox="0 0 24 24"><path d="M5 5h14v14H5z" stroke-dasharray="3 2.5"/></symbol>
         <symbol id="i-straten" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></symbol>
+        <symbol id="i-tent" viewBox="0 0 24 24"><path d="M2 20h20M4.5 20L12 6l7.5 14M12 6l-2-3M12 6l2-3M10 20l2-5 2 5"/></symbol>
         <symbol id="i-vlag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 3.5 2 3.5H6"/></symbol>
       </defs>
     </svg>
@@ -128,6 +129,7 @@
             <button type="button" data-meer="tekenen"><svg class="ico" aria-hidden="true"><use href="#i-potlood"/></svg>Tekenen</button>
             <button type="button" data-meer="gebied"><svg class="ico" aria-hidden="true"><use href="#i-gebied"/></svg>In gebied</button>
             <button type="button" data-meer="straten"><svg class="ico" aria-hidden="true"><use href="#i-straten"/></svg>Elke straat</button>
+            <a class="meerlink" id="kampeerLink" href="kamperen.html"><svg class="ico" aria-hidden="true"><use href="#i-tent"/></svg>Kampeertocht</a>
             <button type="button" data-meer="gpx"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg>GPX openen</button>
             <button type="button" data-meer="mijn"><svg class="ico" aria-hidden="true"><use href="#i-bewaar"/></svg>Mijn routes</button>
             <div class="mijnplek" id="mijnplek" hidden></div>

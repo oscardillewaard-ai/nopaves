@@ -1299,6 +1299,9 @@ addEventListener('hashchange', () => {
 })
 
 // ---------- start ----------
+// terug naar de gewone app met dezelfde vlaggen (?graaf=, ?router=)
+const merk = document.querySelector('.merk')
+if (merk && location.search) merk.href = './' + location.search
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
 if (st.trip.start && st.trip.eind) passKaart([st.trip.start.coords, st.trip.eind.coords])
 alles()
