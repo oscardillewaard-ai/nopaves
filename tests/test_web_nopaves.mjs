@@ -380,7 +380,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.equal((await q.locator('#planKnop .planlabel').textContent()).trim(), 'Plan route')
   // de uitgeschakelde hoofdknop zegt waarom (als tekst, dus ook voor een schermlezer)
   assert.ok(await q.locator('#planKnop').isDisabled(), 'A naar B met alleen een start: nog niet plannen')
-  assert.equal((await q.locator('#planKnop .planreden').textContent()).trim(), 'Kies nog een eind')
+  assert.equal((await q.locator('#planKnop .planreden').textContent()).trim(), 'Kies nu het eind')
   await q.locator('[data-soort="rondje"]').click()
   stap('segmentknop: Station en A naar B, laatste keuze onthouden')
 

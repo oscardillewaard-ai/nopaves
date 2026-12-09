@@ -1178,7 +1178,7 @@ function toonWacht(soort) {
     delete vak.dataset.soort
   } else {
     vak.dataset.soort = soort
-    vak.innerHTML = `<p>${soort === 'offline' ? '<b>Geen internetverbinding.</b> Plannen heeft internet nodig.' : '<b>Dit duurt lang.</b> Een kaartbron antwoordt niet. Wacht nog even of probeer het opnieuw.'}</p>` +
+    vak.innerHTML = `<p>${soort === 'offline' ? '<b>Geen internetverbinding.</b> Plannen heeft internet nodig.' : '<b>Dit duurt lang.</b> Misschien antwoordt een kaartbron niet. Wacht nog even of probeer het opnieuw.'}</p>` +
       '<div class="meldingvoet"><button type="button" class="opnieuwknop">Opnieuw proberen</button></div>'
     meldingInBeeld()
   }
@@ -3118,7 +3118,7 @@ function werkPlankaart() {
     const klaar = staat.modus === 'route' ? staat.punten.length >= 2 : staat.punten.length >= 1
     const label = uitslag ? PLANTEKST[staat.modus].replace(/^Plan /, 'Plan opnieuw: ').replace('Zoek routes', 'Zoek opnieuw routes') : PLANTEKST[staat.modus]
     // uitgeschakeld zegt de knop waarom, op een tweede regel
-    const reden = stopper ? 'Even rekenen…' : klaar ? '' : staat.modus !== 'route' ? 'Tik je start op de kaart' : staat.punten.length ? 'Kies nog een eind' : 'Kies start en eind'
+    const reden = stopper ? 'Even rekenen…' : klaar ? '' : staat.modus !== 'route' ? 'Tik je start op de kaart' : staat.punten.length ? 'Kies nu het eind' : 'Kies start en eind'
     el('planKnop').innerHTML = `<span class="planlabel">${veilig(label)}</span>${reden ? `<span class="planreden">${reden}</span>` : ''}`
     el('planKnop').disabled = !klaar || !!stopper
   }
