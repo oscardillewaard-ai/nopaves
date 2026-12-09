@@ -1,6 +1,7 @@
 // Aanraakdoelen per richting (C1): alles wat je in het paneel en op de kaart aantikt, kleiner dan 44 × 44 px?
 // En de hoogte van het paneel in de begintoestand op de telefoon.
 //   python3 tools/serve.py 8790 &   en dan   node tools/ontwerp/richtingen/doelen.mjs
+// RICHTINGEN=huidig meet alleen de app zoals hij is (sinds C3 is veldboek-af daarin verwerkt); CHROMIUM_PAD: eigen Chromium.
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -8,12 +9,12 @@ import { fileURLToPath } from 'node:url'
 
 const HIER = path.dirname(fileURLToPath(import.meta.url))
 const BASIS = process.env.NOPAVES_URL || 'http://localhost:8790/nopaves/'
-const browser = await chromium.launch()
+const browser = await chromium.launch(process.env.CHROMIUM_PAD ? { executablePath: process.env.CHROMIUM_PAD } : {})
 const meet = (page) => page.evaluate(() => [...document.querySelectorAll('#paneel button, #paneel input, #paneel select, #paneel summary, .leaflet-control a, .kaartlagen button')]
   .filter((e) => e.offsetParent && e.getBoundingClientRect().width > 0 && !e.closest('details:not([open]) > :not(summary)'))
   .map((e) => { const r = e.getBoundingClientRect(); return `${(e.id || e.getAttribute('aria-label') || e.textContent.trim() || e.className).toString().slice(0, 24)} ${Math.round(r.width)}×${Math.round(r.height)}` })
   .filter((x) => { const [b, h] = x.split(' ').pop().split('×').map(Number); return b < 44 || h < 44 }))
-for (const naam of ['huidig', 'veldboek-af', 'overdruk', 'kaarthouder']) {
+for (const naam of (process.env.RICHTINGEN || 'huidig,veldboek-af,overdruk,kaarthouder').split(',')) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   if (naam !== 'huidig') {
     const css = fs.readFileSync(path.join(HIER, '_basis.css'), 'utf8') + fs.readFileSync(path.join(HIER, `${naam}.css`), 'utf8')

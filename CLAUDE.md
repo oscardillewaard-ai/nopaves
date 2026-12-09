@@ -68,7 +68,8 @@ de app (>= 98%) en Playwright op de nieuwe graaf groen zijn. Achtergrond en besl
 ## Huisstijl Veldboek
 
 Een veldgids voor onverharde paden: rustig, aards, de kaart is de hoofdzaak en de route het meest
-opvallende op het scherm. Sinds v1.3.0; daarvoor Korrel (zie docs/branches-archief.md).
+opvallende op het scherm. Sinds v1.3.0; daarvoor Korrel (zie docs/branches-archief.md). Tokens, onderdelen en
+controles: zie DESIGN.md.
 
 - **Alles via tokens.** Interface: `public/tokens.css` (kleuren, letters, vorm, afstanden, beweging, licht
   en donker). Kaart en routelijnen: `public/kaarttokens.js`. In `styles.css`, `app.js` en `kaartstijl.js`
