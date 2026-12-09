@@ -598,7 +598,7 @@ button .ico:only-child, .kaartlagen button .ico, #afspeel .ico, .pknoppen .ico, 
 /* telefoon: een compact paneel, zodat de kaart de ruimte krijgt */
 @media (max-width: 700px) {
   main { padding: 0 14px calc(14px + env(safe-area-inset-bottom)); border: 0; border-radius: var(--hoek-sheet) var(--hoek-sheet) 0 0; box-shadow: var(--schaduw-sheet); }
-  .sheetgreep { min-height: 24px; width: calc(100% + 28px); margin: 0 -14px; border-radius: var(--hoek-sheet) var(--hoek-sheet) 0 0; background: var(--greep); }
+  .sheetgreep { width: calc(100% + 28px); margin: 0 -14px; border-radius: var(--hoek-sheet) var(--hoek-sheet) 0 0; background: var(--greep); }
   .sheetgreep span { width: 32px; height: 4px; background: var(--greep-streep); border-radius: var(--hoek-pil); }
   header { margin: 0 -14px; padding: 0 14px 4px; }
   h1 { font-size: 26px; margin: 0; }

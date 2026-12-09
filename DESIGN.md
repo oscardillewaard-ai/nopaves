@@ -115,7 +115,9 @@ onzichtbare tikzone. Alles in `ROUTE` in kaarttokens.js.
 - Tekst minstens 4,5:1 op zijn achtergrond (ook op `--knop`, het spoor en het scorevlak).
 - Routerand minstens 3:1 tegen elk kaartvlak; focusring (heide, 2 px) minstens 3:1.
 - De vijf ondergrondklassen onderling ΔE >= 12 bij deuteranopie, protanopie en tritanopie.
-- Aanraakdoelen minstens 44 × 44 px (`--doel`).
+- Aanraakdoelen minstens 44 × 44 px (`--doel`). Twee bewuste uitzonderingen in `doelen.mjs`: de greep van het
+  telefoonpaneel (de volle breedte, 26 px hoog; slepen en tikken) en de bronvermelding op de kaart (links in een
+  regel tekst). Een uitgeschakelde knop telt niet mee (de eenheid km zonder tempo).
 - Toestanden niet alleen met kleur: de gekozen keuze is vol, de lijnen verschillen in dikte en streep.
 - Een knop draagt zijn naam als tekst of `aria-label`; uitgeschakeld zegt hij waarom.
 
