@@ -1014,6 +1014,32 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   if (await drink.count()) assert.equal(await drink.getAttribute('aria-pressed'), 'true', 'drinkwater standaard aan')
   stap(`kaartlagen: winkels standaard uit (${await winkel.count()} knop), drinkwater aan`)
 
+  // de verbinding valt weg en komt terug terwijl er nog geen route is: 'Weer verbonden' (niet 'Dit duurt lang'),
+  // met Opnieuw proberen
+  {
+    const vast = []
+    await mc.route(/\/graaf\//, (r) => vast.push(r))
+    const v = await mc.newPage()
+    v.on('pageerror', (e) => mf.push('PAGEERROR ' + e.message))
+    await v.goto(`${basis}#p=52.0116,4.3571&rondje=6`)
+    await v.waitForSelector('#planKnop:not([disabled])', { timeout: 20000 })
+    await v.locator('#planKnop').click()
+    await v.waitForFunction(() => window.onverhard.bezig(), null, { timeout: 10000 })
+    await mc.setOffline(true)
+    await v.waitForFunction(() => /Geen internetverbinding/.test(document.getElementById('wacht').textContent), null, { timeout: 10000 })
+    await mc.setOffline(false)
+    await v.waitForFunction(() => /Weer verbonden/.test(document.getElementById('wacht').textContent), null, { timeout: 10000 })
+    assert.doesNotMatch(await v.locator('#wacht').textContent(), /Dit duurt lang/, 'weer verbonden zegt niet dat het lang duurt')
+    await mc.unroute(/\/graaf\//)
+    for (const r of vast) await r.continue().catch(() => {})
+    await v.locator('#wacht .opnieuwknop').click()
+    await v.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })
+    assert.equal(await v.locator('#fout').textContent(), '', 'na Opnieuw proberen: een route')
+    assert.ok(await v.locator('#wacht').isHidden(), 'na Opnieuw proberen: geen wachtmelding')
+    await v.close()
+    stap('verbinding weg en terug tijdens het rekenen: "Weer verbonden" met Opnieuw proberen; daarna een route')
+  }
+
   // een bron die niet antwoordt: binnen ~20 s een melding met Opnieuw proberen (alleen op de pc: het wachten kost tijd)
   if (!mobiel) {
     const vast = []

@@ -604,9 +604,10 @@ function foutUitleg(fout, wat = 'Plannen') {
   const bron = BRON_GEWOON[fout.bron] || (fout.bron ? hoofdletter(fout.bron) : 'Een bron')
   const netwerk = /geen antwoord binnen|netwerkfout|failed to fetch|networkerror|load failed|HTTP (429|5\d\d)/i.test(melding)
   const m = (re) => melding.match(re)
+  const eigen = ['Tekening', 'GPX'].includes(fout.bron) // de fout zit in de tekening of het bestand, niet in een bron
   let tekst
   let opnieuw = false
-  if (!navigator.onLine) {
+  if (!navigator.onLine && (netwerk || !eigen)) {
     tekst = 'Geen internetverbinding. Plannen heeft internet nodig.'
     opnieuw = true
   } else if (netwerk) {
@@ -617,12 +618,12 @@ function foutUitleg(fout, wat = 'Plannen') {
   else if (/geen paden in de buurt van de start/.test(melding)) tekst = 'Bij deze start liggen geen paden. Kies een start bij een pad.'
   else if (/geen paden in de buurt van een punt/.test(melding)) tekst = 'Bij een van de punten liggen geen paden. Zet het punt bij een pad.'
   else if (/binnen dit gebied/.test(melding)) tekst = 'Geen rondje gevonden binnen dit gebied. Teken het gebied groter, of zet de start erin.'
-  else if (/te weinig gebied rond de start/.test(melding)) tekst = `Binnen ${fout.bron} is rond deze start te weinig ruimte. Kies een start verder in het gebied of een kortere afstand.`
+  else if (/te weinig gebied rond de start/.test(melding)) tekst = `Binnen ${fout.bron || 'dit gebied'} is rond deze start te weinig ruimte. Kies een start verder in het gebied of een kortere afstand.`
   else if (/geen enkel rondje|geen heenweg|geen rondje gevonden/.test(melding)) tekst = 'Geen rondje gevonden vanaf deze start. Kies een start dichter bij paden, of een andere afstand.'
   else if (m(/geen station op ongeveer (\d+) km/)) tekst = `Geen station op ongeveer ${m(/(\d+) km/)[1]} km van de start. Kies een andere afstand.`
   else if (/geen route naar een station/.test(melding)) tekst = 'Geen route naar een station gevonden. Kies een andere start of afstand.'
   else if (/geen route gevonden tussen|geen route ontvangen/.test(melding)) tekst = 'Geen route gevonden tussen deze punten. Zet start en eind dichter bij een pad.'
-  else if (['Tekening', 'GPX'].includes(fout.bron)) tekst = `${hoofdletter(kaal)}.`
+  else if (eigen) tekst = hoofdletter(kaal) + (/[.!?]$/.test(kaal) ? '' : '.')
   else if (fout.bron) {
     tekst = `${wat} lukte niet: ${bron.charAt(0).toLowerCase() + bron.slice(1)} gaf een fout. Probeer het opnieuw.`
     opnieuw = true
@@ -636,7 +637,9 @@ function foutUitleg(fout, wat = 'Plannen') {
 /**
  * Ligt dit punt midden in groot water (IJsselmeer, Noordzee)? Kijkt op de getekende kaart: het punt én vier
  * punten op 400 m (zo ver zoekt de planner nog een pad) liggen in water. Een sloot of gracht telt dus niet.
- * Zonder de eigen kaart (geen WebGL), nog niet geladen of buiten beeld: onbekend, dan false.
+ * Ver uitgezoomd (400 m korter dan 3 px, zoom 9 en lager) is een tik niet preciezer dan de afstand tot een
+ * smalle dijk; dan weten we het niet en beslist de planner zelf. Zonder de eigen kaart (geen WebGL), nog niet
+ * geladen of buiten beeld: ook onbekend, dan false.
  */
 function inGrootWater([lat, lon]) {
   try {
@@ -645,6 +648,7 @@ function inGrootWater([lat, lon]) {
     if (!gl || !gl.getLayer('water')) return false
     const vak = gl.getContainer()
     const dLat = 400 / 111320
+    if (Math.abs(gl.project([lon, lat]).y - gl.project([lon, lat + dLat]).y) < 3) return false
     const dLon = 400 / (111320 * Math.cos((lat * Math.PI) / 180))
     for (const [a, b] of [[lat, lon], [lat + dLat, lon], [lat - dLat, lon], [lat, lon + dLon], [lat, lon - dLon]]) {
       const pt = gl.project([b, a])
@@ -1168,7 +1172,14 @@ function stopBezig() {
 const WACHT_MS = 20000
 let wachtKlok = null
 let opnieuwNaStop = false // Opnieuw proberen tijdens het rekenen: eerst stoppen, dan opnieuw plannen
-/** null (weg), 'traag' of 'offline'. Rekenen gaat gewoon door; de melding zegt wat er speelt. */
+let planStopper = null // de stopper van planNu (openen en GPX inlezen hebben hun eigen)
+const plantNu = () => !!stopper && stopper === planStopper
+const WACHTTEKST = {
+  offline: '<b>Geen internetverbinding.</b> Plannen heeft internet nodig.',
+  verbonden: '<b>Weer verbonden.</b> Komt er geen route, probeer het dan opnieuw.',
+  traag: '<b>Dit duurt lang.</b> Misschien antwoordt een kaartbron niet. Wacht nog even of probeer het opnieuw.',
+}
+/** null (weg), 'traag', 'offline' of 'verbonden'. Rekenen gaat gewoon door; de melding zegt wat er speelt. */
 function toonWacht(soort) {
   const vak = el('wacht')
   if (!vak || (vak.dataset.soort || null) === soort) return
@@ -1178,26 +1189,27 @@ function toonWacht(soort) {
     delete vak.dataset.soort
   } else {
     vak.dataset.soort = soort
-    vak.innerHTML = `<p>${soort === 'offline' ? '<b>Geen internetverbinding.</b> Plannen heeft internet nodig.' : '<b>Dit duurt lang.</b> Misschien antwoordt een kaartbron niet. Wacht nog even of probeer het opnieuw.'}</p>` +
+    vak.innerHTML = `<p>${WACHTTEKST[soort]}</p>` +
       '<div class="meldingvoet"><button type="button" class="opnieuwknop">Opnieuw proberen</button></div>'
     meldingInBeeld()
   }
   if (sheet) requestAnimationFrame(() => sheet.herbereken())
 }
-/** Opnieuw proberen: loopt er nog een planning, dan die eerst stoppen. */
+/** Opnieuw proberen: loopt er nog een planning, dan die eerst stoppen. Tijdens openen of GPX inlezen niets. */
 function planOpnieuw() {
-  if (stopper) {
+  if (plantNu()) {
     opnieuwNaStop = true
     stopper.abort()
-  } else planNu()
+  } else if (!stopper) planNu()
 }
 for (const id of ['wacht', 'fout']) {
   el(id).addEventListener('click', (e) => {
     if (e.target.closest('.opnieuwknop')) planOpnieuw()
   })
 }
-window.addEventListener('offline', () => stopper && toonWacht('offline'))
-window.addEventListener('online', () => stopper && el('wacht').dataset.soort === 'offline' && toonWacht('traag'))
+window.addEventListener('offline', () => plantNu() && toonWacht('offline'))
+// weer internet: staat er al een route, dan komt de rest vanzelf; anders kun je opnieuw proberen
+window.addEventListener('online', () => plantNu() && el('wacht').dataset.soort === 'offline' && toonWacht(el('bezig').hidden ? null : 'verbonden'))
 
 async function planNu() {
   if (stopper) return
@@ -1215,7 +1227,7 @@ async function planNu() {
     return
   }
   toonStap(3)
-  stopper = new AbortController()
+  stopper = planStopper = new AbortController()
   el('plan').hidden = true
   el('bezig').hidden = false
   zetVoortgang(null)
@@ -1338,7 +1350,7 @@ async function planNu() {
     stopBezig()
     if (opnieuwNaStop) {
       opnieuwNaStop = false
-      setTimeout(planNu, 0)
+      if (gelukt === 'gestopt') setTimeout(planNu, 0) // kwam de route net op tijd, dan niet nog eens
     }
   }
 }
@@ -1476,15 +1488,21 @@ function routesInBeeld(alles = plan && naarLatLon(plan.analyse.xy)) {
   if (!uitslag || !alles || !alles.length) return
   const grens = L.latLngBounds(alles)
   for (const i of opKaart) grens.extend(L.latLngBounds(naarLatLon(uitslag.opties[i].analyse.xy)))
-  const passen = () => kaart.fitBounds(grens.pad(0.06))
   // Tussenresultaat en definitieve routes komen vlak na elkaar. Leaflet start een zoomanimatie pas een beeld
   // later en zet aan het eind daarvan zijn eigen doel terug; een tweede fitBounds in die tijd gaat verloren
   // en de definitieve route (met alternatieven) valt buiten beeld. Dus: alleen de laatste vraag telt, en
-  // loopt er nog een zoomanimatie, dan passen we erna.
+  // loopt er nog een zoomanimatie, dan passen we erna (met de grens van dat moment).
+  passGrens = grens.pad(0.06)
   clearTimeout(passKlok)
-  passKlok = setTimeout(() => (kaart._animatingZoom ? kaart.once('zoomend', passen) : passen()), 60)
+  kaart.off('zoomend', passNu)
+  passKlok = setTimeout(() => (kaart._animatingZoom ? kaart.once('zoomend', passNu) : passNu()), 60)
 }
 let passKlok = null
+let passGrens = null
+function passNu() {
+  if (passGrens) kaart.fitBounds(passGrens)
+  passGrens = null
+}
 
 // ---------- Route verslepen ----------
 let slepen = null // { i0, x, y, bewogen, stip, elastiek }
@@ -2622,6 +2640,7 @@ function wijzigNaam(t, id) {
 }
 async function openBewaard(r) {
   if (stopper) return
+  toonFout('')
   onthoud()
   Object.assign(staat, r.staat || {})
   puntenGewijzigd()
