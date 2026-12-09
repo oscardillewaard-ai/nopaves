@@ -21,7 +21,7 @@
 - **Nieuwe look doorgevoerd (C3)** en de kampeerplanner staat in de gewone app: Meer → Kampeertocht. De
   veerpont noemt nu naam, rederij en vaartijd uit OpenStreetMap.
 - **Heel NL gemeten in de browser**: 67–86% sneller dan de tegels, maar de score is niet overal gelijk of hoger
-  (3 van 5), dus heel NL wordt nog niet de standaard (issue #39); de graaf gaat live via een aparte kleine PR.
+  (3 van 5, issue #39). Op verzoek van Oscar toch de standaard; de graaf gaat live via een aparte kleine PR.
 - Nog te doen: de PR naar main (code-review, samenvoegen als `test` groen is), daarna de PR met `goedgekeurd.txt`.
 
 ## Hervatten
@@ -37,7 +37,7 @@ start en opnieuw na elke mijlpaal).
 |---|---|---|
 | A0 Stand van zaken | klaar | zie hieronder |
 | A1 Losse eindjes | klaar | testsstap bewezen (run 48112270001 faalt na 12 s), beslisregel op het totaal |
-| A2 Heel Nederland | klaar | `?graaf=nl` werkt (terugval regio, dan tegels); poort in 5 regio's (Node) en browsermeting: 67–86% sneller, maar score 3 van 5 gelijk of hoger, dus niet de standaard (issue #39); graaf live via een aparte PR met `goedgekeurd.txt`; kustgaten issue #36 |
+| A2 Heel Nederland | klaar | heel NL is de standaard (op verzoek van Oscar; terugval regio, dan tegels); poort in 5 regio's (Node) en browsermeting: 67–86% sneller, score 3 van 5 gelijk of hoger (issue #39); graaf live via een aparte PR met `goedgekeurd.txt`; kustgaten issue #36 |
 | A3 POI-lagen | klaar | release `graaf-nl20261209-r4` (run 48216269247, OSM 2026-12-08); volledigheid per laag in "A3. Volledigheid van de POI-lagen"; in de planner gebruikt voor campings, parkeren, afsluitingen en veerponten |
 | B11 Huttenkaart | klaar | acht modules overgenomen (herkomst per bestand), lessen in docs/HUTTENKAART-LESSEN.md |
 | B0 Kampeerdataset | klaar | `public/data/kampeerplekken.geojson` (468 plekken), samen met de OSM-campinglaag zodra die er is |
@@ -163,7 +163,11 @@ resultaat. Alle 30 runs per kant geslaagd, 0 m verboden stukken. Ruwe cijfers: `
 Node-poort). Score gelijk of hoger: 3 van 5 (eis ≥ 90%). Waarom Ermelo → Garderen in de browser 69 haalt en in
 de Node-poort 75 weet ik niet; issue #39.
 
-**Besluit (de veiligste keuze):**
+**Bijgesteld op verzoek van Oscar (2026-12-09, na deze meting): heel NL is toch de standaard**
+(`STANDAARD_GRAAF = 'nl'`, commit 8af07ce), zonder nieuwe meting: de snelheidswinst is groot en de score
+gemiddeld gelijk. Issue #39 blijft open voor de twee lagere scores. Hieronder het eerste besluit, ter vastlegging.
+
+**Eerste besluit (de veiligste keuze):**
 - De standaard van de app blijft zoals hij is (`STANDAARD_GRAAF`: regio Delft, daarbuiten de tegels). Heel NL
   alleen met `?graaf=nl`.
 - `goedgekeurd.txt` (de graaf in de site, zonder dat hij de standaard wordt) in een **aparte kleine PR, ná** de

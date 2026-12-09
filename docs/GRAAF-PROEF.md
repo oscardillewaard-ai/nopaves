@@ -684,7 +684,11 @@ resultaat. Alle 30 runs per kant geslaagd, 0 m verboden stukken. Ruwe cijfers: `
 Node-poort). Score gelijk of hoger: 3 van 5 (eis ≥ 90%). Waarom Ermelo → Garderen in de browser 69 haalt en in
 de Node-poort 75 weet ik niet; issue #39.
 
-**Besluit (de veiligste keuze):**
+**Bijgesteld op verzoek van Oscar (2026-12-09, na deze meting): heel NL is toch de standaard**
+(`STANDAARD_GRAAF = 'nl'`, commit 8af07ce), zonder nieuwe meting: de snelheidswinst is groot en de score
+gemiddeld gelijk. Issue #39 blijft open voor de twee lagere scores. Hieronder het eerste besluit, ter vastlegging.
+
+**Eerste besluit (de veiligste keuze):**
 - De standaard van de app blijft zoals hij is (`STANDAARD_GRAAF`: regio Delft, daarbuiten de tegels). Heel NL
   alleen met `?graaf=nl`.
 - `goedgekeurd.txt` (de graaf in de site, zonder dat hij de standaard wordt) in een **aparte kleine PR, ná** de
