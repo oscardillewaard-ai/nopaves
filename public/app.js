@@ -1966,6 +1966,8 @@ function tekenOpties() {
     const titel = o.ingelezen ? veilig(o.ingelezen) : o.station ? `→ ${veilig(o.station)}</b> · ${nl(o.km)} km<b>` : `${nl(o.km)} km${i === 0 && uitslag.opties.length > 1 ? '</b> · aanbevolen<b>' : ''}`
     const letter = UI_NIEUW && o.station ? String(i + 1) : o.naam
     kies.innerHTML = `<span class="letter">${letter}</span><span><b>${titel}</b><small>${regel}</small></span><span class="badge ${scoreKlasse(o.score)}" title="Nopav.es-score: ${veilig(o.label)}">${o.score}</span>`
+    // in de nieuwe interface zie je alleen de letter en de score; zeg dan voluit wat het is
+    if (UI_NIEUW) kies.setAttribute('aria-label', o.station ? `Route ${letter} naar ${o.station}, ${nl(o.km)} km, score ${o.score}` : `Route ${letter}, ${nl(o.km)} km, score ${o.score}`)
     kies.addEventListener('click', () => kiesRoute(i))
     const toon = document.createElement('label')
     toon.className = 'toon'
@@ -2493,7 +2495,8 @@ document.addEventListener('keydown', (e) => {
     zetModus(MODI[Number(e.key) - 1])
     toonStap(2)
   }
-  else if (k === 'p' || e.key === 'Enter') {
+  // Enter op een knop of link bedient die knop of link, en plant niet ook nog
+  else if (k === 'p' || (e.key === 'Enter' && !(doel && doel.closest && doel.closest('a, button, summary, [role="button"]')))) {
     if (!el('plan').disabled && !stopper) planNu()
   } else if (k === 't' && tekenModus()) {
     if (stap !== 2) toonStap(2)
@@ -3053,7 +3056,7 @@ function tekenAfstand() {
   el('kmMin').setAttribute('aria-label', min ? '5 minuten korter' : '1 km korter')
   el('kmPlus').setAttribute('aria-label', min ? '5 minuten langer' : '1 km langer')
   const snel = SNEL[min ? 'min' : 'km']
-  el('snelkeuzes').innerHTML = snel.map((v) => `<button type="button" data-waarde="${v}" aria-pressed="${v === waarde}">${v}</button>`).join('')
+  el('snelkeuzes').innerHTML = snel.map((v) => `<button type="button" data-waarde="${v}" aria-pressed="${v === waarde}" aria-label="${v} ${min ? 'minuten' : 'km'}">${v}</button>`).join('')
   const noot = el('afstandnoot')
   if (staat.tempo && staat.modus !== 'route') {
     const minuten = Math.round((staat.km * staat.tempo) / 60)
