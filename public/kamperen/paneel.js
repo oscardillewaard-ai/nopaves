@@ -228,6 +228,17 @@ export function voorstellenHtml(st) {
   ${toetsenHtml()}`
 }
 
+/** Offline klaarzetten (B9): de knop, of de stand als deze tocht al klaarstaat. */
+function offlineHtml(st) {
+  const klaar = st.offline && st.offline.link === st.offlineLink
+  if (klaar) {
+    return `<p class="klein offline" role="status">${ico('vink')}Offline klaar sinds ${datumTekst(st.offline.gemaakt.slice(0, 10), { kort: true })} (${nl(st.offline.kb)} kB in deze browser). <button type="button" class="tekstknop" data-actie="offline-weg">Weghalen</button></p>`
+  }
+  const bezig = st.rekent.size > 0 || st.etappes.some((e) => !e.rust && !e.route)
+  return `<div class="knoppen"><button type="button" class="knop" data-actie="offline"${bezig ? ' aria-disabled="true"' : ''}>${ico('offline')}Offline klaarzetten</button></div>
+  <p class="klein">Bewaart de routes in deze browser, zodat de tocht ook zonder netwerk opent. De achtergrondkaart niet: neem daarvoor de GPX mee in een app met offline kaarten.</p>`
+}
+
 /** Lus en vaste camping: hoeveel loop je dubbel (pas als alle dagen gerekend zijn). */
 function dubbelHtml(st) {
   const d = st.dubbel
@@ -304,6 +315,7 @@ export function planHtml(st) {
   <ol class="dagen">${dagen}</ol>
   <div class="knoppen"><button type="button" class="knop" data-actie="boeken">${ico('boek')}Boeken</button><button type="button" class="knop" data-actie="checklist">${ico('lijst')}Checklist</button>
   <button type="button" class="knop" data-actie="gpx-alles">${ico('gpx')}GPX</button><button type="button" class="knop" data-actie="reisgids">${ico('gids')}Reisgids</button></div>
+  ${offlineHtml(st)}
   ${toetsenHtml()}`
 }
 

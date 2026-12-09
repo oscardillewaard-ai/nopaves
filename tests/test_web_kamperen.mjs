@@ -169,6 +169,23 @@ await page.waitForSelector('#rechts-inhoud [data-actie="kies-variant"][data-k="2
 await foto('varianten')
 stap('varianten van een dag: drie naast elkaar, GPX van B, C gekozen')
 
+// ---- offline klaarzetten (B9): de tocht opent zonder te rekenen ----
+if (mobiel && await page.locator('[data-actie="sluit-details"]').isVisible()) await page.click('[data-actie="sluit-details"]')
+await page.click('#links-inhoud [data-actie="offline"]')
+await page.waitForSelector('#links-inhoud .offline', { timeout: 10000 })
+assert.match(await page.locator('#links-inhoud .offline').textContent(), /Offline klaar sinds/)
+const pOff = await ctx.newPage()
+let gerouteerd = 0
+await pOff.route(/\.npg\.gz|brouter|actueel\.json|api\.pdok\.nl\/lv\/bgt/, (r) => { gerouteerd++; return r.abort() })
+await pOff.goto(page.url())
+await pOff.waitForFunction(() => {
+  const d = [...document.querySelectorAll('.dagknop')]
+  return d.length === 2 && d.every((x) => /km/.test(x.querySelector('.dagkm').textContent))
+}, null, { timeout: 60000 })
+assert.match(await pOff.locator('#links-inhoud .offline').textContent(), /Offline klaar/)
+await pOff.close()
+stap(`offline klaargezet: de tocht opent met routes zonder router of graaf (${gerouteerd} verzoeken tegengehouden)`)
+
 // ---- lus vanaf de auto (B2) ----
 async function nieuwePagina() {
   const c = await browser.newContext({

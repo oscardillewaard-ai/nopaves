@@ -8,6 +8,7 @@ import * as Geo from './geo.js'
 import * as H from './paneel.js'
 import * as Lus from './lus.js'
 import { afsluitingenLangs } from './afsluitingen.js'
+import * as Off from './offline.js'
 import { maakKaart, plekkenLaag, routeLaag } from './kaart.js'
 import { maakRouteer, laadStations, laadPoiLaag, laadDataset } from './koppeling.js'
 import { openOp, helejaar } from './seizoen.js'
@@ -42,6 +43,7 @@ const st = {
   zoek: { start: leegZoek(), eind: leegZoek() },
   zoekVast: { tekst: '', resultaten: [] }, // vaste camping zoeken op naam
   parkeren: undefined, // lus: parkeersuggesties (undefined = nog zoeken, null = geen laag)
+  offline: null, // { link, gemaakt, kb } als deze tocht offline klaarstaat
   dubbel: null, // lus en vaste camping: { aandeel, dubbelKm } als alle dagen gerekend zijn
   kies: null, // 'start' | 'eind': het volgende klikje op de kaart
   bezig: null,
@@ -144,7 +146,60 @@ function herstelPlan() {
   st.etappes = t.etappes.map((e) => ({ slaapplek: e.slaapplek ? st.perId.get(e.slaapplek) : null, variant: e.variant, rust: e.rust, ...extraVan(e, t) }))
   st.fase = 'plan'
   st.dagNu = 0
-  rekenPlan()
+  laadOffline().then((klaar) => { if (!klaar) rekenPlan() })
+}
+
+// ---------- offline (B9) ----------
+/** De link van de tocht zonder boekstatus: een boeking bijwerken maakt de offline routes niet ongeldig. */
+const offlineLink = () => M.naarLink({ ...st.trip, etappes: st.trip.etappes.map((e) => ({ ...e, boekstatus: 'nog boeken' })) })
+const offlineUrl = (link) => new URL(Off.sleutel(link), location.href).href
+
+/** Staat deze tocht offline klaar? Dan de routes daaruit, zonder te rekenen. Geeft true als dat lukte. */
+async function laadOffline() {
+  if (!('caches' in window)) return false
+  const link = offlineLink()
+  try {
+    const r = await (await caches.open(Off.OFFLINE_CACHE)).match(offlineUrl(link))
+    const data = r ? await r.json() : null
+    const uit = Off.pakUit(data, link, st.etappes.length)
+    if (!uit) return false
+    st.etappes = st.etappes.map((e, i) => ({ ...e, route: uit[i].route, afsluit: uit[i].afsluit || undefined }))
+    st.offline = { link, gemaakt: data.gemaakt, kb: Off.grootteKb(data) }
+    vanNaar()
+    await vernieuw()
+    st.dubbel = st.trip.modus !== 'ab' ? P.overlapTocht(st.etappes) : null
+    if (st.eersteKeer) {
+      st.eersteKeer = false
+      passKaart(st.etappes.flatMap((e) => (e.route ? e.route.coords.filter((_, k) => k % 50 === 0) : [])))
+    }
+    alles()
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function bewaarOffline() {
+  if (!('caches' in window)) return toast('Deze browser kan niets offline bewaren.')
+  if (st.rekent.size || st.etappes.some((e) => !e.rust && !e.route)) return toast('Wacht tot alle dagen zijn uitgerekend.')
+  const link = offlineLink()
+  const data = Off.pakIn(link, st.etappes)
+  try {
+    await (await caches.open(Off.OFFLINE_CACHE)).put(offlineUrl(link), new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } }))
+  } catch {
+    return toast('Offline bewaren lukte niet: is de opslag van de browser vol?')
+  }
+  st.offline = { link, gemaakt: data.gemaakt, kb: Off.grootteKb(data) }
+  toonLinks()
+  toast('Offline klaargezet. De achtergrondkaart werkt offline alleen waar je al gekeken hebt: neem ook de GPX mee.')
+}
+
+async function wegOffline() {
+  if (!st.offline) return
+  try { await (await caches.open(Off.OFFLINE_CACHE)).delete(offlineUrl(st.offline.link)) } catch { /* al weg */ }
+  st.offline = null
+  toonLinks()
+  toast('Offline kopie weggehaald')
 }
 
 /** Wat een etappe uit de link extra meeneemt: tussenpunten (lus), rondje en keuze (vaste camping, andere route). */
@@ -176,6 +231,7 @@ function herstelFocus(sleutel) {
 
 function toonLinks() {
   const f = focusSleutel()
+  st.offlineLink = st.offline && st.fase === 'plan' ? offlineLink() : null
   if (st.fase === 'laden') links.innerHTML = H.ladenHtml(st)
   else if (st.fase === 'voorstellen') links.innerHTML = H.voorstellenHtml(st)
   else if (st.fase === 'plan') links.innerHTML = H.planHtml(st)
@@ -738,6 +794,7 @@ function checklist() {
     const s = S.dichtsteStation(t.eind.coords, st.stations)
     if (s) items.push({ id: 'terug', tekst: 'Terugreis gepland', uitleg: `Station ${s.naam} ligt ${s.km.toLocaleString('nl-NL')} km (hemelsbreed) van het eind.` })
   }
+  items.push({ id: 'offline', tekst: 'Tocht offline klaargezet', uitleg: st.offline && st.offline.link === offlineLink() ? `Klaar, ${st.offline.kb} kB in deze browser.` : 'Met de knop Offline onder de dagen.' })
   items.push({ id: 'weer', tekst: 'Weerbericht bekeken, de dag voor vertrek' })
   items.push({ id: 'stroom', tekst: 'Telefoon opgeladen en een powerbank mee', uitleg: 'Bij nood: 112.' })
   return items
@@ -1007,6 +1064,8 @@ const ACTIES = {
     rekenPlan({ vanaf: i + 1, tot: i + 1 })
   },
   'vergelijk-varianten': (b) => vergelijkVarianten(+b.dataset.i),
+  offline: bewaarOffline,
+  'offline-weg': wegOffline,
   'kies-variant': (b) => kiesVariant(+b.dataset.i, +b.dataset.k),
   'gpx-variant': (b) => gpxVariant(+b.dataset.i, +b.dataset.k),
   stop: () => {
@@ -1176,6 +1235,7 @@ addEventListener('hashchange', () => {
 })
 
 // ---------- start ----------
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
 if (st.trip.start && st.trip.eind) passKaart([st.trip.start.coords, st.trip.eind.coords])
 alles()
 laadData()

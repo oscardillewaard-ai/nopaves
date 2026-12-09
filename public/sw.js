@@ -39,6 +39,7 @@ const SHELL = [
   'kamperen/koppeling.js',
   'kamperen/lus.js',
   'kamperen/model.js',
+  'kamperen/offline.js',
   'kamperen/opmaak.js',
   'kamperen/paneel.js',
   'kamperen/plan.js',
