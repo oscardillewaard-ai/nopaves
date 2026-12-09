@@ -2,17 +2,20 @@
 
 ## Samenvatting (gewone taal)
 
-*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-08, 23:00 UTC:
+*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 04:00 UTC:
 
 - **Kampeerplanner werkt** (nog achter `?kamperen=1`, eigen pagina `kamperen.html`): start en eind kiezen,
   datum, nachten, filters met tellingen → 2–3 voorstellen → een voorstel uitwerken tot een dagplanning met
   echte routes per dag, hoogteprofiel, zonsondergang, waarschuwingen, boekingen, checklist, GPX, reisgids
-  en een deelbare link. Getest met Playwright op pc en telefoon.
+  en een deelbare link. Nieuw: **rondje vanaf de auto** (nachten op een ring, met parkeertips en een meting
+  van hoeveel je dubbel loopt), **vaste camping met dagrondjes**, **groene omweg** (+50%/+100%) en per dag
+  **drie varianten naast elkaar** met GPX per variant. Getest met Playwright op pc en telefoon.
 - **Graaf heel NL**: werkt in de app achter `?graaf=nl`; de kwaliteit is in vijf regio's gemeten (99–100%
-  zelfde oordeel als de app). Een nieuwe build met POI-lagen (campings, water, winkels, veerponten) en
-  zeeblokken draait nu in GitHub Actions.
-- Nog te doen: varianten en groene omwegen (B4, B5), rondje vanaf de auto en vaste camping (B2), de vijf
-  testtochten, de nieuwe look en het logo (C), en de PR naar main.
+  zelfde oordeel als de app). De build met POI-lagen is gelukt (3.183 campings, 75.621 parkeerplaatsen,
+  586 veerponten, 329 zeeblokken), maar de release faalde op een rechtenprobleem; gerepareerd, opnieuw
+  gestart (run 48216269247).
+- Nog te doen: tijdelijke afsluitingen op datum (B7), offline klaarzetten (B9), verslepen (B10), de vijf
+  testtochten, de nieuwe look en het logo doorvoeren (C3, hulpagent bezig), en de PR naar main.
 
 ## Hervatten
 
@@ -28,14 +31,14 @@ start en opnieuw na elke mijlpaal).
 | A0 Stand van zaken | klaar | zie hieronder |
 | A1 Losse eindjes | klaar | testsstap bewezen (run 48112270001 faalt na 12 s), beslisregel op het totaal |
 | A2 Heel Nederland | bezig | fase 0–3 klaar (PR #26); fase 4: `?graaf=nl` werkt (terugval regio, dan tegels); poort in 5 regio's gemeten (Node); browsermeting en zeeblokken open |
-| A3 POI-lagen | bezig | code klaar en samengevoegd (a113f01, test:pbf 8/8); build `graaf-nl.yml` run 48171311406 loopt; daarna volledigheid noteren |
+| A3 POI-lagen | bezig | build run 48171311406 gelukt (lagen: afsluitingen 12.095, campings 3.183, drinkwater 3.069, parkeren 75.621, stations 414, supermarkten 5.133, veerponten 586; zee 329), release faalde (403, tag op branchcommit met nieuwe workflows); gerepareerd (tag op main), run 48216269247 loopt; daarna volledigheid noteren |
 | B11 Huttenkaart | klaar | acht modules overgenomen (herkomst per bestand), lessen in docs/HUTTENKAART-LESSEN.md |
 | B0 Kampeerdataset | klaar | `public/data/kampeerplekken.geojson` (468 plekken), samen met de OSM-campinglaag zodra die er is |
 | B1 Datamodel | klaar | `kamperen/model.js`: tocht in de link (`#tocht=`) en localStorage, met versie |
-| B2 Modi | bezig | A naar B klaar; rondje vanaf de auto en vaste camping open |
+| B2 Modi | klaar | A naar B; rondje vanaf de auto (ring, tussenpunten, parkeertips, dubbel lopen gemeten tegen je maximum 0–20%); vaste camping met dagrondjes (`kamperen/lus.js`) |
 | B3 Etappes | klaar | corridor, DP, omweg, onverhard, open/onbekend, vermoeidheid, tijd, eerlijke meldingen, wisselen (alleen buurdagen opnieuw), rustdag, nacht weghalen. Verslepen per dag: open |
-| B4 Varianten | open | per dag nu kort of onverhard; drie varianten die ≥ 30% verschillen nog niet |
-| B5 Groene omwegen | open | |
+| B4 Varianten | klaar | per dag drie naast elkaar (onverhard, kort, groene omweg) met verschil t.o.v. A; < 30% anders → alternatief van de router, anders eerlijk "lijkt voor x% op A"; kiezen en GPX per variant |
+| B5 Groene omwegen | klaar | 0 / +50% / +100% per tocht: tussenpunt links of rechts, de groenste kant wint; geen groenere kant → gewone route met melding |
 | B6 Filters | klaar | soorten, open op je data, onbekend toestaan, hele jaar, station; telling en strengste filter |
 | B7 Info en waarschuwingen | bezig | km, % onverhard, klimmen, tijd, datum, zonsondergang; waarschuwingen donker, water, veerpont, Natuurkampeerkaart, open onbekend. Tijdelijke afsluitingen op datum: open (wacht op POI-laag) |
 | B8 Boeken | klaar | website, mailto met tekst, tel:, status per nacht; eerlijk geen beschikbaarheid |
@@ -152,6 +155,16 @@ Daarmee kan `graaf-nl.yml` opnieuw bouwen met de POI-lagen en veerponten zodra A
 - **Tests**: `npm run test:kamperen` (unit, 70+), `npm run test:kamperen-ui` (Playwright, pc 1440×900 en
   telefoon 390×844, alles via de knoppen; tocht Delft → Maassluis binnen de graaf van de regio Delft).
 
+- **Lus en vaste camping** (B2, 2026-12-09): `kamperen/lus.js`. Lus: ring met omtrek ≈ de hele tocht / 1,3,
+  12 richtingen × 2 draairichtingen, per nacht de beste plek binnen 30% van de dagafstand (minstens 2,5 km)
+  van het ideale punt, elke dag een tussenpunt op de ring. Gemeten in de browser (graaf regio Delft): Delft →
+  Stadscamping Rotterdam → Delft, 1 nacht, 2 × 18 km gevraagd: 20,7 + 21,7 km, **1% dubbel** (0,5 km).
+  Vaste camping: alle rondjes in één routeervraag; te weinig verschillende → nog één vraag 15% langer.
+  Stadscamping Rotterdam, 3 nachten × 18 km: drie rondjes van 18–19 km, 35% dubbel (de uitvalswegen bij de
+  camping). Elk één meting.
+- **Varianten en omweg** (B4, B5): `planner.js` `variantenVan` en `groeneOmweg`. Delft → Het Zonneveld:
+  A 7,2 km 33% onverhard, B (kort) 7,0 km 14% en 32% anders, C (groen) 11,3 km 57% en 96% anders.
+
 ## Keuzes en afwijkingen van de opdracht
 
 - **Eén sessiebranch** in plaats van korte branches per onderdeel: de omgeving dwingt
@@ -162,6 +175,10 @@ Daarmee kan `graaf-nl.yml` opnieuw bouwen met de POI-lagen en veerponten zodra A
 - **Datacache in plaats van IndexedDB** voor de graaf: zie A2 (zelfde doel, al aanwezig).
 - **Veerpont**: kosten 2× de lengte plus in BRouter een vaste wachtprijs (initialcost 1000 ≈ 1 km), zodat een
   pontje alleen wint als het echt scheelt. Aanname; de eigen router kent nog geen vaste prijs.
+- **Vaste camping: elke nacht een rondje, ook op de aankomstdag**, niet op de vertrekdag (n nachten = n
+  rondjes). Aanname; wie anders wil, zet een rustdag.
+- **Lus: groene omweg niet op dagen met een tussenpunt**: de omweg zit dan al in de ring; de keuze geldt
+  voor A naar B. Varianten per dag werken wel.
 - **Hulpagenten parallel** (op verzoek "werk aan meerdere dingen tegelijk"): POI-lagen + veerponten,
   Huttenkaart, UI-onderzoek + logo, elk in een eigen worktree; hun werk wordt na controle samengevoegd.
 
@@ -171,6 +188,7 @@ Zie A2 (regio's). Browsermetingen (koud/warm, mediaan van 3) volgen op de mijlpa
 
 ## Aannames
 
+- Ring-factor 1,3 (pad ÷ hemelsbreed langs de ring) bij de lus; gelijk aan de omwegfactor, niet apart gemeten.
 - Omwegfactor 1,3 voor het stukje van de route naar een slaapplek en terug (hemelsbreed × 1,3 ≈ lopen);
   niet gemeten, wordt na het echte routeren per etappe zichtbaar (geschat tegen echt).
 - Standaardtempo 12 min/km (5 km/u met bepakking), 8 min per 100 m klimmen, 10 min pauze per 2 uur: vuistregels,
@@ -184,6 +202,10 @@ Zie A2 (regio's). Browsermetingen (koud/warm, mediaan van 3) volgen op de mijlpa
 - Drie wekelijkse graaf-PR's voor Delft (#28, #34, #35) staan open. Vervallen als heel NL live gaat.
 
 ## Voor Oscar
+
+- De release van de NL-graaf faalde met 403 omdat het GITHUB_TOKEN geen tag mag zetten op een commit met
+  workflowwijzigingen die nog niet op main staan. Opgelost door op main te taggen; mocht het toch weer
+  falen, kijk dan bij Settings → Actions → Workflow permissions.
 
 - Branch `exp/falende-test-bewijs` verwijderen (de proxy laat mij dat niet doen; vastgelegd in
   docs/branches-archief.md).
