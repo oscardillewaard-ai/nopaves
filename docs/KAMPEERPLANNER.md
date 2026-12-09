@@ -2,7 +2,7 @@
 
 ## Samenvatting (gewone taal)
 
-*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 07:00 UTC:
+*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 04:00 UTC:
 
 - **Kampeerplanner werkt** (nog achter `?kamperen=1`, eigen pagina `kamperen.html`): start en eind kiezen,
   datum, nachten, filters met tellingen → 2–3 voorstellen → een voorstel uitwerken tot een dagplanning met
@@ -12,12 +12,14 @@
   **drie varianten naast elkaar** met GPX per variant, **afsluitingen op je datum** (uit OpenStreetMap),
   **offline klaarzetten** (de tocht opent zonder netwerk voor de routes) en **slepen op de kaart** (nachtpin
   naar een andere plek, route via een gesleept punt). Getest met Playwright op pc en telefoon.
-- **Graaf heel NL**: werkt in de app achter `?graaf=nl`; de kwaliteit is in vijf regio's gemeten (99–100%
-  zelfde oordeel als de app). De build met POI-lagen is gelukt (3.183 campings, 75.621 parkeerplaatsen,
-  586 veerponten, 329 zeeblokken), maar de release faalde op een rechtenprobleem; gerepareerd, opnieuw
-  gestart (run 48216269247).
-- Nog te doen: de NL-graaf met POI-lagen binnenhalen en controleren op echte data, de vijf testtochten, de
-  nieuwe look en het logo doorvoeren (C3, hulpagent bezig), een knop in de gewone app, en de PR naar main.
+- **Graaf heel NL met POI-lagen**: release `graaf-nl20261209-r4` (1.676 blokken, waarvan 409 zee; 3.129
+  campings, 72.314 parkeerplaatsen, 579 veerponten, 12.005 paden met afsluitingen). Werkt in de app achter
+  `?graaf=nl`; nog niet live (`goedgekeurd.txt`). Drie eilandpunten (Texel, Terschelling, Ameland) missen een
+  blok, waardoor die eilanden traag via de tegels rekenen: oorzaak gevonden, oplossing in de build (issue).
+- **De vijf testtochten** zijn gereden op pc en telefoon, op de echte NL-data. Ze vonden zes fouten; alle zes
+  zijn opgelost (zie "Testtochten").
+- Nog te doen: de nieuwe look en het logo doorvoeren (C3, hulpagent bezig), een knop in de gewone app, de
+  ronde ui-review/toegankelijkheid voor de nieuwe schermen, en de PR naar main.
 
 ## Hervatten
 
@@ -32,8 +34,8 @@ start en opnieuw na elke mijlpaal).
 |---|---|---|
 | A0 Stand van zaken | klaar | zie hieronder |
 | A1 Losse eindjes | klaar | testsstap bewezen (run 48112270001 faalt na 12 s), beslisregel op het totaal |
-| A2 Heel Nederland | bezig | fase 0–3 klaar (PR #26); fase 4: `?graaf=nl` werkt (terugval regio, dan tegels); poort in 5 regio's gemeten (Node); browsermeting en zeeblokken open |
-| A3 POI-lagen | bezig | build run 48171311406 gelukt (lagen: afsluitingen 12.095, campings 3.183, drinkwater 3.069, parkeren 75.621, stations 414, supermarkten 5.133, veerponten 586; zee 329), release faalde (403, tag op branchcommit met nieuwe workflows); gerepareerd (tag op main), run 48216269247 loopt; daarna volledigheid noteren |
+| A2 Heel Nederland | bezig | fase 0–3 klaar (PR #26); fase 4: `?graaf=nl` werkt (terugval regio, dan tegels); poort in 5 regio's gemeten (Node); zeeblokken in r4 (409), drie kustgaten bij eilandpunten open (zie Testtochten); browsermeting koud/warm open |
+| A3 POI-lagen | klaar | release `graaf-nl20261209-r4` (run 48216269247, OSM 2026-12-08); volledigheid per laag in "A3. Volledigheid van de POI-lagen"; in de planner gebruikt voor campings, parkeren, afsluitingen en veerponten |
 | B11 Huttenkaart | klaar | acht modules overgenomen (herkomst per bestand), lessen in docs/HUTTENKAART-LESSEN.md |
 | B0 Kampeerdataset | klaar | `public/data/kampeerplekken.geojson` (468 plekken), samen met de OSM-campinglaag zodra die er is |
 | B1 Datamodel | klaar | `kamperen/model.js`: tocht in de link (`#tocht=`) en localStorage, met versie |
@@ -42,7 +44,7 @@ start en opnieuw na elke mijlpaal).
 | B4 Varianten | klaar | per dag drie naast elkaar (onverhard, kort, groene omweg) met verschil t.o.v. A; < 30% anders → alternatief van de router, anders eerlijk "lijkt voor x% op A"; kiezen en GPX per variant |
 | B5 Groene omwegen | klaar | 0 / +50% / +100% per tocht: tussenpunt links of rechts, de groenste kant wint; geen groenere kant → gewone route met melding |
 | B6 Filters | klaar | soorten, open op je data, onbekend toestaan, hele jaar, station; telling en strengste filter |
-| B7 Info en waarschuwingen | klaar, echte data nog te controleren | km, % onverhard, klimmen, tijd, datum, zonsondergang; waarschuwingen donker, water, veerpont, Natuurkampeerkaart, open onbekend; afsluitingen op je datum uit `access:conditional`/`foot:conditional` (`kamperen/afsluitingen.js`, laag `afsluitingen` uit A3). Op echte NL-data nog niet bekeken |
+| B7 Info en waarschuwingen | klaar | km, % onverhard, klimmen, tijd, datum, zonsondergang; waarschuwingen donker, water, veerpont (met vaartijd), Natuurkampeerkaart, open onbekend, winter; afsluitingen op je datum én je looptijd uit `access:conditional`/`foot:conditional` (`kamperen/afsluitingen.js`). Op echte NL-data bekeken in testtochten 2 en 3 |
 | B8 Boeken | klaar | website, mailto met tekst, tel:, status per nacht; eerlijk geen beschikbaarheid |
 | B9 Export en onderweg | klaar | checklist, GPX per dag en tocht, link, reisgids, noodknop station (GPS alleen op verzoek), offline klaarzetten (`kamperen/offline.js`: routes en plekken in Cache Storage `nopaves-tochten`, de app-schil via `sw.js`; kaarttegels niet, zie Keuzes) |
 | B10 Interface | klaar | 3 kolommen (≥1200), tablet 2, telefoon sheet, toetsen, rechtsklik, hover, profiel, vergelijktabel; nachtpin slepen (dichtstbijzijnde passende plek binnen 5 km), routegreep slepen (tussenpunt, "Tussenpunt weghalen"); de kaart past de route boven het blad op de telefoon |
@@ -134,14 +136,79 @@ Lokaal getest met release `graaf-nl20261121-r1` (157 MB in 6,5 s gehaald via de 
 | Wadden | West-Terschelling → Formerum | vooraf | 73 | 8,4 | 83% | 100% | 68 (12,0 s; 0,2 s) |
 
 - Oordeel per regio 99,6–100% (eis 98%): gehaald. Nopave tegen BRouter: score gelijk of hoger op 4 van 5.
-- **Gat**: aan de kust ontbreken de zeeblokken in het manifest (open punt 1 van PR #26), dus een rondje op
-  Terschelling valt terug op de tegels (wel juist, maar traag). Wordt in de build opgelost (A3-agent).
+- **Gat**: aan de kust ontbraken de zeeblokken in het manifest (open punt 1 van PR #26), dus een rondje op
+  Terschelling viel terug op de tegels (wel juist, maar traag). In r4 staan 409 zeeblokken, maar er blijven
+  vijf gaten aan de kust; drie zijn eilandpunten (zie Testtochten, tocht 5).
 - Lange afstand voor de kampeerplanner: Leeuwarden → Appelscha als één A-naar-B: 72,4 km, 5,8 s, 277 MB
   geheugen in Node (Nopave op de NL-graaf). Ermelo → Nijmegen: de ellips raakt Duitsland, dus BRouter
   (75,6 km, 10,4 s). Beide bruikbaar als basisroute.
 
 **Pipeline**: `bgt.yml` (run 48111214783) is geslaagd (68 min); het artifact `bgt-afgeleid` blijft 30 dagen.
 Daarmee kan `graaf-nl.yml` opnieuw bouwen met de POI-lagen en veerponten zodra A3 klaar is.
+
+## A3. Volledigheid van de POI-lagen (nl20261209-r4)
+
+Gemeten uit `poi/stats.json` van de release (OSM 2026-12-08). "Gevuld" = aandeel items met die tag in OSM.
+
+| Laag | Aantal | Gevuld | Wat de planner ermee doet |
+|---|---:|---|---|
+| campings | 3.129 | naam 99%, website 92%, telefoon 69%, tents 61%, opening_hours **7%**, dog 8%, fee 12% | slaapplekken naast de eigen dataset; zonder openingstijden "open: onbekend" en bellen |
+| parkeren | 72.314 | fee 20%, capacity 9%, naam 6% (overgeslagen: 147.358 langs de straat, 22.782 privé/klanten/geen toegang) | parkeertips bij een rondje; "gratis" alleen bij fee=no |
+| afsluitingen | 12.005 | access:conditional 80%, foot:conditional 57%, seasonal 17%, naam 19% | afsluitingen op je datum en looptijd |
+| veerponten | 579 | foot 85%, opening_hours 44%, duration **23%**, seasonal 19% | waarschuwing; vaartijd nu een eigen schatting |
+| drinkwater | 3.007 | seasonal 10%, opening_hours 3% | stukken zonder water; in de winter staan veel kranen dicht (niet in de data) |
+| supermarkten | 4.846 | opening_hours 76% | idem |
+| stations | 397 | naam 100% (overgeslagen: 169 metro/tram, 48 museumlijnen, 13 zonder trein) | noodknop en station bij een plek |
+
+Een eerdere build (run 48171311406, 2026-12-08) telde iets meer (3.183 campings, 75.621 parkeerplaatsen, 586
+veerponten); het verschil is niet uitgezocht (aanname: andere OSM-datum).
+
+## Testtochten (einde B, 2026-12-09)
+
+Op de NL-graaf `nl20261209-r4` (lokaal), via de knoppen, pc 1440×900 en telefoon (iPhone 13, 390×844). Script:
+een Playwright-script dat de tocht als link opent en dan "voorstellen", "uitwerken", dag 1 en (tocht 3) de
+varianten aantikt. Eerst een proefrit op de oude graaf (`nl20261121-r1`, zonder POI-lagen), daarna de echte.
+Tijden zijn **één meting** per tocht op pc (geen mediaan), met warme browsercache voor BRouter.
+
+| # | Tocht | Uitkomst (gemeten) | Tijd voorstellen / uitwerken |
+|---|---|---|---|
+| 1 | Leeuwarden → Appelscha (Drents-Friese Wold), 3 nachten, alleen Groene Boekje | zoekstrook vanzelf 3 → 8 km; 41,7 / 17,9 / 6,0 / 18,7 km; dag 1 eerlijk "geen legale slaapplek binnen bereik", met In de Boomgaard als alternatief (23 km) | 3,8 s / 3,6 s |
+| 2 | Veluwe, rondje vanaf een parkeerplaats bij Hoog Soeren, 2 nachten, 20 km/dag | 3 parkeertips (1,2–1,9 km, twee gratis); 23,5 / 21,9 / 17,8 km, 98–100% onverhard; drie voorstellen met Groene Boekje en OSM-campings | 0,6 s / 4,7 s |
+| 3 | Ermelo → Nijmegen, 4 nachten, groene omweg +50%, varianten | geschat 120 km, uitgewerkt 97 km (15,3 / 33,0 / 20,1 / 16,2 / 12,4); varianten dag 2: A 18,0 km 76%, B 15,9 km 39% (72% anders), C 33,0 km 91% (73% anders) | 16,8 s / 9,2 s |
+| 4 | Novembertocht Driebergen-Zeist → Rhenen, 2 nachten, 12 nov | 10,4 / 8,1 / 13,7 km, 83–94% onverhard; winterwaarschuwing: van 5 plekken in de voorstellen is de opening onbekend; zon onder 16:52, aankomst uiterlijk 12:37 | 3,1 s / 3,1 s |
+| 5 | Harlingen → Oosterend (Terschelling), 2 nachten, met de boot | 5,6 / 5,7 / 5,6 km lopen, plus 34,4 km boot (~2 u 28 met wachten; OSM zegt `duration=PT2H`); boot telt niet als lopen of als stuk zonder water | 52 s (pc) en 30 s (telefoon) / 4,7 s |
+
+Op de telefoon liepen alle vijf ook door, zonder fouten in de console. Schermafbeeldingen: `t<n>-<pc|mobiel>-<opzet|voorstellen|plan|dag1|varianten>.png`
+(in de scratchpad van de sessie; een selectie gaat mee in de PR).
+
+**Gevonden en opgelost** (elk met een unittest):
+
+1. *Tocht 1*: "geen combinatie die op je data open is", terwijl er maar één plek in de zoekstrook lag. Nu zoekt
+   de planner breder (5, 8, 12 km), zegt dat, en noemt bij falen de echte reden (`planner.js` `zoekStroken`).
+2. *Tocht 3*: met +50% omweg beloofden de voorstellen 88 km en werd het 119 km. De schatting telt de omweg nu
+   mee (`omwegFactor`); de rest van het verschil komt van dagen waar geen groenere kant bestaat (dat staat per dag).
+3. *Tocht 5*: de boot telde als lopen (dag 1: 38 km, 8 uur, "35 km zonder drinkwater"). BRouter geeft `route=ferry`
+   door, de planner kende alleen `highway=ferry` uit de graaf. Nu: `kamperen/veer.js`, dagverdeling over km lopen,
+   vaartijd apart (aanname 15 km/u + 10 min), strook en percentages zonder de boot.
+4. *Tocht 2 en 3*: "misschien afgesloten (no @ sunset-sunrise)" en "(no @ 00:00-06:00)" terwijl je er midden op de
+   dag loopt. Nu telt een afsluiting met uren alleen als ze je looptijd raakt (30 min marge).
+5. *Tocht 4*: geen woord over de winter. Nu een melding boven de voorstellen.
+6. *Tocht 3*: dubbele punt achter "dit is de gewone route".
+
+**Gevonden, niet opgelost** (de uitkomst klopt, maar is traag of onvolledig):
+
+- **Kustgaten in de graaf**: vijf ontbrekende blokken met zee én land als buur: (2085, 1363) bij Knokke (België,
+  terecht), (2123, 1322) Rottumerplaat (niet toegankelijk), en drie eilandpunten: (2102, 1330) noordpunt Texel,
+  (2106, 1326) Noordsvaarder op Terschelling en (2115, 1324) noordkant Ameland. Oorzaak: het NL-extract heeft daar een
+  pad (`wegtegels.py`), maar het midden van het blok ligt buiten de provinciegrens, dus geen provincie bouwt het en
+  `samenvoeg.mjs` houdt het voor buitenland. Eén ontbrekend blok zet het hele eiland op de tegels
+  (`voorafBlokUrls` geeft dan null) en de boot naar Terschelling op BRouter (24 s zoeken in de graaf vooraf).
+  Voorstel: de provinciepolygonen voor de bouw ~3 km zeewaarts verbreden (`tools/fase0/grenzen.mjs`), of in
+  `samenvoeg.mjs` zo'n kustblok melden en de bouw laten falen. Vraagt een nieuwe build; zie issue #36.
+- **Dag 1 van tocht 1 is 42 km**: in de eerste ~40 km ten zuiden van Leeuwarden ligt geen Groene Boekje-terrein.
+  Klopt met de data; wie korter wil, zet trekkersvelden of OSM-campings aan, of start bij een later station.
+- **Schatting tegen echt** bij twee plekken die allebei ver van de route liggen (tocht 1, dag 3: geschat 17 km,
+  echt 6 km): de schatting rekent via de route, maar de plekken liggen dicht bij elkaar. Na het uitwerken klopt het.
 
 ## B. Kampeerplanner (stand)
 
@@ -191,17 +258,23 @@ Daarmee kan `graaf-nl.yml` opnieuw bouwen met de POI-lagen en veerponten zodra A
 
 ## Metingen
 
-Zie A2 (regio's). Browsermetingen (koud/warm, mediaan van 3) volgen op de mijlpaal.
+Zie A2 (regio's) en de tijden bij de testtochten (één meting per tocht). Browsermetingen (koud/warm,
+mediaan van 3) volgen op de mijlpaal.
 
 ## Aannames
 
 - Ring-factor 1,3 (pad ÷ hemelsbreed langs de ring) bij de lus; gelijk aan de omwegfactor, niet apart gemeten.
 - Omwegfactor 1,3 voor het stukje van de route naar een slaapplek en terug (hemelsbreed × 1,3 ≈ lopen);
   niet gemeten, wordt na het echte routeren per etappe zichtbaar (geschat tegen echt).
+- Varen: 15 km/u plus 10 min wachten en aan boord gaan (`kamperen/veer.js`). Harlingen–Terschelling wordt
+  ~2 u 28; de gewone boot doet er volgens OSM 2 u over. Niet gemeten.
+- Afsluitingen met uren: 30 min marge rond je geschatte vertrek en aankomst.
 - Standaardtempo 12 min/km (5 km/u met bepakking), 8 min per 100 m klimmen, 10 min pauze per 2 uur: vuistregels,
   instelbaar.
 
 ## Open punten
+
+- Kustgaten in de NL-graaf (Texel, Terschelling, Ameland): zie Testtochten; vraagt een nieuwe build (issue #36).
 
 - Artifacts van GitHub Actions downloaden lukt hier niet (de proxy weigert de Azure-opslag); releases wel.
 - Drie wekelijkse graaf-PR's voor Delft (#28, #34, #35) staan open. Vervallen als heel NL live gaat.
@@ -217,6 +290,12 @@ Zie A2 (regio's). Browsermetingen (koud/warm, mediaan van 3) volgen op de mijlpa
 - Om 16:52 UTC startte een push per ongeluk `fase0.yml`; binnen 30 s gestopt, geen downloads bij PDOK.
 
 ## Voor later
+
+- Vaartijd uit de OSM-tag `duration` van de veerpont (23% heeft hem) in plaats van 15 km/u + 10 min.
+- Het hoogteprofiel kleurt het stuk met de boot anders (nu een vlakke lijn van 30 km).
+- De app zelf (`kern.js` `isVeer`) ziet `route=ferry` uit BRouter niet als veerpont; de test legt dat vast.
+  Voor de planner opgelost in `koppeling.js`; voor de app een aparte keuze (raakt de score).
+- Bij een lange eerste dag een later station voorstellen om te starten (tocht 1: Heerenveen).
 
 - Korte gebruikersmeldingen per camping (vraagt een server, dus niet nu).
 - Budget per tocht.

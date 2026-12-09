@@ -653,3 +653,15 @@ Regel 1 met het totaal: **gehaald** (alle gevallen ≥ 70% sneller; score gelijk
 proef; oordeel 99,66% / 99,57%). Dat bevestigt achteraf de keuze van v1.1.0 om vooraf de standaard te maken.
 De lagere stationscore (58 → 54 op v20261120-r4) is een andere route met meer onverhard (61% → 63%) maar meer
 heen en terug; dat blijft een punt voor de score, niet voor de graaf.
+
+## Heel NL met POI-lagen: release nl20261209-r4 (2026-12-09)
+
+- Run 48216269247 (workflow `graaf-nl.yml`, OSM 2026-12-08): 1.676 blokken, waarvan 409 zeeblokken, plus de
+  POI-lagen campings (3.129), parkeren (72.314), afsluitingen (12.005), veerponten (579), drinkwater (3.007),
+  supermarkten (4.846) en stations (397). Volledigheid per laag: docs/KAMPEERPLANNER.md, "A3".
+- Geen laag is na gzip groter dan 1,5 MB, dus geen enkele laag staat in tegels (parkeren is 4,7 MB ruw).
+- **Kustgaten**: vijf blokken ontbreken terwijl ze zee én land als buur hebben. Drie zijn eilandpunten (Texel
+  noord, Terschelling west, Ameland noord): het NL-extract heeft daar een pad, het midden van het blok ligt
+  buiten elke provinciegrens, dus geen provincie bouwt het en `samenvoeg.mjs` ziet het als buitenland. Gevolg:
+  op die eilanden valt de app terug op de kaarttegels (juist, maar traag) en de boot naar Terschelling op
+  BRouter. Oplossing in de build; zie issue #36.
