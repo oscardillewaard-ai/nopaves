@@ -61,10 +61,18 @@ PALETTEN.c = {
 }
 
 // ---- de gekozen huisstijl (v1.3.0): Veldboek licht, Bosgroen donker. Houd gelijk met tokens.css en kaarttokens.js ----
+// Sinds C3 ook de knoppen (--knop), de uitgeschakelde hoofdknop en het scorevlak (--score-*).
 PALETTEN.veldboek = {
-  licht: { ...PALETTEN.c.licht },
+  licht: {
+    ...PALETTEN.c.licht,
+    tekst: [...PALETTEN.c.licht.tekst, ['#26291F', '#DCE0D0', 'inkt op knop'], ['#26291F', '#D1D6C3', 'inkt op knop (aanwijzen)'], ['#4B5040', '#DCE0D0', 'inkt-2 op knop'],
+      ['#4B5040', '#E0E3D6', 'inkt-2 op vlak-2 (uitgeschakelde hoofdknop, spoor)'], ['#4B5040', '#E9EBE1', 'inkt-2 op paneel'],
+      ['#F7F7F1', '#3E5A24', 'scorecijfer op scorevlak'], ['#D8DDC8', '#3E5A24', 'bijschrift op scorevlak'], ['#F4C7BC', '#3E5A24', 'lage score op scorevlak']],
+  },
   donker: {
-    tekst: [['#EEF3EA', '#163A28', 'inkt op paneel'], ['#C2D3C4', '#1D4532', 'inkt-2 op vlak'], ['#A5BCA9', '#24503B', 'inkt-3 op vlak-2'], ['#A5BCA9', '#163A28', 'inkt-3 op paneel'], ['#14301F', '#C6E36A', 'hoofdknop'], ['#C2D3C4', '#24503B', 'inkt-2 op vlak-2']],
+    tekst: [['#EEF3EA', '#163A28', 'inkt op paneel'], ['#C2D3C4', '#1D4532', 'inkt-2 op vlak'], ['#A5BCA9', '#24503B', 'inkt-3 op vlak-2'], ['#A5BCA9', '#163A28', 'inkt-3 op paneel'], ['#14301F', '#C6E36A', 'hoofdknop'], ['#C2D3C4', '#24503B', 'inkt-2 op vlak-2'],
+      ['#EEF3EA', '#2A5842', 'inkt op knop'], ['#EEF3EA', '#316349', 'inkt op knop (aanwijzen)'], ['#C2D3C4', '#2A5842', 'inkt-2 op knop'], ['#C2D3C4', '#163A28', 'inkt-2 op paneel'],
+      ['#C6E36A', '#24503B', 'scorecijfer op scorevlak'], ['#C2D3C4', '#24503B', 'bijschrift op scorevlak'], ['#FFD3C7', '#24503B', 'lage score op scorevlak']],
     klassen: { onverhard: '#4FBF9A', half: '#E8B54A', open: '#B65A96', gesloten: '#BDC2CC', onbekend: '#6E7568' },
     kaart: ['#17231C', '#19261E', '#1D2A22', '#24332A', '#1E3626', '#213A28', '#0D2A36', '#2F2B20', '#2E2630'],
     rand: '#EEF3EA',

@@ -296,14 +296,17 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
 })
 
 // ---------- Kaart ----------
-const kaart = L.map('kaart', { maxZoom: 21 }).setView([52.1, 5.3], 8)
+const kaart = L.map('kaart', { maxZoom: 21, zoomControl: false }).setView([52.1, 5.3], 8)
+// zoomknoppen rechtsonder, met Nederlandse namen (op een aanraakscherm verbergt de css ze: knijpen werkt daar)
+L.control.zoom({ position: 'bottomright', zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(kaart)
+kaart.attributionControl.setPrefix('<a href="https://leafletjs.com" title="Kaartbibliotheek Leaflet">Leaflet</a>')
 // De kaart van Nopav.es (vectortegels met MapLibre, stijl in kaartstijl.js). Zonder WebGL, of als de tegels niet laden, blijft de
 // gewone OpenStreetMap-kaart over.
 const donkerNu = isDonker
 let korrelLaag = null
 let kaartDonker = donkerNu() // welke stijl er nu op de kaart staat
 if (kanWebgl() && window.maplibregl && L.maplibreGL) {
-  korrelLaag = L.maplibreGL({ style: kaartStijl(donkerNu()), attribution: KAART_BRON, interactive: false })
+  korrelLaag = L.maplibreGL({ style: kaartStijl(donkerNu()), attribution: KAART_BRON, interactive: false, locale: { 'Map.Title': 'Kaart' } })
   korrelLaag.on('add', () => {
     const gl = korrelLaag.getMaplibreMap()
     koppelKorrels(gl)
@@ -338,7 +341,14 @@ const bgtLaag = L.tileLayer(
   { minZoom: 17, maxZoom: 21, maxNativeZoom: 20, opacity: 0.8, attribution: 'BGT: Kadaster / PDOK' },
 )
 ;(korrelLaag || lagen.OpenStreetMap).addTo(kaart)
-L.control.layers(lagen, { 'Officiële kaart (vanaf zoom 17)': bgtLaag }).addTo(kaart)
+const lagenKeuze = L.control.layers(lagen, { 'Officiële kaart (vanaf zoom 17)': bgtLaag }).addTo(kaart)
+{
+  const knop = lagenKeuze.getContainer().querySelector('.leaflet-control-layers-toggle')
+  if (knop) {
+    knop.title = 'Kaartlagen'
+    knop.setAttribute('aria-label', 'Kaartlagen')
+  }
+}
 L.control.scale({ imperial: false }).addTo(kaart)
 kaart.createPane('alternatieven').style.zIndex = 390 // onder de gekozen route
 const puntLaag = L.layerGroup().addTo(kaart)
@@ -548,9 +558,118 @@ function puntenGewijzigd() {
   startVooraf()
 }
 
-function toonFout(tekst) {
-  el('fout').textContent = tekst
-  el('fout').hidden = !tekst
+/**
+ * De melding bovenaan het paneel: wat er mis is en wat je kunt doen. Op de telefoon ook in de piek (het
+ * paneel groeit mee), op de pc bovenaan het zwevende paneel. 'details' is de techniek, ingeklapt;
+ * 'opnieuw' zet er de knop Opnieuw proberen bij (plannen).
+ */
+function toonFout(tekst, { details = '', opnieuw = false } = {}) {
+  const vak = el('fout')
+  vak.hidden = !tekst
+  if (!tekst) vak.textContent = ''
+  else {
+    vak.innerHTML = `<p>${veilig(tekst)}</p>` +
+      (opnieuw || details ? '<div class="meldingvoet">' : '') +
+      (opnieuw ? '<button type="button" class="opnieuwknop">Opnieuw proberen</button>' : '') +
+      (details ? `<details class="techniek"><summary>Details</summary><p>${veilig(details)}</p></details>` : '') +
+      (opnieuw || details ? '</div>' : '')
+    meldingInBeeld()
+  }
+  if (sheet) requestAnimationFrame(() => sheet.herbereken())
+}
+/** Een melding bovenaan het paneel moet je zien: het paneel naar boven, op de telefoon de piek erbij. */
+function meldingInBeeld() {
+  const paneel = document.getElementById('paneel')
+  if (paneel) paneel.scrollTop = 0
+}
+
+/** De bronnen zoals een hardloper ze kent. */
+const BRON_GEWOON = {
+  BRouter: 'De routeplanner (BRouter)',
+  'de Nopave-router': 'De routeplanner',
+  'OpenStreetMap (Overpass)': 'OpenStreetMap',
+  'OpenStreetMap-kaarttegels (OpenFreeMap)': 'De kaart (OpenFreeMap)',
+  'de officiële kaart (PDOK)': 'De officiële kaart (PDOK)',
+  'de vooraf bewerkte graaf': 'De routegraaf',
+}
+const hoofdletter = (t) => t.charAt(0).toUpperCase() + t.slice(1)
+/**
+ * Een fout bij het plannen in gewone taal: wat er mis is en wat je kunt doen. Dezelfde deelmelding
+ * (bv. acht keer 'geen heenweg naar het keerpunt') telt één keer; de techniek gaat naar 'details'.
+ */
+function foutUitleg(fout, wat = 'Plannen') {
+  const melding = String(fout.melding || fout.message || '')
+  const kaal = [...new Set(melding.split(/;\s*/).map((d) => d.trim()).filter(Boolean))].join('; ')
+  const details = fout.bron ? `${fout.bron}: ${kaal}` : kaal
+  const bron = BRON_GEWOON[fout.bron] || (fout.bron ? hoofdletter(fout.bron) : 'Een bron')
+  const netwerk = /geen antwoord binnen|netwerkfout|failed to fetch|networkerror|load failed|HTTP (429|5\d\d)/i.test(melding)
+  const m = (re) => melding.match(re)
+  const eigen = ['Tekening', 'GPX'].includes(fout.bron) // de fout zit in de tekening of het bestand, niet in een bron
+  let tekst
+  let opnieuw = false
+  if (!navigator.onLine && (netwerk || !eigen)) {
+    tekst = 'Geen internetverbinding. Plannen heeft internet nodig.'
+    opnieuw = true
+  } else if (netwerk) {
+    tekst = `${bron} antwoordt niet. Probeer het zo opnieuw.`
+    opnieuw = true
+  } else if (m(/dichtstbijzijnde pad ligt (\d+) m van de start/)) tekst = `Bij deze start liggen geen paden: het dichtstbijzijnde ligt ${m(/(\d+) m/)[1]} m verderop. Kies een start bij een pad.`
+  else if (m(/dichtstbijzijnde pad ligt (\d+) m van een punt/)) tekst = `Bij een van de punten liggen geen paden: het dichtstbijzijnde ligt ${m(/(\d+) m/)[1]} m verderop. Zet het punt bij een pad.`
+  else if (/geen paden in de buurt van de start/.test(melding)) tekst = 'Bij deze start liggen geen paden. Kies een start bij een pad.'
+  else if (/geen paden in de buurt van een punt/.test(melding)) tekst = 'Bij een van de punten liggen geen paden. Zet het punt bij een pad.'
+  else if (/binnen dit gebied/.test(melding)) tekst = 'Geen rondje gevonden binnen dit gebied. Teken het gebied groter, of zet de start erin.'
+  else if (/te weinig gebied rond de start/.test(melding)) tekst = `Binnen ${fout.bron || 'dit gebied'} is rond deze start te weinig ruimte. Kies een start verder in het gebied of een kortere afstand.`
+  else if (/geen enkel rondje|geen heenweg|geen rondje gevonden/.test(melding)) tekst = 'Geen rondje gevonden vanaf deze start. Kies een start dichter bij paden, of een andere afstand.'
+  else if (m(/geen station op ongeveer (\d+) km/)) tekst = `Geen station op ongeveer ${m(/(\d+) km/)[1]} km van de start. Kies een andere afstand.`
+  else if (/geen route naar een station/.test(melding)) tekst = 'Geen route naar een station gevonden. Kies een andere start of afstand.'
+  else if (/geen route gevonden tussen|geen route ontvangen/.test(melding)) tekst = 'Geen route gevonden tussen deze punten. Zet start en eind dichter bij een pad.'
+  else if (eigen) tekst = hoofdletter(kaal) + (/[.!?]$/.test(kaal) ? '' : '.')
+  else if (fout.bron) {
+    tekst = `${wat} lukte niet: ${bron.charAt(0).toLowerCase() + bron.slice(1)} gaf een fout. Probeer het opnieuw.`
+    opnieuw = true
+  } else {
+    tekst = `${wat} lukte niet. Probeer het opnieuw.`
+    opnieuw = true
+  }
+  return { tekst, details: details && details !== tekst ? details : '', opnieuw }
+}
+
+/**
+ * Ligt dit punt midden in groot water (IJsselmeer, Noordzee)? Kijkt op de getekende kaart: het punt én vier
+ * punten op 400 m (zo ver zoekt de planner nog een pad) liggen in water. Een sloot of gracht telt dus niet.
+ * Ver uitgezoomd (400 m korter dan 4 px, zoom 9 en lager) is een tik niet preciezer dan een paar pixels en
+ * springen die vier punten over een smalle dijk heen: dan moet elke pixel binnen 4 px water zijn (minstens
+ * 860 m). Zonder de eigen kaart (geen WebGL), nog niet geladen of buiten beeld: onbekend, dan false.
+ */
+function inGrootWater([lat, lon]) {
+  try {
+    if (!korrelLaag || !kaart.hasLayer(korrelLaag)) return false
+    const gl = korrelLaag.getMaplibreMap()
+    if (!gl || !gl.getLayer('water')) return false
+    const vak = gl.getContainer()
+    const water = ({ x, y }) => x >= 0 && y >= 0 && x <= vak.clientWidth && y <= vak.clientHeight && gl.queryRenderedFeatures([x, y], { layers: ['water'] }).length > 0
+    const dLat = 400 / 111320
+    const midden = gl.project([lon, lat])
+    if (Math.abs(midden.y - gl.project([lon, lat + dLat]).y) < 4) {
+      for (let dx = -4; dx <= 4; dx++) {
+        for (let dy = -4; dy <= 4; dy++) if (dx * dx + dy * dy <= 16 && !water({ x: midden.x + dx, y: midden.y + dy })) return false
+      }
+      return true
+    }
+    const dLon = 400 / (111320 * Math.cos((lat * Math.PI) / 180))
+    for (const [a, b] of [[lat, lon], [lat + dLat, lon], [lat - dLat, lon], [lat, lon + dLon], [lat, lon - dLon]]) {
+      if (!water(gl.project([b, a]))) return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+const WATERTEKST = 'Dat punt ligt in het water. Kies een plek op land.'
+/** Een fout bij aanpassen, omweg, station of openen: gewone taal, de techniek achter Details. */
+function toonFoutVan(fout, wat) {
+  const u = foutUitleg(fout, wat)
+  toonFout(u.tekst, { details: u.details })
 }
 
 function voegPuntToe(p, bron = 'tik') {
@@ -560,6 +679,10 @@ function voegPuntToe(p, bron = 'tik') {
   if (stap === 1) toonStap(2)
   if (!inNederland(p)) {
     toonFout('Dat punt ligt buiten Nederland. De officiële kaart en de luchtfoto dekken alleen Nederland.')
+    return
+  }
+  if (inGrootWater(p)) {
+    toonFout(WATERTEKST)
     return
   }
   toonFout('')
@@ -840,7 +963,7 @@ function werkPiekbalk() {
     return
   }
   let h
-  if (stopper && !(stap === 4 && plan)) h = '<span class="piekloop" aria-hidden="true">' + ico('loper') + '</span><span class="psamen"></span><button type="button" data-proxy="stop">Stop</button>'
+  if (stopper && !(stap === 4 && plan)) h = '<span class="piekloop" aria-hidden="true">' + ico('loper') + '</span><span class="psamen"><b>Even rekenen…</b></span><button type="button" data-proxy="stop">Stop</button>'
   else if (stap === 4 && plan) {
     h =
       `<span class="pscore ${scoreKlasse(plan.score)}">${plan.score}</span>` +
@@ -1043,10 +1166,55 @@ function zetVoortgang(deel) {
 
 function stopBezig() {
   stopper = null
+  clearTimeout(wachtKlok)
+  toonWacht(null)
   werkPiekbalk()
   el('plan').hidden = false
   el('bezig').hidden = true
 }
+
+// ---------- Wachten op een bron: na WACHT_MS zonder route, of offline, een melding met Opnieuw proberen ----------
+const WACHT_MS = 20000
+let wachtKlok = null
+let opnieuwNaStop = false // Opnieuw proberen tijdens het rekenen: eerst stoppen, dan opnieuw plannen
+let planStopper = null // de stopper van planNu (openen en GPX inlezen hebben hun eigen)
+const plantNu = () => !!stopper && stopper === planStopper
+const WACHTTEKST = {
+  offline: '<b>Geen internetverbinding.</b> Plannen heeft internet nodig.',
+  verbonden: '<b>Weer verbonden.</b> Komt er geen route, probeer het dan opnieuw.',
+  traag: '<b>Dit duurt lang.</b> Misschien antwoordt een kaartbron niet. Wacht nog even of probeer het opnieuw.',
+}
+/** null (weg), 'traag', 'offline' of 'verbonden'. Rekenen gaat gewoon door; de melding zegt wat er speelt. */
+function toonWacht(soort) {
+  const vak = el('wacht')
+  if (!vak || (vak.dataset.soort || null) === soort) return
+  vak.hidden = !soort
+  if (!soort) {
+    vak.textContent = ''
+    delete vak.dataset.soort
+  } else {
+    vak.dataset.soort = soort
+    vak.innerHTML = `<p>${WACHTTEKST[soort]}</p>` +
+      '<div class="meldingvoet"><button type="button" class="opnieuwknop">Opnieuw proberen</button></div>'
+    meldingInBeeld()
+  }
+  if (sheet) requestAnimationFrame(() => sheet.herbereken())
+}
+/** Opnieuw proberen: loopt er nog een planning, dan die eerst stoppen. Tijdens openen of GPX inlezen niets. */
+function planOpnieuw() {
+  if (plantNu()) {
+    opnieuwNaStop = true
+    stopper.abort()
+  } else if (!stopper) planNu()
+}
+for (const id of ['wacht', 'fout']) {
+  el(id).addEventListener('click', (e) => {
+    if (e.target.closest('.opnieuwknop')) planOpnieuw()
+  })
+}
+window.addEventListener('offline', () => plantNu() && toonWacht('offline'))
+// weer internet: staat er al een route, dan komt de rest vanzelf; anders kun je opnieuw proberen
+window.addEventListener('online', () => plantNu() && el('wacht').dataset.soort === 'offline' && toonWacht(el('bezig').hidden ? null : 'verbonden'))
 
 async function planNu() {
   if (stopper) return
@@ -1059,8 +1227,12 @@ async function planNu() {
     toonFout('Een van de punten ligt buiten Nederland. De officiële kaart en de luchtfoto dekken alleen Nederland.')
     return
   }
+  if (staat.punten.some(inGrootWater)) {
+    toonFout(WATERTEKST)
+    return
+  }
   toonStap(3)
-  stopper = new AbortController()
+  stopper = planStopper = new AbortController()
   el('plan').hidden = true
   el('bezig').hidden = false
   zetVoortgang(null)
@@ -1071,6 +1243,11 @@ async function planNu() {
   let tussenGetoond = false
   eersteMs = null
   Meting.reset()
+  toonWacht(navigator.onLine ? null : 'offline')
+  clearTimeout(wachtKlok)
+  wachtKlok = setTimeout(() => {
+    if (stopper && !tussenGetoond) toonWacht(navigator.onLine ? 'traag' : 'offline')
+  }, WACHT_MS)
   zoomNaarPlangebied()
   Teller.log('plan_start', { soort: staat.modus, km: ['rondje', 'station', 'gebied'].includes(staat.modus) ? staat.km : null, start: startBron, pref: voorkeurKort() })
   let gelukt = 'fout'
@@ -1125,6 +1302,8 @@ async function planNu() {
         if (eerste) {
           eersteMs = Math.round(performance.now() - t0)
           el('bezig').hidden = true
+          clearTimeout(wachtKlok)
+          toonWacht(navigator.onLine ? null : 'offline') // er is een route; de rest (controle, hoogte) mag langer duren, maar zonder internet komt die niet
         }
         toonResultaat(eerste)
       },
@@ -1152,24 +1331,32 @@ async function planNu() {
     stopBezig() // eerst de voortgangsbalk weg, dan pas naar het resultaat scrollen (anders schuift het weg)
     if (alleenAanvulling) vulResultaatAan()
     else toonResultaat(!tussenGetoond)
+    // de definitieve routes (en alternatieven) in beeld: het tussenresultaat paste alleen op route A
+    if (tussenGetoond) routesInBeeld()
   } catch (fout) {
     gelukt = fout.name === 'AbortError' ? 'gestopt' : 'fout'
+    const opnieuw = opnieuwNaStop // Opnieuw proberen: geen 'Gestopt'-melding, meteen opnieuw
     if (fout.name === 'AbortError' && tussenGetoond) {
       // gestopt na een tussenresultaat: dat laten staan, met de melding dat het niet af is
       stopBezig()
-      toonFout(plan && plan.voorlopig ? 'Gestopt: de route is niet met de officiële kaart gecontroleerd (score en percentages voorlopig).' : 'Gestopt: hoogte of water ontbreekt.')
+      if (!opnieuw) toonFout(plan && plan.voorlopig ? 'Gestopt: de route is niet met de officiële kaart gecontroleerd (score en percentages voorlopig).' : 'Gestopt: hoogte of water ontbreekt.')
       uitslag.laadt = []
       toonResultaat(false)
-    } else if (fout.name === 'AbortError') toonFout('Gestopt. Er is geen route gemaakt.')
-    else if (fout.bron) toonFout(`Het lukte niet bij ${fout.bron}: ${fout.melding}. Er is geen route gemaakt.`)
-    else {
-      toonFout(`Er ging iets mis: ${fout.message}`)
-      console.error(fout)
+    } else if (fout.name === 'AbortError') {
+      if (!opnieuw) toonFout('Gestopt. Er is geen route gemaakt.')
+    } else {
+      const u = foutUitleg(fout)
+      toonFout(u.tekst, u)
+      if (!fout.bron) console.error(fout)
     }
   } finally {
     Meting.klaar()
     Teller.log('plan_done', { soort: staat.modus, ms: Math.round(performance.now() - t0), uit: gelukt, n: gelukt === 'ok' ? uitslag.opties.length : 0 })
     stopBezig()
+    if (opnieuwNaStop) {
+      opnieuwNaStop = false
+      if (gelukt === 'gestopt') setTimeout(planNu, 0) // kwam de route net op tijd, dan niet nog eens
+    }
   }
 }
 el('plan').addEventListener('click', planNu)
@@ -1298,11 +1485,28 @@ function tekenRoute(passend) {
     }
   }
   tekenHandvatten()
-  if (passend) {
-    const grens = L.latLngBounds(alles)
-    for (const i of opKaart) grens.extend(L.latLngBounds(naarLatLon(uitslag.opties[i].analyse.xy)))
-    kaart.fitBounds(grens.pad(0.06))
-  }
+  if (passend) routesInBeeld(alles)
+}
+
+/** De gekozen route en de andere routes op de kaart in beeld, boven het paneel (telefoon) of ernaast (pc). */
+function routesInBeeld(alles = plan && naarLatLon(plan.analyse.xy)) {
+  if (!uitslag || !alles || !alles.length) return
+  const grens = L.latLngBounds(alles)
+  for (const i of opKaart) grens.extend(L.latLngBounds(naarLatLon(uitslag.opties[i].analyse.xy)))
+  // Tussenresultaat en definitieve routes komen vlak na elkaar. Leaflet start een zoomanimatie pas een beeld
+  // later en zet aan het eind daarvan zijn eigen doel terug; een tweede fitBounds in die tijd gaat verloren
+  // en de definitieve route (met alternatieven) valt buiten beeld. Dus: alleen de laatste vraag telt, en
+  // loopt er nog een zoomanimatie, dan passen we erna (met de grens van dat moment).
+  passGrens = grens.pad(0.06)
+  clearTimeout(passKlok)
+  kaart.off('zoomend', passNu)
+  passKlok = setTimeout(() => (kaart._animatingZoom ? kaart.once('zoomend', passNu) : passNu()), 60)
+}
+let passKlok = null
+let passGrens = null
+function passNu() {
+  if (passGrens) kaart.fitBounds(passGrens)
+  passGrens = null
 }
 
 // ---------- Route verslepen ----------
@@ -1387,7 +1591,7 @@ async function versleepNaar(i0, punt, loslaten = null, weghalen = false) {
       toonFout('')
       toonResultaat(false)
     } catch (fout) {
-      toonFout(`Aanpassen lukte niet: ${fout.melding || fout.message}`)
+      toonFoutVan(fout, 'Aanpassen')
       tekenRoute(false)
     } finally {
       aanpassen = false
@@ -1564,7 +1768,7 @@ async function omwegToepassen(o) {
     toonFout('')
     toonResultaat(false) // tekent ook de omwegen van de nieuwe route opnieuw
   } catch (fout) {
-    toonFout(`Omweg toepassen lukte niet: ${fout.melding || fout.message}`)
+    toonFoutVan(fout, 'Omweg toepassen')
   } finally {
     aanpassen = false
     kaart.getContainer().classList.remove('rekent')
@@ -1634,7 +1838,7 @@ async function naarStation(s) {
     toonFout('')
     toonResultaat(false)
   } catch (fout) {
-    toonFout(`Route naar het station lukte niet: ${fout.melding || fout.message}`)
+    toonFoutVan(fout, 'De route naar het station')
   } finally {
     aanpassen = false
     kaart.getContainer().classList.remove('rekent')
@@ -1644,7 +1848,7 @@ async function naarStation(s) {
 // ---------- Water onderweg ----------
 const waterLaag = L.layerGroup().addTo(kaart)
 const WATER = { water: ['water', 'Drinkwater'], horeca: ['horeca', 'Horeca'], winkel: ['winkel', 'Winkel'], toilet: ['toilet', 'Toilet'], tank: ['tank', 'Tankstation'] }
-const waterAan = new Set(['water', 'winkel']) // standaard alleen drinkwater en winkels; de rest met een tik erbij
+const waterAan = new Set(['water']) // standaard alleen drinkwater (winkels stapelden over de start); de rest met een tik erbij
 let tijdenGehaald = null // de water-uitslag waarvoor de openingstijden al gehaald zijn
 
 /** Korte tekst over open/dicht, of '' als er geen (bruikbare) tijden zijn. */
@@ -1785,6 +1989,8 @@ function tekenOpties() {
     const titel = o.ingelezen ? veilig(o.ingelezen) : o.station ? `→ ${veilig(o.station)}</b> · ${nl(o.km)} km<b>` : `${nl(o.km)} km${i === 0 && uitslag.opties.length > 1 ? '</b> · aanbevolen<b>' : ''}`
     const letter = UI_NIEUW && o.station ? String(i + 1) : o.naam
     kies.innerHTML = `<span class="letter">${letter}</span><span><b>${titel}</b><small>${regel}</small></span><span class="badge ${scoreKlasse(o.score)}" title="Nopav.es-score: ${veilig(o.label)}">${o.score}</span>`
+    // in de nieuwe interface zie je alleen de letter en de score; zeg dan voluit wat het is
+    if (UI_NIEUW) kies.setAttribute('aria-label', o.station ? `Route ${letter} naar ${o.station}, ${nl(o.km)} km, score ${o.score}` : `Route ${letter}, ${nl(o.km)} km, score ${o.score}`)
     kies.addEventListener('click', () => kiesRoute(i))
     const toon = document.createElement('label')
     toon.className = 'toon'
@@ -2312,7 +2518,8 @@ document.addEventListener('keydown', (e) => {
     zetModus(MODI[Number(e.key) - 1])
     toonStap(2)
   }
-  else if (k === 'p' || e.key === 'Enter') {
+  // Enter op een knop of link bedient die knop of link, en plant niet ook nog
+  else if (k === 'p' || (e.key === 'Enter' && !(doel && doel.closest && doel.closest('a, button, summary, [role="button"]')))) {
     if (!el('plan').disabled && !stopper) planNu()
   } else if (k === 't' && tekenModus()) {
     if (stap !== 2) toonStap(2)
@@ -2438,6 +2645,7 @@ function wijzigNaam(t, id) {
 }
 async function openBewaard(r) {
   if (stopper) return
+  toonFout('')
   onthoud()
   Object.assign(staat, r.staat || {})
   puntenGewijzigd()
@@ -2464,7 +2672,8 @@ async function openBewaard(r) {
     stopBezig()
     toonResultaat(true)
   } catch (fout) {
-    toonFout(fout.name === 'AbortError' ? 'Gestopt.' : `Openen lukte niet: ${fout.melding || fout.message}`)
+    if (fout.name === 'AbortError') toonFout('Gestopt.')
+    else toonFoutVan(fout, 'Openen')
   } finally {
     stopBezig()
   }
@@ -2504,7 +2713,7 @@ async function leesGpxBestand(bestand) {
     toonResultaat(true)
   } catch (fout) {
     if (fout.name === 'AbortError') toonFout('Gestopt.')
-    else toonFout(`GPX: ${fout.melding || fout.message}`)
+    else toonFoutVan(fout, 'GPX openen')
   } finally {
     stopBezig()
   }
@@ -2711,6 +2920,12 @@ const VOORBEELDEN = {
   straten: 'modus=straten&t=52.0168,4.3527;52.0150,4.3640;52.0060,4.3678;52.0010,4.3600;52.0030,4.3500;52.0110,4.3470&wegen=straten',
   tekenen: 'modus=tekenen&t=52.03289,4.33514;52.03421,4.33814;52.03553,4.34115;52.03632,4.34286;52.03421,4.34372;52.03236,4.34115',
 }
+// overslaan: met het toetsenbord meteen naar het paneel, langs de bediening van de kaart
+el('overslaan').addEventListener('click', (e) => {
+  e.preventDefault()
+  if (sheet && sheet.actief() && sheet.stand() === 'piek') sheet.zet('half')
+  el('paneel').focus()
+})
 el('uitleg').addEventListener('click', () => {
   tekenGebruik()
   el('hulp').showModal()
@@ -2865,7 +3080,7 @@ function tekenAfstand() {
   el('kmMin').setAttribute('aria-label', min ? '5 minuten korter' : '1 km korter')
   el('kmPlus').setAttribute('aria-label', min ? '5 minuten langer' : '1 km langer')
   const snel = SNEL[min ? 'min' : 'km']
-  el('snelkeuzes').innerHTML = snel.map((v) => `<button type="button" data-waarde="${v}" aria-pressed="${v === waarde}">${v}</button>`).join('')
+  el('snelkeuzes').innerHTML = snel.map((v) => `<button type="button" data-waarde="${v}" aria-pressed="${v === waarde}" aria-label="${v} ${min ? 'minuten' : 'km'}">${v}</button>`).join('')
   const noot = el('afstandnoot')
   if (staat.tempo && staat.modus !== 'route') {
     const minuten = Math.round((staat.km * staat.tempo) / 60)
@@ -2925,7 +3140,10 @@ function werkPlankaart() {
     el('afstandnoot').hidden = staat.modus === 'route' || !el('afstandnoot').textContent
     tekenAfstand()
     const klaar = staat.modus === 'route' ? staat.punten.length >= 2 : staat.punten.length >= 1
-    el('planKnop').textContent = uitslag ? PLANTEKST[staat.modus].replace(/^Plan /, 'Plan opnieuw: ').replace('Zoek routes', 'Zoek opnieuw routes') : PLANTEKST[staat.modus]
+    const label = uitslag ? PLANTEKST[staat.modus].replace(/^Plan /, 'Plan opnieuw: ').replace('Zoek routes', 'Zoek opnieuw routes') : PLANTEKST[staat.modus]
+    // uitgeschakeld zegt de knop waarom, op een tweede regel
+    const reden = stopper ? 'Even rekenen…' : klaar ? '' : staat.modus !== 'route' ? 'Tik je start op de kaart' : staat.punten.length ? 'Kies nu het eind' : 'Kies start en eind'
+    el('planKnop').innerHTML = `<span class="planlabel">${veilig(label)}</span>${reden ? `<span class="planreden">${reden}</span>` : ''}`
     el('planKnop').disabled = !klaar || !!stopper
   }
   el('voorkeurtekst').textContent = voorkeurSamenvatting()
@@ -2949,10 +3167,11 @@ function piekHoogte() {
   return Math.ceil(eind.getBoundingClientRect().bottom - boven + 12)
 }
 
-/** Zet een punt midden in het stuk kaart dat je ziet (boven het paneel). */
+/** Zet een punt midden in het stuk kaart dat je ziet (boven het paneel, of naast het zwevende paneel). */
 function toonOpKaart(p, zoom) {
   kaart.setView(p, zoom, { animate: false })
   if (sheet && sheet.actief()) kaart.panBy([0, sheet.hoogte() / 2], { animate: false })
+  else if (sheet && sheet.links()) kaart.panBy([-sheet.links() / 2, 0], { animate: false })
 }
 
 function kiesSoort(s) {
@@ -3156,9 +3375,9 @@ window.addEventListener('popstate', () => {
 
 function startNieuweUi() {
   document.documentElement.dataset.ui = 'nieuw'
-  // de voortgang en de foutmelding horen bij de plankaart, niet bij stap 3
-  el('fout').after(el('bezig'))
-  el('plankaart').after(el('fout'))
+  // de voortgang hoort onder de hoofdknop (en gaat mee als de plankaart onder het resultaat staat); de
+  // foutmelding staat bovenaan het paneel (index.html), zodat je hem ook in de piek ziet
+  el('planKnop').after(el('bezig'))
   // voorkeuren op één plek: de bestaande instellingen (met hun knoppen) in het venster
   const vlak = el('voorkeurvlak')
   vlak.prepend(el('instellingen'))

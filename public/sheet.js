@@ -98,10 +98,20 @@ export function maakSheet({ kaart, main, greep, bijWijziging = () => {}, piekHoo
   smal.addEventListener('change', opnieuw)
   window.addEventListener('resize', () => smal.matches && zet(stand))
 
-  // fitBounds houdt rekening met het paneel: de route past boven het paneel, niet eronder
+  /** Pc: hoeveel px het zwevende paneel links over de kaart ligt (0 als het paneel naast of onder de kaart staat). */
+  const links = () => {
+    if (smal.matches || getComputedStyle(main).position !== 'absolute') return 0
+    const k = kaart.getContainer().getBoundingClientRect()
+    const m = main.getBoundingClientRect()
+    return m.right > k.left && m.left <= k.left + 40 ? Math.round(m.right - k.left) : 0
+  }
+  // fitBounds houdt rekening met het paneel: de route past boven het paneel (telefoon) of ernaast (pc)
   const fitBounds = kaart.fitBounds.bind(kaart)
-  kaart.fitBounds = (grenzen, opties = {}) =>
-    fitBounds(grenzen, smal.matches ? { paddingBottomRight: [0, hoogte], ...opties } : opties)
+  kaart.fitBounds = (grenzen, opties = {}) => {
+    if (smal.matches) return fitBounds(grenzen, { paddingBottomRight: [0, hoogte], ...opties })
+    const l = links()
+    return fitBounds(grenzen, l ? { paddingTopLeft: [l + 16, 16], paddingBottomRight: [16, 16], ...opties } : opties)
+  }
 
   if (smal.matches) zet(stand)
   /** De inhoud van de piek veranderde: hoogte opnieuw zetten zonder de stand te wisselen. */
@@ -110,5 +120,5 @@ export function maakSheet({ kaart, main, greep, bijWijziging = () => {}, piekHoo
     zetHoogte(hoogtes()[stand])
     kaartBijwerken()
   }
-  return { zet, volgende, herbereken, actief: () => smal.matches, stand: () => stand, hoogte: () => hoogte }
+  return { zet, volgende, herbereken, links, actief: () => smal.matches, stand: () => stand, hoogte: () => hoogte }
 }

@@ -30,7 +30,7 @@ const basis_lagen = await page.evaluate(() => [...document.querySelectorAll('.le
 assert.deepEqual(basis_lagen, ['Kaart', 'OpenStreetMap', 'Luchtfoto (PDOK)'], 'de eigen kaart staat bovenaan, de andere kaarten blijven kiesbaar')
 stap('eigen kaart (MapLibre), met OpenStreetMap en luchtfoto als alternatief')
 
-// ---- laden: geen zichtbare tekst, wel een poppetje op de balk ----
+// ---- laden: de statustekst is verborgen (alleen voor schermlezers); de hoofdknop zegt 'Even rekenen…' ----
 await page.goto(`${basis}#p=52.0116,4.3571&rondje=10&plan=1`)
 await page.waitForSelector('#bezig:not([hidden])', { timeout: 20000 })
 const zichtbaar = await page.evaluate(() => {
@@ -42,9 +42,11 @@ assert.ok(zichtbaar.breedte <= 1 && zichtbaar.hoogte <= 1, 'statustekst is visue
 assert.equal(zichtbaar.live, 'polite')
 assert.ok(await page.locator('#bezig .looppop').isVisible(), 'poppetje zichtbaar tijdens het laden')
 assert.ok(await page.locator('#stop').isVisible(), 'stopknop zichtbaar')
+assert.equal((await page.locator('#planKnop .planreden').textContent()).trim(), 'Even rekenen…', 'de hoofdknop zegt dat hij rekent')
+assert.ok(await page.locator('#planKnop').isDisabled(), 'tijdens het rekenen is de hoofdknop uit')
 await page.waitForTimeout(600)
 await page.screenshot({ path: path.join(map, `nopaves_laden_${soort}.png`) })
-stap('geen zichtbare tekst tijdens het laden; poppetje en Stop staan er')
+stap('laden: statustekst verborgen, de hoofdknop zegt "Even rekenen…"; poppetje en Stop staan er')
 
 await page.waitForFunction(() => (!document.getElementById('resultaat').hidden && !(window.onverhard.bezig && window.onverhard.bezig())) || !document.getElementById('fout').hidden, null, { timeout: 300000 })
 assert.equal(await page.locator('#fout').textContent(), '', 'geen foutmelding')
@@ -375,7 +377,10 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.equal(await q.locator('[data-soort="station"]').getAttribute('aria-pressed'), 'true', 'laatste soort onthouden')
   await q.locator('[data-soort="route"]').click()
   assert.ok(await q.locator('#afstandregel').isHidden(), 'geen afstand bij A naar B')
-  assert.equal((await q.locator('#planKnop').textContent()).trim(), 'Plan route')
+  assert.equal((await q.locator('#planKnop .planlabel').textContent()).trim(), 'Plan route')
+  // de uitgeschakelde hoofdknop zegt waarom (als tekst, dus ook voor een schermlezer)
+  assert.ok(await q.locator('#planKnop').isDisabled(), 'A naar B met alleen een start: nog niet plannen')
+  assert.equal((await q.locator('#planKnop .planreden').textContent()).trim(), 'Kies nu het eind')
   await q.locator('[data-soort="rondje"]').click()
   stap('segmentknop: Station en A naar B, laatste keuze onthouden')
 
@@ -912,6 +917,154 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.deepEqual(of, [], 'geen paginafouten')
   await oc.close()
   stap('Veldboek: na Plan rondje staat de route per ondergrond op de kaart, onverhard dikker dan asfalt, met een rand en een tikzone per stuk')
+}
+
+// ---- meldingen, overslaanlink en kaartbediening; alles via de knoppen en het toetsenbord ----
+{
+  const opties = mobiel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }
+  // zonder service worker: dan gaan alle verzoeken langs page.route en setOffline
+  const mc = await browser.newContext({ ...opties, serviceWorkers: 'block' })
+  const m = await mc.newPage()
+  const mf = []
+  m.on('pageerror', (e) => mf.push('PAGEERROR ' + e.message))
+  await m.goto(`${basis}#p=52.0116,4.3571&rondje=10`)
+  await m.waitForSelector('#planKnop:not([disabled])', { timeout: 20000 })
+  await m.waitForSelector('.maplibregl-canvas', { timeout: 20000 })
+  const inBeeld = (id) => m.evaluate((i) => { const r = document.getElementById(i).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight }, id)
+
+  // overslaanlink: de eerste Tab, zichtbaar bij focus; Enter zet de focus in het paneel
+  await m.keyboard.press('Tab')
+  assert.equal(await m.evaluate(() => document.activeElement.id), 'overslaan', 'de eerste Tab is de overslaanlink')
+  await m.waitForTimeout(300)
+  assert.ok(await inBeeld('overslaan'), 'overslaanlink in beeld bij focus')
+  assert.equal((await m.locator('#overslaan').textContent()).trim(), 'Naar het planpaneel')
+  await m.keyboard.press('Enter')
+  assert.equal(await m.evaluate(() => document.activeElement.id), 'paneel', 'Enter: de focus staat in het paneel')
+  assert.equal(await m.evaluate(() => window.onverhard.bezig()), false, 'Enter op een link plant niet ook nog')
+  if (mobiel) assert.notEqual(await m.evaluate(() => window.onverhard.sheet.stand()), 'piek', 'het paneel gaat open')
+  await m.keyboard.press('Tab')
+  assert.ok(await m.evaluate(() => document.getElementById('paneel').contains(document.activeElement)), 'de volgende Tab blijft in het paneel')
+  stap('overslaanlink: eerste Tab, in beeld bij focus; Enter zet de focus in het planpaneel')
+
+  // kaartbediening: Nederlandse namen; op een aanraakscherm geen zoomknoppen, op de pc 44 px rechtsonder
+  assert.equal(await m.locator('.leaflet-control-layers-toggle').getAttribute('aria-label'), 'Kaartlagen')
+  if (mobiel) assert.ok(await m.locator('.leaflet-control-zoom').isHidden(), 'geen zoomknoppen op een aanraakscherm')
+  else {
+    assert.deepEqual(await m.locator('.leaflet-control-zoom a').evaluateAll((a) => a.map((x) => x.getAttribute('aria-label'))), ['Inzoomen', 'Uitzoomen'])
+    const z = await m.locator('.leaflet-control-zoom-in').boundingBox()
+    assert.ok(z.width >= 44 && z.height >= 44 && z.x > 1440 / 2 && z.y > 900 / 2, `zoomknop 44 px rechtsonder (${JSON.stringify(z)})`)
+  }
+  stap('kaartbediening: Nederlandse namen, zoomknoppen alleen op de pc (44 px, rechtsonder)')
+
+  // een start in het IJsselmeer: een melding in gewone taal, in beeld (ook in de piek), en de start blijft staan
+  // terug naar de piek met een tik op het handvat (piek → half → vol → piek)
+  for (let i = 0; mobiel && i < 3 && (await m.evaluate(() => window.onverhard.sheet.stand())) !== 'piek'; i++) {
+    await m.locator('#sheetgreep').click()
+    await m.waitForTimeout(500)
+  }
+  await m.evaluate(() => window.onverhard.kaart.setView([52.78, 5.33], 10, { animate: false }))
+  await m.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {})
+  await m.waitForTimeout(2500)
+  const water = await m.evaluate(() => { const q = window.onverhard.kaart.latLngToContainerPoint([52.78, 5.33]); const r = document.getElementById('kaart').getBoundingClientRect(); return { x: q.x + r.left, y: q.y + r.top } })
+  await m.mouse.click(water.x, water.y)
+  await m.waitForSelector('#fout:not([hidden])', { timeout: 5000 })
+  assert.match(await m.locator('#fout').textContent(), /in het water/, 'start in het water: een melding')
+  assert.ok(await inBeeld('fout'), 'de melding staat in beeld')
+  if (mobiel) assert.equal(await m.evaluate(() => window.onverhard.sheet.stand()), 'piek', 'ook in de piek')
+  const pin = await m.evaluate(([x, y]) => {
+    const p = [...document.querySelectorAll('.leaflet-marker-icon .punt')]
+    const r = p[0] && p[0].getBoundingClientRect()
+    return { n: p.length, afstand: r ? Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y) : 0 }
+  }, [water.x, water.y])
+  assert.ok(pin.n === 1 && pin.afstand > 100, `geen pin in het water, de start bleef in Delft (${JSON.stringify(pin)})`)
+  stap('start in het water: melding in beeld (ook in de piek), de start blijft staan')
+
+  // geen internet: meteen een melding met Opnieuw proberen; met internet plant die knop opnieuw
+  await mc.setOffline(true)
+  await m.locator('#planKnop').click()
+  const opnieuw = m.locator('#wacht:not([hidden]) .opnieuwknop, #fout:not([hidden]) .opnieuwknop').first()
+  await opnieuw.waitFor({ state: 'visible', timeout: 30000 })
+  const melding = await m.evaluate(() => ['wacht', 'fout'].map((i) => document.getElementById(i)).filter((e) => !e.hidden).map((e) => e.textContent).join(' '))
+  assert.match(melding, /Geen internetverbinding/, `melding offline: ${melding}`)
+  assert.ok(await inBeeld((await m.locator('#wacht').isHidden()) ? 'fout' : 'wacht'), 'de melding staat in beeld')
+  assert.equal((melding.match(/Geen internetverbinding/g) || []).length, 1, 'één melding, niet dubbel')
+  await mc.setOffline(false)
+  await opnieuw.click()
+  await m.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })
+  assert.equal(await m.locator('#fout').textContent(), '', 'na Opnieuw proberen: geen fout')
+  assert.ok(await m.locator('#wacht').isHidden(), 'na Opnieuw proberen: geen wachtmelding')
+  // na plannen staat de hele route in beeld
+  await m.waitForTimeout(1500) // het inzoomen wacht op de animatie van het tussenresultaat
+  const route = await m.evaluate(() => {
+    const k = window.onverhard.kaart
+    const b = k.getBounds()
+    const c = window.onverhard.krijgPlan().traject.coords
+    return { binnen: c.filter(([lon, lat]) => b.contains([lat, lon])).length / c.length, zoom: k.getZoom() }
+  })
+  assert.ok(route.binnen >= 0.98 && route.zoom >= 12, `na plannen in beeld op de route (${JSON.stringify(route)})`)
+  stap('offline: melding "Geen internetverbinding" met Opnieuw proberen; online plant die knop opnieuw en zoomt in op de route')
+  // namen voor wie niet ziet: de routekeuze en de snelkeuzes zeggen voluit wat ze zijn
+  assert.match(await m.locator('#opties .kies').first().getAttribute('aria-label'), /^Route A, [\d,]+ km, score \d+$/)
+  assert.equal(await m.locator('#snelkeuzes [data-waarde="5"]').getAttribute('aria-label'), '5 km')
+
+  // kaartlagen: drinkwater staat aan, winkels standaard uit
+  const winkel = m.locator('.kaartlagen button[aria-label^="Winkel"]')
+  if (await winkel.count()) assert.equal(await winkel.getAttribute('aria-pressed'), 'false', 'winkellaag standaard uit')
+  const drink = m.locator('.kaartlagen button[aria-label^="Drinkwater"]')
+  if (await drink.count()) assert.equal(await drink.getAttribute('aria-pressed'), 'true', 'drinkwater standaard aan')
+  stap(`kaartlagen: winkels standaard uit (${await winkel.count()} knop), drinkwater aan`)
+
+  // de verbinding valt weg en komt terug terwijl er nog geen route is: 'Weer verbonden' (niet 'Dit duurt lang'),
+  // met Opnieuw proberen
+  {
+    const vast = []
+    await mc.route(/\/graaf\//, (r) => vast.push(r))
+    const v = await mc.newPage()
+    v.on('pageerror', (e) => mf.push('PAGEERROR ' + e.message))
+    await v.goto(`${basis}#p=52.0116,4.3571&rondje=6`)
+    await v.waitForSelector('#planKnop:not([disabled])', { timeout: 20000 })
+    await v.locator('#planKnop').click()
+    await v.waitForFunction(() => window.onverhard.bezig(), null, { timeout: 10000 })
+    await mc.setOffline(true)
+    await v.waitForFunction(() => /Geen internetverbinding/.test(document.getElementById('wacht').textContent), null, { timeout: 10000 })
+    await mc.setOffline(false)
+    await v.waitForFunction(() => /Weer verbonden/.test(document.getElementById('wacht').textContent), null, { timeout: 10000 })
+    assert.doesNotMatch(await v.locator('#wacht').textContent(), /Dit duurt lang/, 'weer verbonden zegt niet dat het lang duurt')
+    await mc.unroute(/\/graaf\//)
+    for (const r of vast) await r.continue().catch(() => {})
+    await v.locator('#wacht .opnieuwknop').click()
+    await v.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })
+    assert.equal(await v.locator('#fout').textContent(), '', 'na Opnieuw proberen: een route')
+    assert.ok(await v.locator('#wacht').isHidden(), 'na Opnieuw proberen: geen wachtmelding')
+    await v.close()
+    stap('verbinding weg en terug tijdens het rekenen: "Weer verbonden" met Opnieuw proberen; daarna een route')
+  }
+
+  // een bron die niet antwoordt: binnen ~20 s een melding met Opnieuw proberen (alleen op de pc: het wachten kost tijd)
+  if (!mobiel) {
+    const vast = []
+    await mc.route(/\/graaf\//, (r) => vast.push(r))
+    const r2 = await mc.newPage()
+    r2.on('pageerror', (e) => mf.push('PAGEERROR ' + e.message))
+    await r2.goto(`${basis}#p=52.0116,4.3571&rondje=8`)
+    await r2.waitForSelector('#planKnop:not([disabled])', { timeout: 20000 })
+    const t0 = Date.now()
+    await r2.locator('#planKnop').click()
+    const knop = r2.locator('#wacht:not([hidden]) .opnieuwknop, #fout:not([hidden]) .opnieuwknop').first()
+    await knop.waitFor({ state: 'visible', timeout: 40000 })
+    const wacht = Math.round((Date.now() - t0) / 1000)
+    const tekst = await r2.evaluate(() => ['wacht', 'fout'].map((i) => document.getElementById(i)).filter((e) => !e.hidden).map((e) => e.textContent).join(' '))
+    assert.match(tekst, /Dit duurt lang|antwoordt niet/, `melding bij een trage bron: ${tekst}`)
+    assert.ok(wacht <= 30, `melding binnen 30 s (${wacht} s)`)
+    await mc.unroute(/\/graaf\//)
+    for (const r of vast) await r.continue().catch(() => {})
+    await knop.click()
+    await r2.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })
+    assert.equal(await r2.locator('#fout').textContent(), '', 'na Opnieuw proberen: een route')
+    stap(`trage bron: na ${wacht} s "${tekst.split('.')[0]}" met Opnieuw proberen; daarna een route`)
+  }
+  assert.deepEqual(mf, [], 'geen paginafouten')
+  await mc.close()
 }
 
 await browser.close()

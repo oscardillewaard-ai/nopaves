@@ -69,3 +69,13 @@ faalt na 12 s bij "Unit-tests", bouw overgeslagen). Daarna verwijderd.
 | Wat | Waar terug te vinden |
 |---|---|
 | branch `exp/falende-test-bewijs` | commit `1130a65716441073227c20cc302406285de6acac` |
+
+## Logo (2026-12-09): oude app-iconen vervangen
+
+De iconen in `public/icons/` (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, gemaakt uit
+`tools/icons/icon.svg`) zijn overschreven door de gekozen logovariant "streep" uit `docs/logo/gekozen/`.
+`tools/icons/` blijft staan.
+
+| Wat | Waar terug te vinden |
+|---|---|
+| oude `public/icons/*.png` | commit `ff585f8e280b60142989921be3ed028dccd79a61` (en elke latere commit vóór de vervanging) |

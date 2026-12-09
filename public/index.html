@@ -11,7 +11,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Nopav.es" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="icon" href="icons/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="icons/favicon.svg" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="vendor/leaflet.css" />
     <link rel="stylesheet" href="vendor/maplibre-gl.css" />
@@ -38,6 +40,7 @@
     <title>Nopav.es</title>
   </head>
   <body>
+    <a class="overslaan" id="overslaan" href="#paneel">Naar het planpaneel</a>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <defs>
         <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3C12 3 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 3 12 3Z"/></symbol>
@@ -86,7 +89,7 @@
         <p>Hardlooprondjes over onverhard. Tik op de kaart waar je wilt starten, of:</p>
         <button type="button" class="hoofd" id="welkomLocatie"><svg class="ico" aria-hidden="true"><use href="#i-start"/></svg>Gebruik mijn locatie</button>
       </div>
-      <main id="paneel">
+      <main id="paneel" tabindex="-1">
         <button type="button" class="sheetgreep" id="sheetgreep" aria-label="Paneel groter of kleiner" aria-expanded="true"><span></span></button>
         <header>
           <div>
@@ -98,11 +101,13 @@
             <button type="button" id="terug" class="klein" aria-label="Ongedaan maken" title="Ongedaan maken (Ctrl+Z)" disabled>↶</button>
             <button type="button" id="opnieuw" class="klein" title="Opnieuw beginnen (N)" aria-label="Opnieuw beginnen">↺<span class="knoptekst"> Opnieuw</span></button>
             <button type="button" id="thema" class="klein" aria-label="Thema: automatisch">◐</button>
-            <button type="button" id="nieuwKnop" class="klein alleen-nieuw" title="Nieuwe route (N)" hidden><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Nieuw</button>
+            <button type="button" id="nieuwKnop" class="klein alleen-nieuw" title="Nieuwe route (N)" hidden><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span class="nieuwtekst">Nieuw</span></button>
             <button type="button" id="sluitSheet" class="klein alleen-nieuw" aria-label="Paneel sluiten" hidden><svg class="ico" aria-hidden="true"><use href="#i-sluit"/></svg></button>
           </div>
         </header>
 
+        <div class="fout" id="fout" role="alert" hidden></div>
+        <div class="wacht" id="wacht" role="status" hidden></div>
         <div class="piekbalk" id="piekbalk" aria-live="polite"></div>
 
         <nav class="stapper" id="stapper" aria-label="Stappen">
@@ -111,7 +116,6 @@
           <button type="button" data-stap="3"><span class="stapnr" data-nr="3"></span><span>Opties</span></button>
           <button type="button" data-stap="4"><span class="stapnr" data-nr="4"></span><span>Route</span></button>
         </nav>
-        <p class="fout" id="fout" role="alert" hidden></p>
 
         <section id="plankaart" class="plankaart" hidden aria-label="Plan een route">
           <div class="segment" id="soortkeuze" role="group" aria-label="Soort route">
@@ -141,9 +145,9 @@
               </span>
             </div>
             <p class="afstandnoot" id="afstandnoot" hidden></p>
-            <button type="button" class="voorkeurregel" id="voorkeurregel"><span id="voorkeurtekst">Paadjes</span><svg class="ico" aria-hidden="true"><use href="#i-pijl"/></svg></button>
+            <button type="button" class="voorkeurregel" id="voorkeurregel"><span class="voorkeurlabel">Voorkeuren</span><span id="voorkeurtekst">Paadjes</span><svg class="ico" aria-hidden="true"><use href="#i-pijl"/></svg></button>
           </div>
-          <button type="button" class="hoofd planknop" id="planKnop">Plan rondje</button>
+          <button type="button" class="hoofd planknop" id="planKnop"><span class="planlabel">Plan rondje</span></button>
         </section>
 
         <section id="invoer">

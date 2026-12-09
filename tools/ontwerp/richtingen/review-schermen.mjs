@@ -1,17 +1,17 @@
 // Eén ronde schermafbeeldingen van de huidige app voor docs/UI-REVIEW.md (C1).
 //   python3 tools/serve.py 8790 &   en dan   node tools/ontwerp/richtingen/review-schermen.mjs
 // Telefoon 390 × 844 en pc 1440 × 900, deviceScaleFactor 1 (alleen voor de review).
-// Schrijft naar docs/ui-review/voor/ en meet tegelijk een paar dingen (toegankelijke namen, maten,
-// rekentijd) naar docs/ui-review/voor/metingen.json.
+// Schrijft naar docs/ui-review/voor/ (of UITVOER=docs/ui-review/na) en meet tegelijk een paar dingen
+// (toegankelijke namen, maten, rekentijd) naar metingen.json in die map. CHROMIUM_PAD: eigen Chromium.
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 
 const BASIS = process.env.NOPAVES_URL || 'http://localhost:8790/nopaves/'
-const MAP = path.resolve('docs/ui-review/voor')
+const MAP = path.resolve(process.env.UITVOER || 'docs/ui-review/voor')
 fs.mkdirSync(MAP, { recursive: true })
 const metingen = {}
-const browser = await chromium.launch()
+const browser = await chromium.launch(process.env.CHROMIUM_PAD ? { executablePath: process.env.CHROMIUM_PAD } : {})
 
 const klaar = (page, timeout = 180000) => page.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !document.getElementById('fout').hidden, null, { timeout })
 const rust = (page, ms = 1500) => page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {}).then(() => page.waitForTimeout(ms))
@@ -62,8 +62,11 @@ async function tikOpKaart(page, lat, lon) {
     await foto('02-start-in-ijsselmeer')
     metingen.waterStart = await page.evaluate(() => ({ fout: document.getElementById('fout').hidden ? null : document.getElementById('fout').textContent, start: document.getElementById('startregel').innerText, plan: document.getElementById('planKnop').disabled }))
     const t0 = Date.now()
-    await page.click('#planKnop')
-    await klaar(page, 120000).catch(() => {})
+    // sinds C3 weigert de app een start in het water meteen; dan valt er niets te plannen
+    if (!(await page.locator('#planKnop').isDisabled())) {
+      await page.click('#planKnop')
+      await klaar(page, 120000).catch(() => {})
+    }
     metingen.waterFoutNaMs = Date.now() - t0
     await rust(page, 800)
     metingen.waterFout = await page.evaluate(() => document.getElementById('fout').textContent)

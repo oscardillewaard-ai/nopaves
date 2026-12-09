@@ -37,7 +37,7 @@ en Karla als woordmerk wijkt af van de koppen in Literata.
 
 ## Geleverde iconen (gekozen variant)
 
-In `gekozen/`, nog niet in `public/icons/` gezet (dat gebeurt bij C3):
+In `gekozen/`; sinds C3 ook in `public/icons/` (manifest, `index.html` en de service worker):
 
 | Bestand | Maat | Doel |
 | --- | --- | --- |

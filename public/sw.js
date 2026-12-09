@@ -1,7 +1,7 @@
 // Network-first: haal altijd de nieuwste versie op als er internet is, val
 // terug op de cache als je offline bent. Plannen zelf heeft internet nodig
 // (BRouter en PDOK); offline zie je alleen de app en je bewaarde punten.
-const CACHE = 'nopaves-app-v56'
+const CACHE = 'nopaves-app-v57'
 const SHELL = [
   './',
   'index.html',
@@ -58,6 +58,11 @@ const SHELL = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',
+  'icons/icon-maskable-192.png',
+  'icons/icon-maskable-512.png',
+  'icons/favicon.svg',
+  'icons/favicon-32.png',
+  'icons/favicon.ico',
   'fonts/karla-latin-variable.woff2',
   'fonts/literata-latin-variable.woff2',
 ]
