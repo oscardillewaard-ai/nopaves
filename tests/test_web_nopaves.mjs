@@ -1077,21 +1077,24 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
 
   // de verbinding valt weg en komt terug terwijl er nog geen route is: 'Weer verbonden' (niet 'Dit duurt lang'),
   // met Opnieuw proberen
+  // eigen context met een lege cache, net als bij de trage bron: staan de blokken al in Cache Storage, dan is de
+  // route klaar voordat de verbinding wegvalt (zo ging het in CI)
   {
+    const wc = await browser.newContext({ ...opties, serviceWorkers: 'block' })
     const vast = []
-    await mc.route(/\/graaf(-nl)?\//, (r) => vast.push(r))
-    const v = await mc.newPage()
+    await wc.route(/\/graaf(-nl)?\//, (r) => vast.push(r))
+    const v = await wc.newPage()
     v.on('pageerror', (e) => mf.push('PAGEERROR ' + e.message))
     await v.goto(`${basis}#p=52.0116,4.3571&rondje=6`)
     await v.waitForSelector('#planKnop:not([disabled])', { timeout: 20000 })
     await v.locator('#planKnop').click()
     await v.waitForFunction(() => window.onverhard.bezig(), null, { timeout: 10000 })
-    await mc.setOffline(true)
+    await wc.setOffline(true)
     await v.waitForFunction(() => /Geen internetverbinding/.test(document.getElementById('wacht').textContent), null, { timeout: 10000 })
-    await mc.setOffline(false)
+    await wc.setOffline(false)
     await v.waitForFunction(() => /Weer verbonden/.test(document.getElementById('wacht').textContent), null, { timeout: 10000 })
     assert.doesNotMatch(await v.locator('#wacht').textContent(), /Dit duurt lang/, 'weer verbonden zegt niet dat het lang duurt')
-    await mc.unroute(/\/graaf(-nl)?\//)
+    await wc.unroute(/\/graaf(-nl)?\//)
     for (const r of vast) await r.continue().catch(() => {})
     await v.locator('#wacht .opnieuwknop').click()
     await v.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })
@@ -1099,6 +1102,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
     assert.ok(await v.locator('#wacht').isHidden(), 'na Opnieuw proberen: geen wachtmelding')
     await v.close()
     stap('verbinding weg en terug tijdens het rekenen: "Weer verbonden" met Opnieuw proberen; daarna een route')
+    await wc.close()
   }
 
   // een bron die niet antwoordt: binnen ~20 s een melding met Opnieuw proberen (alleen op de pc: het wachten kost tijd)
