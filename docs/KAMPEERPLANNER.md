@@ -309,8 +309,8 @@ wachten; anders blijft het de schatting (15 km/u + 10 min) en staat er "(schatti
 ## Voor later
 
 - De app zelf (`kern.js` `isVeer`) ziet `route=ferry` uit BRouter niet als veerpont; de test legt dat vast.
-  Voor de planner opgelost in `koppeling.js`; voor de app een aparte keuze (raakt de score).
-- Bij een lange eerste dag een later station voorstellen om te starten (tocht 1: Heerenveen).
+  Voor de planner opgelost in `koppeling.js`; voor de app een aparte keuze (raakt de score). Issue #37.
+- Bij een lange eerste dag een later station voorstellen om te starten (tocht 1: Heerenveen). Issue #38.
 
 - Korte gebruikersmeldingen per camping (vraagt een server, dus niet nu).
 - Budget per tocht.
