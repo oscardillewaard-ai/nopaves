@@ -2,20 +2,22 @@
 
 ## Samenvatting (gewone taal)
 
-*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 04:00 UTC:
+*Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 07:00 UTC:
 
 - **Kampeerplanner werkt** (nog achter `?kamperen=1`, eigen pagina `kamperen.html`): start en eind kiezen,
   datum, nachten, filters met tellingen → 2–3 voorstellen → een voorstel uitwerken tot een dagplanning met
   echte routes per dag, hoogteprofiel, zonsondergang, waarschuwingen, boekingen, checklist, GPX, reisgids
   en een deelbare link. Nieuw: **rondje vanaf de auto** (nachten op een ring, met parkeertips en een meting
   van hoeveel je dubbel loopt), **vaste camping met dagrondjes**, **groene omweg** (+50%/+100%) en per dag
-  **drie varianten naast elkaar** met GPX per variant. Getest met Playwright op pc en telefoon.
+  **drie varianten naast elkaar** met GPX per variant, **afsluitingen op je datum** (uit OpenStreetMap),
+  **offline klaarzetten** (de tocht opent zonder netwerk voor de routes) en **slepen op de kaart** (nachtpin
+  naar een andere plek, route via een gesleept punt). Getest met Playwright op pc en telefoon.
 - **Graaf heel NL**: werkt in de app achter `?graaf=nl`; de kwaliteit is in vijf regio's gemeten (99–100%
   zelfde oordeel als de app). De build met POI-lagen is gelukt (3.183 campings, 75.621 parkeerplaatsen,
   586 veerponten, 329 zeeblokken), maar de release faalde op een rechtenprobleem; gerepareerd, opnieuw
   gestart (run 48216269247).
-- Nog te doen: tijdelijke afsluitingen op datum (B7), offline klaarzetten (B9), verslepen (B10), de vijf
-  testtochten, de nieuwe look en het logo doorvoeren (C3, hulpagent bezig), en de PR naar main.
+- Nog te doen: de NL-graaf met POI-lagen binnenhalen en controleren op echte data, de vijf testtochten, de
+  nieuwe look en het logo doorvoeren (C3, hulpagent bezig), een knop in de gewone app, en de PR naar main.
 
 ## Hervatten
 
@@ -36,14 +38,14 @@ start en opnieuw na elke mijlpaal).
 | B0 Kampeerdataset | klaar | `public/data/kampeerplekken.geojson` (468 plekken), samen met de OSM-campinglaag zodra die er is |
 | B1 Datamodel | klaar | `kamperen/model.js`: tocht in de link (`#tocht=`) en localStorage, met versie |
 | B2 Modi | klaar | A naar B; rondje vanaf de auto (ring, tussenpunten, parkeertips, dubbel lopen gemeten tegen je maximum 0–20%); vaste camping met dagrondjes (`kamperen/lus.js`) |
-| B3 Etappes | klaar | corridor, DP, omweg, onverhard, open/onbekend, vermoeidheid, tijd, eerlijke meldingen, wisselen (alleen buurdagen opnieuw), rustdag, nacht weghalen. Verslepen per dag: open |
+| B3 Etappes | klaar | corridor, DP, omweg, onverhard, open/onbekend, vermoeidheid, tijd, eerlijke meldingen, wisselen (alleen buurdagen opnieuw), rustdag, nacht weghalen, verslepen (zie B10) |
 | B4 Varianten | klaar | per dag drie naast elkaar (onverhard, kort, groene omweg) met verschil t.o.v. A; < 30% anders → alternatief van de router, anders eerlijk "lijkt voor x% op A"; kiezen en GPX per variant |
 | B5 Groene omwegen | klaar | 0 / +50% / +100% per tocht: tussenpunt links of rechts, de groenste kant wint; geen groenere kant → gewone route met melding |
 | B6 Filters | klaar | soorten, open op je data, onbekend toestaan, hele jaar, station; telling en strengste filter |
-| B7 Info en waarschuwingen | bezig | km, % onverhard, klimmen, tijd, datum, zonsondergang; waarschuwingen donker, water, veerpont, Natuurkampeerkaart, open onbekend. Tijdelijke afsluitingen op datum: open (wacht op POI-laag) |
+| B7 Info en waarschuwingen | klaar, echte data nog te controleren | km, % onverhard, klimmen, tijd, datum, zonsondergang; waarschuwingen donker, water, veerpont, Natuurkampeerkaart, open onbekend; afsluitingen op je datum uit `access:conditional`/`foot:conditional` (`kamperen/afsluitingen.js`, laag `afsluitingen` uit A3). Op echte NL-data nog niet bekeken |
 | B8 Boeken | klaar | website, mailto met tekst, tel:, status per nacht; eerlijk geen beschikbaarheid |
-| B9 Export en onderweg | bezig | checklist, GPX per dag en tocht, link, reisgids, noodknop station (GPS alleen op verzoek). Offline klaarzetten: open |
-| B10 Interface | bezig | 3 kolommen (≥1200), tablet 2, telefoon sheet, toetsen, rechtsklik, hover, profiel, vergelijktabel. Verslepen van plekken en route: open |
+| B9 Export en onderweg | klaar | checklist, GPX per dag en tocht, link, reisgids, noodknop station (GPS alleen op verzoek), offline klaarzetten (`kamperen/offline.js`: routes en plekken in Cache Storage `nopaves-tochten`, de app-schil via `sw.js`; kaarttegels niet, zie Keuzes) |
+| B10 Interface | klaar | 3 kolommen (≥1200), tablet 2, telefoon sheet, toetsen, rechtsklik, hover, profiel, vergelijktabel; nachtpin slepen (dichtstbijzijnde passende plek binnen 5 km), routegreep slepen (tussenpunt, "Tussenpunt weghalen"); de kaart past de route boven het blad op de telefoon |
 | C1/C2 Onderzoek, richting, logo | bezig | hulpagent |
 | C3 Doorvoeren | open | pas na de kampeerplanner-UI |
 
@@ -179,6 +181,11 @@ Daarmee kan `graaf-nl.yml` opnieuw bouwen met de POI-lagen en veerponten zodra A
   rondjes). Aanname; wie anders wil, zet een rustdag.
 - **Lus: groene omweg niet op dagen met een tussenpunt**: de omweg zit dan al in de ring; de keuze geldt
   voor A naar B. Varianten per dag werken wel.
+- **Offline zonder kaarttegels**: de tegels komen van een derde partij (OpenFreeMap/OSM); die in bulk
+  downloaden doe ik niet (gebruiksvoorwaarden, opslag). Offline staan de routes, nachten en dagdetails klaar;
+  de achtergrondkaart toont wat de browser toevallig nog in de cache heeft. Dat staat ook in de interface.
+- **Slepen**: een nachtpin springt naar de dichtstbijzijnde plek die door je filters komt (max. 5 km),
+  niet naar een willekeurig punt: een nacht zonder plek kan niet. Een gesleepte route krijgt één tussenpunt.
 - **Hulpagenten parallel** (op verzoek "werk aan meerdere dingen tegelijk"): POI-lagen + veerponten,
   Huttenkaart, UI-onderzoek + logo, elk in een eigen worktree; hun werk wordt na controle samengevoegd.
 
@@ -197,8 +204,6 @@ Zie A2 (regio's). Browsermetingen (koud/warm, mediaan van 3) volgen op de mijlpa
 ## Open punten
 
 - Artifacts van GitHub Actions downloaden lukt hier niet (de proxy weigert de Azure-opslag); releases wel.
-- Verslepen van de route per dag en van slaapplekken op de kaart (B3/B10): nog niet; nu via "Andere
-  slaapplek" en het menu bij een plek.
 - Drie wekelijkse graaf-PR's voor Delft (#28, #34, #35) staan open. Vervallen als heel NL live gaat.
 
 ## Voor Oscar
