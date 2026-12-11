@@ -1,6 +1,9 @@
 // Kampeerplanner: de interface. Toestand, knoppen (data-actie), toetsenbord, kaart en opslag. Het rekenwerk
 // zit in de modules zonder DOM (planner.js, etappes.js, slaapplekken.js, ...); de HTML in paneel.js.
 
+import { cachesKlaar } from '../overstap.js' // eerst: oude opslag naar de nieuwe namen
+import { lees as leesOpslag } from '../opslag.js'
+import * as Weergave from '../weergave.js'
 import * as M from './model.js'
 import * as S from './slaapplekken.js'
 import * as P from './planner.js'
@@ -30,7 +33,8 @@ const INGEBED = new URLSearchParams(location.search).get('ingebed') === '1' && w
 const $ = (s, r = document) => r.querySelector(s)
 const params = new URLSearchParams(location.search)
 const GRAAF = params.get('graaf') || 'nl'
-const ROUTER = params.get('router') || 'auto'
+// ?router=paadjes is de nieuwe naam; intern (en in oude links) heet de router 'nopave'
+const ROUTER = ({ paadjes: 'nopave', eigen: 'nopave' })[params.get('router')] || params.get('router') || 'auto'
 zetGraafSoort(GRAAF === 'nl' ? 'nl' : 'regio')
 const routeer = maakRouteer({ graaf: GRAAF, router: ROUTER })
 const statusVan = (p, d) => openOp(p.open, d)
@@ -102,7 +106,7 @@ function bewaar() {
   naarApp({ hash })
 }
 function naarApp(bericht) {
-  if (INGEBED) window.parent.postMessage({ type: 'nopaves', ...bericht }, location.origin)
+  if (INGEBED) window.parent.postMessage({ type: 'paadjes', ...bericht }, location.origin)
 }
 const momentopname = () => ({ trip: structuredClone(st.trip), etappes: st.etappes.slice(), fase: st.fase, voorstel: st.voorstel, keuze: st.keuze, dagNu: st.dagNu })
 function onthoud() {
@@ -190,6 +194,7 @@ async function laadOffline() {
   if (!('caches' in window)) return false
   const link = offlineLink()
   try {
+    await cachesKlaar
     const r = await (await caches.open(Off.OFFLINE_CACHE)).match(offlineUrl(link))
     const data = r ? await r.json() : null
     const uit = Off.pakUit(data, link, st.etappes.length)
@@ -217,6 +222,7 @@ async function bewaarOffline() {
   const link = offlineLink()
   const data = Off.pakIn(link, st.etappes)
   try {
+    await cachesKlaar // eerst de overstap af, anders zet die een oude kopie terug
     await (await caches.open(Off.OFFLINE_CACHE)).put(offlineUrl(link), new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } }))
   } catch {
     return toast('Offline bewaren lukte niet: is de opslag van de browser vol?')
@@ -228,6 +234,7 @@ async function bewaarOffline() {
 
 async function wegOffline() {
   if (!st.offline) return
+  await cachesKlaar // eerst de overstap af, anders zet die de tocht terug
   try { await (await caches.open(Off.OFFLINE_CACHE)).delete(offlineUrl(st.offline.link)) } catch { /* al weg */ }
   st.offline = null
   toonLinks()
@@ -1150,9 +1157,9 @@ function boekRijen() {
   return rijen.map((r) => ({ ...r, i: nachtIndex[r.nachten[0] - 1] }))
 }
 
-const CHECK = 'nopaves.checklist.v1'
+const CHECK = 'paadjes.checklist.v1'
 function afgevinkt() {
-  try { return new Set(JSON.parse(localStorage.getItem(CHECK)) || []) } catch { return new Set() }
+  try { return new Set(JSON.parse(leesOpslag(localStorage, CHECK)) || []) } catch { return new Set() }
 }
 function vink(id, aan) {
   const s = afgevinkt()
@@ -1640,15 +1647,13 @@ document.addEventListener('keydown', (e) => {
   }
 })
 
-// thema: de kaart en de routelijnen volgen de tokens
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  let keuze = 'auto'
-  try { keuze = localStorage.getItem('onverhard.thema') || 'auto' } catch { /* geen opslag */ }
-  if (keuze !== 'auto') return
-  document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+// thema: de kaart en de routelijnen volgen de tokens. weergave.js volgt de systeeminstellingen en een keuze in de
+// app eromheen (storage) en laat het weten met 'paadjes:thema'.
+document.addEventListener('paadjes:thema', () => {
   wisselThema()
   tekenKaart()
 })
+Weergave.luister()
 
 // een gedeelde link openen terwijl de pagina al open is
 addEventListener('hashchange', () => {

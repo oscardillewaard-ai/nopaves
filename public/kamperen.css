@@ -1,4 +1,4 @@
-/* Kampeerplanner van Nopav.es, huisstijl Veldboek. Alleen tokens uit tokens.css (kleur, letters, vorm,
+/* Kampeerplanner van Paadjes, huisstijl Veldboek. Alleen tokens uit tokens.css (kleur, letters, vorm,
    afstanden, beweging); geen losse kleuren. PC eerst: drie kolommen (tocht, kaart, details) vanaf 1200 px,
    twee kolommen op een tablet (details schuiven over de kaart), op de telefoon een 'bottom sheet'. */
 
@@ -22,9 +22,7 @@ svg:has(> use) { width: 20px; height: 20px; fill: none; stroke: currentColor; st
              background: var(--vlak); border-bottom: var(--lijn) solid var(--lijn-kleur); }
 .merk { font: var(--kop-gewicht) 26px/1 var(--kop); letter-spacing: -.035em; text-decoration: none; color: var(--inkt); white-space: nowrap;
         display: inline-flex; align-items: center; min-height: var(--doel); }
-.merk s { text-decoration: none; position: relative; color: transparent; -webkit-background-clip: text; background-clip: text;
-          background-color: var(--asfalt); background-image: radial-gradient(var(--asfalt-korrel) 1.1px, transparent 1.4px); background-size: 6px 6px; }
-.merk s::after { content: ''; position: absolute; left: -4%; right: -4%; top: 52%; height: .075em; background: var(--heide); transform: rotate(-4deg); }
+.merk .wmpunt { color: var(--route); }
 .kamp-titel { font: var(--kop-gewicht-2) 17px/1.2 var(--kop); color: var(--inkt-2); padding-left: var(--r-4); border-left: var(--scheiding); }
 .werkbalk { margin-left: auto; display: flex; gap: var(--r-1); }
 .ico { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: var(--doel); min-height: var(--doel); padding: 0 10px;
@@ -389,3 +387,12 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
 .kantdag { cursor: default; }
 .kantdag:hover { background: none; }
 .klein.let { color: var(--inkt); }
+
+/* snelknoppen Tent en Zon op de kaart (weergave.js; dezelfde regels als in styles.css) */
+.snelthema { display: flex; flex-direction: column; gap: 6px; }
+.snelthema .snelknop { width: var(--doel); height: var(--doel); display: grid; place-items: center; padding: 0; border: 0;
+                       border-radius: var(--hoek); background: var(--vlak); color: var(--inkt); box-shadow: var(--schaduw-zwevend); cursor: pointer; }
+.snelthema .snelknop[aria-pressed="true"] { background: var(--route); color: var(--route-inkt); }
+.snelthema .snelknop:focus-visible { outline: 2px solid var(--heide); outline-offset: 2px; }
+.snelthema .ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-thema="zon"] body { font-weight: 600; }

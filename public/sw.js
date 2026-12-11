@@ -1,13 +1,20 @@
 // Network-first: haal altijd de nieuwste versie op als er internet is, val
 // terug op de cache als je offline bent. Plannen zelf heeft internet nodig
 // (BRouter en PDOK); offline zie je alleen de app en je bewaarde punten.
-const CACHE = 'nopaves-app-v64'
+// Paadjes: nieuwe naam (was nopaves-app-v63; v2: kant-en-klare tochten). De datacache (datacache.js) houdt zijn naam: kaartdata opnieuw
+// ophalen kost alleen bandbreedte, en kopiëren duurt lang. Caches met 'onverhard-' raken we nooit aan (Tezt).
+const CACHE = 'paadjes-app-v2'
 const SHELL = [
   './',
   'index.html',
   'tokens.css',
+  'themas.css',
   'styles.css',
   'app.js',
+  'overstap.js',
+  'opslag.js',
+  'thema.js',
+  'weergave.js',
   'modus.js',
   'sheet.js',
   'teller.js',
@@ -86,8 +93,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      // alleen oude app-caches weg; de datacache (kaarttegels, BGT, AHN) blijft staan
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('nopaves-app-') && k !== CACHE).map((k) => caches.delete(k))))
+      // alleen oude app-caches weg (ook die van Nopav.es); de datacache (kaarttegels, BGT, AHN) en je offline tochten
+      // blijven staan (die zet overstap.js over)
+      .then((keys) => Promise.all(keys.filter((k) => (k.startsWith('nopaves-app-') || k.startsWith('paadjes-app-')) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   )
 })

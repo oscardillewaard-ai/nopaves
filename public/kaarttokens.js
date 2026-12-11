@@ -12,6 +12,7 @@ const NOTO = { font: 'Noto Sans Regular', fontVet: 'Noto Sans Bold', fontSchuin:
  * - lijnen: snel, hoofd, klein (straat), fiets (verhard pad), onverhard (onverharde weg), pad (onverhard pad),
  *   wegRand (rand om grote wegen) en wegRandDoorzicht, rail en railStreep, grens, waterLijn
  * - tekst: ink, ink2, halo, waterLabel; letters: font, fontVet, fontSchuin (Noto Sans van OpenFreeMap)
+ * - routeRand: de randen (casing) die om een routelijn kunnen; kiesRand() kiest per lijnkleur (zie onder)
  * - patronen: korrel op bos, gras, heide, zand, wetland en water; korrelInkt [r, g, b], korrelSterkte 0..1
  */
 export const KAART = {
@@ -22,7 +23,7 @@ export const KAART = {
     wegRand: '#CFCABB', wegRandDoorzicht: 1,
     snel: '#FBFAF5', hoofd: '#FBFAF5', klein: '#FBFAF5', fiets: '#D6D1C2', onverhard: '#7A6446', pad: '#6F5A3E',
     waterLabel: '#4A6E73', waterLijn: '#A3BEC2', park: '#4E6B2E', natuurDoorzicht: 0.05, grens: '#8E4A73',
-    patronen: true, korrelInkt: [62, 66, 52], korrelSterkte: 0.25, ...NOTO,
+    routeRand: ['#26291F', '#FFFFFF'], patronen: true, korrelInkt: [62, 66, 52], korrelSterkte: 0.25, ...NOTO,
   },
   donker: {
     bg: '#17231C', wood: '#1E3626', grass: '#213A28', scrub: '#1F3426', heath: '#2E2630', farm: '#19261E', sand: '#2F2B20',
@@ -31,7 +32,28 @@ export const KAART = {
     wegRand: '#0E1712', wegRandDoorzicht: 0.9,
     snel: '#45544A', hoofd: '#3C4A41', klein: '#324038', fiets: '#2C3932', onverhard: '#A38E66', pad: '#B09A70',
     waterLabel: '#7FA3A8', waterLijn: '#1A3540', park: '#6E8F4A', natuurDoorzicht: 0.06, grens: '#B07A9C',
-    patronen: true, korrelInkt: [233, 240, 228], korrelSterkte: 0.15, ...NOTO,
+    routeRand: ['#EEF3EA', '#0F1A14'], patronen: true, korrelInkt: [233, 240, 228], korrelSterkte: 0.15, ...NOTO,
+  },
+  // Tent (nachtrood): alles in één rode tint op zwart, zodat je nachtzicht blijft. Vlakken net boven zwart,
+  // lijnen en letters in rood; de route (helderste rood) blijft de sterkste laag.
+  nacht: {
+    bg: '#000000', wood: '#150403', grass: '#110302', scrub: '#130403', heath: '#180505', farm: '#0A0101', sand: '#1C0604',
+    wetland: '#130403', water: '#260907', res: '#0D0201', comm: '#0F0302', ind: '#110302', campus: '#0D0201', pitch: '#150403',
+    rail: '#5A1A12', railStreep: '#000000', building: '#1C0605', buildingLijn: '#2E0A07', ink: '#E04A30', ink2: '#B83E2A', halo: '#000000',
+    wegRand: '#000000', wegRandDoorzicht: 0.9,
+    snel: '#4A160F', hoofd: '#3E130D', klein: '#300E09', fiets: '#280B07', onverhard: '#7A2418', pad: '#8A2A1C',
+    waterLabel: '#C8442C', waterLijn: '#3E0F09', park: '#8A2A1C', natuurDoorzicht: 0.06, grens: '#B03A28',
+    routeRand: ['#000000'], patronen: true, korrelInkt: [255, 90, 58], korrelSterkte: 0.12, ...NOTO,
+  },
+  // Zon (hoog contrast): wit met duidelijke vlakken, zwarte letters, geen korrel; minder detail is hier beter.
+  helder: {
+    bg: '#FFFFFF', wood: '#C4DBAA', grass: '#E0EBCF', scrub: '#D2E1BD', heath: '#EADBE5', farm: '#FAF8F0', sand: '#F2E5C0',
+    wetland: '#D6E3D2', water: '#A6CBE0', res: '#F1F1F1', comm: '#EDEDED', ind: '#E7E7E7', campus: '#F4F4F4', pitch: '#D6E5C1',
+    rail: '#555555', railStreep: '#FFFFFF', building: '#DCDCDC', buildingLijn: '#9A9A9A', ink: '#000000', ink2: '#2E2E2E', halo: '#FFFFFF',
+    wegRand: '#8A8A8A', wegRandDoorzicht: 1,
+    snel: '#FFFFFF', hoofd: '#FFFFFF', klein: '#FFFFFF', fiets: '#BDBDBD', onverhard: '#6B4A20', pad: '#5A3E18',
+    waterLabel: '#1F4E6E', waterLijn: '#7FA8C0', park: '#3E6B1E', natuurDoorzicht: 0.04, grens: '#6A1B9A',
+    routeRand: ['#000000', '#FFFFFF'], lijnSchaal: 1.2, patronen: false, korrelInkt: [0, 0, 0], korrelSterkte: 0, ...NOTO,
   },
 }
 
@@ -44,10 +66,12 @@ export const KAART = {
  *   daarop): de rest van wat op de kaart getekend wordt
  * - tikzone: breedte van de onzichtbare tikzone per stuk route, zodat ook dunne stukken te raken zijn
  */
-const klassen = { onverhard: { dikte: 6.5 }, half: { dikte: 5.5 }, open: { dikte: 4, streep: '7 5', kap: 'butt' }, gesloten: { dikte: 2.8 }, onbekend: { dikte: 2.8, streep: '0.1 6', kap: 'round' } }
+// Vaste regels, in elk thema gelijk (leidraad, hoofdstuk 2): onverhard doorgetrokken en dikst, alles wat
+// verhard is gestreept (nooit alleen kleur), onbekend gestippeld. Zon maakt alles 1,2× zo dik (lijnSchaal).
+const klassen = { onverhard: { dikte: 6.5 }, half: { dikte: 5.5 }, open: { dikte: 4.5, streep: '7 5', kap: 'butt' }, gesloten: { dikte: 4, streep: '8 6', kap: 'butt' }, onbekend: { dikte: 3, streep: '0.1 6', kap: 'round' } }
 export const ROUTE = {
   licht: {
-    rand: { kleur: '#26291F', breedte: 1.5, doorzicht: 1 }, lijn: { dikte: 5, kap: 'butt' }, klassen,
+    rand: { kleur: '#26291F', breedte: 2, doorzicht: 1 }, lijn: { dikte: 5, kap: 'butt' }, klassen,
     korrelInkt: '#26291F', korrelLicht: '#F7F7F1',
     korrel: {
       onverhard: { kleur: 'licht', dikte: 1.6, doorzicht: 0.75, streep: '0.1 7', kap: 'round' },
@@ -63,7 +87,7 @@ export const ROUTE = {
     tikzone: 18,
   },
   donker: {
-    rand: { kleur: '#EEF3EA', breedte: 1.5, doorzicht: 1 }, lijn: { dikte: 5, kap: 'butt' }, klassen,
+    rand: { kleur: '#EEF3EA', breedte: 2, doorzicht: 1 }, lijn: { dikte: 5, kap: 'butt' }, klassen,
     korrelInkt: '#0F2418', korrelLicht: '#0F2418',
     korrel: {
       onverhard: { kleur: 'inkt', dikte: 1.6, doorzicht: 0.6, streep: '0.1 7', kap: 'round' },
@@ -80,5 +104,54 @@ export const ROUTE = {
   },
 }
 
-export const kaartTokens = (donker) => KAART[donker ? 'donker' : 'licht']
-export const routeTokens = (donker) => ROUTE[donker ? 'donker' : 'licht']
+/** Kaartvlakken waar een route overheen loopt; hiertegen moet een lijn of zijn rand >= 3:1 halen. */
+export const KAARTVLAKKEN = ['bg', 'wood', 'grass', 'heath', 'sand', 'farm', 'water', 'res', 'building']
+const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
+/** Relatieve luminantie (WCAG 2.1) van '#RRGGBB'. */
+export function luminantie(hex) {
+  const n = parseInt(hex.slice(1), 16)
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255)
+}
+/** Contrastverhouding (WCAG 2.1) tussen twee kleuren. */
+export function contrastTussen(a, b) {
+  const [x, y] = [luminantie(a), luminantie(b)].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}
+/**
+ * De rand (casing) voor een routelijn op deze kaart: licht bij een donkere lijn, donker bij een lichte
+ * (leidraad, vaste regel 2), maar alleen een rand waarmee de lijn zichtbaar blijft: de lijn zelf haalt
+ * >= 3:1 tegen elk kaartvlak, of de rand doet dat. Van de randen die dat halen, die met het meeste contrast
+ * tegen de lijn. Gemeten in tools/ontwerp/themacontrast.mjs.
+ */
+export function kiesRand(lijn, kaart) {
+  const minTegen = (kleur) => Math.min(...KAARTVLAKKEN.map((v) => contrastTussen(kleur, kaart[v])))
+  const lijnZelf = minTegen(lijn) >= 3
+  const goed = kaart.routeRand.filter((r) => lijnZelf || minTegen(r) >= 3)
+  const kandidaten = goed.length ? goed : kaart.routeRand
+  return kandidaten.reduce((a, b) => (contrastTussen(b, lijn) > contrastTussen(a, lijn) ? b : a))
+}
+
+// Tent (nacht) en Zon (helder): dezelfde opbouw als donker en licht, met hun eigen kleuren voor wat naast de route
+// op de kaart staat (alternatieven, tekening, omweg). De klassekleuren komen uit themas.css.
+ROUTE.nacht = {
+  ...ROUTE.donker, korrelInkt: '#000000', korrelLicht: '#000000',
+  alternatief: { ...ROUTE.donker.alternatief, rand: '#000000', kleur: '#7A2418' },
+  twijfel: { ...ROUTE.donker.twijfel, kleur: '#FFA040' },
+  tekening: { ...ROUTE.donker.tekening, kleur: '#FF8A6A', schaduw: '#000000' },
+  slepen: { lijn: '#FF5A3A', stip: '#FF8A6A' },
+  omweg: { ...ROUTE.donker.omweg, onder: '#000000', kleur: '#FF8A6A' },
+  afspeelstip: { rand: '#000000' },
+}
+ROUTE.helder = {
+  ...ROUTE.licht, korrelInkt: '#000000', korrelLicht: '#FFFFFF',
+  alternatief: { ...ROUTE.licht.alternatief, rand: '#FFFFFF', kleur: '#6B6B6B' },
+  twijfel: { ...ROUTE.licht.twijfel, kleur: '#B00020' },
+  tekening: { ...ROUTE.licht.tekening, kleur: '#0050A0', schaduw: '#FFFFFF' },
+  slepen: { lijn: '#000000', stip: '#0050A0' },
+  omweg: { ...ROUTE.licht.omweg, onder: '#FFFFFF', kleur: '#1B5E20' },
+}
+
+/** Welke kaart: 'licht', 'donker', 'nacht' of 'helder' (thema.js, kaartVariant); true/false = donker/licht (oud). */
+const variant = (v) => (typeof v === 'string' && KAART[v] ? v : v === true ? 'donker' : 'licht')
+export const kaartTokens = (v) => KAART[variant(v)]
+export const routeTokens = (v) => ROUTE[variant(v)]

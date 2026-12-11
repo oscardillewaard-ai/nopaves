@@ -14,7 +14,7 @@ for (const thema of ['licht', 'donker']) {
     test.beforeEach(async ({ page, context }) => {
       await context.routeFromHAR(OPNAME, { url: /^https:\/\/(?!localhost)/, notFound: 'abort', update: !!process.env.OPNEMEN, updateContent: 'attach' })
       await page.goto('./')
-      await page.evaluate((t) => { localStorage.clear(); localStorage.setItem('onverhard.intro', '1'); localStorage.setItem('onverhard.thema', t) }, thema)
+      await page.evaluate((t) => { localStorage.clear(); localStorage.setItem('onverhard.intro', '1'); localStorage.setItem('paadjes.thema', t === 'licht' ? 'veldboek' : t === 'donker' ? 'bos' : t) }, thema)
     })
 
     const rust = async (page) => {

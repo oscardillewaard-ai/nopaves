@@ -1,11 +1,15 @@
-# Nopav.es
+# Paadjes
 
-Nopav.es plant hardlooproutes over zo veel mogelijk onverharde paden in Nederland: een rondje vanaf
+Paadjes vindt de zandpaden: het plant hardlooproutes over zo veel mogelijk onverharde paden in Nederland: een rondje vanaf
 je deur, een route naar een station, van A naar B, of rondjes binnen een natuurgebied. Elke route
 krijgt een score en een verdeling onverhard, half verhard en verhard, en je kunt hem als GPX
 meenemen of bewaren. Alles draait in je browser. Er is geen server en er is geen tracking.
 
 **Live:** https://oscardillewaard-ai.github.io/nopaves/
+
+Tot december 2026 heette de app Nopav.es. Je bewaarde routes, instellingen en offline tochten gaan vanzelf
+mee, en oude links (ook `?router=nopave`) blijven werken. Kies in Voorkeuren een van de zes thema's: Veldboek,
+Bos, Heide, Duin, Tent (rood licht voor 's nachts) of Zon (fel zonlicht).
 
 ## Lokaal draaien
 

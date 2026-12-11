@@ -34,9 +34,9 @@ for (const thema of ['licht', 'donker']) {
   if (await page.locator('#plankaart').count()) {
     await page.goto(basis)
     await page.evaluate(() => {
-      const s = JSON.parse(localStorage.getItem('onverhard.v1') || '{}')
+      const s = JSON.parse(localStorage.getItem('paadjes.v1') || '{}')
       Object.assign(s, { modus: 'rondje', tempo: 345, eenheid: 'min', minuten: 60, km: 10.4, punten: [] })
-      localStorage.setItem('onverhard.v1', JSON.stringify(s))
+      localStorage.setItem('paadjes.v1', JSON.stringify(s))
     })
     await page.goto(basis)
     await page.waitForTimeout(1500)

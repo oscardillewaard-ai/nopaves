@@ -19,7 +19,7 @@ const tel = (x, re) => (x.match(re) || []).length
 
 test('hele tocht: een track per dag met nummer, slaapplekken één keer als waypoint', () => {
   const x = maakTochtGpx(trip)
-  assert.match(x, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<gpx version="1.1" creator="nopaves-planner"/)
+  assert.match(x, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<gpx version="1.1" creator="paadjes"/)
   assert.equal(tel(x, /<trk>/g), 3) // dag 3 heeft geen lijn
   assert.match(x, /<trk><name>Dag 1: Ede-Wageningen → De &lt;Boshoek&gt; &amp; co<\/name><number>1<\/number>/)
   assert.match(x, /<!-- Dag 3: De &lt;Boshoek&gt; &amp; co → Trekkersveld Heideveld: geen lijn beschikbaar -->/)

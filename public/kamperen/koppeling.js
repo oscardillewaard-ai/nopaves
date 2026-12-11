@@ -1,4 +1,4 @@
-// Kampeerplanner: de koppeling met de router en de data van Nopav.es (bronnen.js). Hier zit wat de
+// Kampeerplanner: de koppeling met de router en de data van Paadjes (bronnen.js). Hier zit wat de
 // rekenkern (planner.js, etappes.js) van buiten nodig heeft: routeren, stations, campings uit de POI-laag.
 // Geen DOM. In de browser draait het zware werk in de rekenwerker van de app.
 

@@ -1,8 +1,8 @@
 ---
-name: nopaves-routecheck
-description: Draai de vaste testset van de Nopav.es-kampeerplanner (routekwaliteit per dag) en beoordeel de kaartbeelden. Gebruik na elke wijziging aan de router, de kostenfunctie, de etappeverdeling, de groene omweg of de varianten, en vóór elke pull request daarover.
+name: paadjes-routecheck
+description: Draai de vaste testset van de Paadjes-kampeerplanner (routekwaliteit per dag) en beoordeel de kaartbeelden. Gebruik na elke wijziging aan de router, de kostenfunctie, de etappeverdeling, de groene omweg of de varianten, en vóór elke pull request daarover.
 ---
-<!-- Eigen skill van Nopav.es (Ronde 2, R6). Achtergrond: docs/KAMPEERPLANNER.md, sectie "Ronde 2". -->
+<!-- Eigen skill van Paadjes (Ronde 2, R6; heette nopaves-routecheck tot de naamswissel naar Paadjes). Achtergrond: docs/KAMPEERPLANNER.md, sectie "Ronde 2". -->
 
 # Routecheck: de testset van de kampeerplanner
 
