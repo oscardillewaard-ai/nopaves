@@ -15,7 +15,7 @@ export const isVeerStuk = (tags) => K.isVeer(tags) || /(?:^|\s)route=ferry(?:\s|
 export function naarRoute(o, plan) {
   const an = o.analyse
   const stukken = an
-    ? an.stukken.map((s) => ({ van: s.van, tot: s.tot, zacht: K.groep(s.eind) === 'zacht', klasse: s.eind, veer: isVeerStuk((s.tags && s.tags[0]) || '') }))
+    ? an.stukken.map((s) => ({ van: s.van, tot: s.tot, zacht: K.groep(s.eind) === 'zacht', klasse: s.eind, veer: isVeerStuk((s.tags && s.tags[0]) || ''), tags: (s.tags && s.tags[0]) || '', kaartje: !!s.kaartje }))
     : []
   const veerM = stukken.reduce((m, s) => m + (s.veer ? s.tot - s.van : 0), 0)
   return {

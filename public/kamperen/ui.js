@@ -208,7 +208,7 @@ async function wegOffline() {
 
 /** Wat een etappe uit de link extra meeneemt: tussenpunten (lus), rondje en keuze (vaste camping, andere route). */
 function extraVan(e, t) {
-  return { ...(e.via ? { via: e.via } : {}), ...(e.rondje ? { rondje: true, doel: t.dagKm } : {}), ...(e.keuze != null ? { keuze: e.keuze } : {}) }
+  return { ...(e.via ? { via: e.via } : {}), ...(e.doel ? { doel: e.doel } : {}), ...(e.rondje ? { rondje: true, doel: t.dagKm } : {}), ...(e.keuze != null ? { keuze: e.keuze } : {}) }
 }
 
 // ---------- tekenen ----------
@@ -517,10 +517,11 @@ function werkUit(i) {
   const v = st.voorstel.voorstellen[i]
   onthoud()
   const variant = st.trip.omweg > 0 ? 'groen' : 'standaard'
-  st.trip.etappes = v.etappes.map((e) => ({ slaapplek: e.slaapplek ? e.slaapplek.id : null, variant, rust: false, boekstatus: 'nog boeken', ...(e.via ? { via: e.via } : {}) }))
+  const doel = (e) => (e.doel ? { doel: Math.round(e.doel * 10) / 10 } : {})
+  st.trip.etappes = v.etappes.map((e) => ({ slaapplek: e.slaapplek ? e.slaapplek.id : null, variant, rust: false, boekstatus: 'nog boeken', ...(e.via ? { via: e.via } : {}), ...doel(e) }))
   st.trip.nachten = v.etappes.filter((e) => e.slaapplek).length
   bewaar()
-  st.etappes = v.etappes.map((e) => ({ slaapplek: e.slaapplek, variant, rust: false, ...(e.via ? { via: e.via } : {}) }))
+  st.etappes = v.etappes.map((e) => ({ slaapplek: e.slaapplek, variant, rust: false, ...(e.via ? { via: e.via } : {}), ...doel(e) }))
   Object.assign(st, { fase: 'plan', dagNu: 0, details: null, eersteKeer: true, dubbel: null })
   rekenPlan()
 }

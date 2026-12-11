@@ -96,6 +96,7 @@ export function normaliseer(t) {
         boekstatus: BOEKSTATUS.includes(e && e.boekstatus) ? e.boekstatus : 'nog boeken',
         ...(e && Array.isArray(e.via) && e.via.length ? { via: e.via.filter((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)).slice(0, 5).map(([a, b]) => [+a, +b]) } : {}),
         ...(e && e.rondje ? { rondje: true } : {}),
+        ...(e && Number.isFinite(+e.doel) && +e.doel > 0 ? { doel: Math.round(Math.min(80, +e.doel) * 10) / 10 } : {}),
         ...(e && (e.rondje || e.variant === 'anders') ? { keuze: getal(e.keuze, 0, 9, 0) } : {}),
       }))
       : [],
