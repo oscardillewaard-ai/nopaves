@@ -579,8 +579,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.equal(await q.locator('[data-soort="rondje"]').getAttribute('aria-pressed'), 'true', 'soort blijft')
 
   // Meer: mijn routes en verwijderen met ongedaan maken
-  await q.locator('[data-soort="meer"]').click()
-  await q.locator('[data-meer="mijn"]').click()
+  await q.locator('#mijnKnop').click()
   assert.match(await q.locator('#mijnplek').textContent(), /Mijn testrondje/)
   await q.locator('#bewaardlijst li button.klein').first().click()
   assert.match(await q.locator('#toast').textContent(), /Verwijderd/)
@@ -588,12 +587,14 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await q.locator('#toast button', { hasText: 'Ongedaan maken' }).click()
   assert.equal(await q.evaluate(() => JSON.parse(localStorage.getItem('onverhard.routes'))[0].naam), 'Mijn testrondje', 'ongedaan maken zet hem terug')
   // Tekenen onder Meer houdt het eigen stappenplan
+  await q.locator('#mijnKnop').click()
+  await q.locator('[data-soort="meer"]').click()
   await q.locator('[data-meer="tekenen"]').click()
   assert.ok(await q.locator('#stapper').isVisible(), 'Tekenen: eigen stappenplan')
   assert.ok(await q.locator('#tekenpaneel').isVisible())
   await q.locator('[data-soort="rondje"]').click()
   assert.ok(await q.locator('#stapper').isHidden())
-  stap('Nieuw, ↶ alleen als er iets te herstellen is, Mijn routes en Tekenen onder Meer, verwijderen met Ongedaan maken')
+  stap('Nieuw, ↶ alleen als er iets te herstellen is, Mijn routes in de kop, Tekenen onder Meer, verwijderen met Ongedaan maken')
 
   // A naar B: twee tikken op de kaart, dan de knop
   await q.locator('[data-soort="route"]').click()
@@ -1090,6 +1091,76 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.deepEqual(tf, [], 'geen paginafouten')
   await tc.close()
   stap('thema\'s: oude keuze wordt Bos, zes thema\'s in de voorkeuren, Kaart donker apart, snelknoppen Tent en Zon (heen en terug), bewaard, automatisch volgt donker en meer contrast')
+}
+
+// ---- Paadjes: de route door de app (docs/paadjes/WORKFLOW.md, punten 2 t/m 6); via de knoppen ----
+{
+  const opties = mobiel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }
+  // eerst zonder toestemming voor de locatie (een eerste bezoek); die komt pas als je op Mijn locatie tikt
+  const wc = await browser.newContext({ ...opties, geolocation: { latitude: 52.0050, longitude: 4.3700 } })
+  const w = await wc.newPage()
+  const wf = []
+  w.on('pageerror', (e) => wf.push('PAGEERROR ' + e.message))
+  // eerste bezoek: de startregel noemt de twee manieren met tekst
+  await w.goto(basis)
+  await w.waitForSelector('#startregel.leeg')
+  assert.ok(await w.locator('#startregel [data-start="locatie"]', { hasText: 'Mijn locatie' }).isVisible(), 'Mijn locatie met tekst')
+  assert.ok(await w.locator('#startregel [data-start="zoek"]', { hasText: 'Zoek' }).isVisible(), 'Zoek met tekst')
+  // Meer is alleen plannen; Mijn routes en GPX openen staan in de kop
+  assert.equal(await w.locator('#meerlijst [data-meer="mijn"], #meerlijst [data-meer="gpx"]').count(), 0, 'Mijn routes en GPX niet meer onder Meer')
+  await w.locator('[data-soort="meer"]').click()
+  assert.ok(await w.locator('#meerlijst').isVisible())
+  assert.ok(await w.locator('#planKnop').isHidden(), 'Meer open: geen Plan-knop van de vorige soort eronder')
+  await w.locator('[data-soort="meer"]').click()
+  assert.ok(await w.locator('#planKnop').isVisible(), 'Meer dicht: de Plan-knop is terug')
+  await w.locator('#mijnKnop').click()
+  assert.ok(await w.locator('#mijnplek').isVisible(), 'Mijn routes open')
+  assert.ok(await w.locator('#mijnplek #mijnGpx', { hasText: 'GPX openen' }).isVisible(), 'GPX openen bij Mijn routes')
+  assert.match(await w.locator('#mijnplek').textContent(), /Nog geen bewaarde routes/)
+  await w.locator('#mijnKnop').click()
+  assert.ok(await w.locator('#mijnplek').isHidden())
+  // de kaart onthouden: na herladen begin je waar je keek (nog zonder punten: met een route of je locatie zet de app de kaart daar)
+  await w.evaluate(() => window.onverhard.kaart.setView([51.9851, 4.3786], 14, { animate: false }))
+  await w.waitForTimeout(1200)
+  const w2 = await wc.newPage()
+  await w2.goto(basis)
+  await w2.waitForSelector('#startregel')
+  const c = await w2.evaluate(() => { const m = window.onverhard.kaart; return [m.getCenter().lat, m.getCenter().lng, m.getZoom()] })
+  assert.ok(Math.abs(c[0] - 51.9851) < 0.01 && Math.abs(c[1] - 4.3786) < 0.01 && c[2] === 14, `kaart onthouden (${c})`)
+  await w2.close()
+  // A naar B: start en eind in twee regels; het eind zoeken kan pas na de start
+  await wc.grantPermissions(['geolocation'])
+  await w.locator('[data-soort="route"]').click()
+  assert.ok(await w.locator('#eindregel').isVisible(), 'eindregel bij A naar B')
+  assert.ok(await w.locator('#eindregel [data-eind="zoek"]').isDisabled(), 'eind zoeken: eerst een start')
+  await w.locator('#startregel [data-start="locatie"]').click()
+  await w.waitForFunction(() => /Start: Mijn locatie/.test(document.getElementById('startregel').textContent))
+  assert.ok(await w.locator('#eindregel [data-eind="zoek"]').isEnabled())
+  await w.locator('#eindregel [data-eind="zoek"]').click()
+  assert.ok(await w.locator('#eindzoekplek #zoek').isVisible(), 'het zoekveld staat onder de eindregel')
+  await w.locator('#zoek').fill('Delft station')
+  await w.locator('#zoekresultaten li button').first().click({ timeout: 20000 })
+  await w.waitForFunction(() => /Eind: /.test(document.getElementById('eindregel').textContent))
+  const eind = (await w.locator('#eindregel .starttekst b').textContent()).replace('Eind: ', '')
+  assert.ok(await w.locator('#planKnop').isEnabled(), 'start en eind: Plan route kan')
+  await w.locator('#eindregel [data-eind="keerom"]').click()
+  assert.match(await w.locator('#startregel').textContent(), new RegExp(`Start: ${eind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), 'Keer om: het eind wordt de start')
+  assert.match(await w.locator('#eindregel').textContent(), /Eind: Mijn locatie/)
+  // na het plannen: één knop Aanpassen, het planblok klapt pas open als je erom vraagt
+  await w.locator('[data-soort="rondje"]').click()
+  await w.locator('#planKnop').click()
+  await w.waitForFunction(() => (!document.getElementById('resultaat').hidden && !(window.onverhard.bezig && window.onverhard.bezig())) || !document.getElementById('fout').hidden, null, { timeout: 300000 })
+  assert.equal(await w.locator('#fout').textContent(), '', 'geen foutmelding')
+  if (mobiel) await w.evaluate(() => window.onverhard.sheet.zet('vol'))
+  assert.ok(await w.locator('#aanpassenKnop').isVisible(), 'knop Aanpassen onder de route')
+  assert.ok(await w.locator('#plankaart').isHidden(), 'planblok dicht na het plannen')
+  await w.locator('#aanpassenKnop').click()
+  assert.ok(await w.locator('#plankaart').isVisible(), 'Aanpassen: planblok open')
+  assert.equal(await w.locator('#aanpassenKnop').getAttribute('aria-expanded'), 'true')
+  assert.match(await w.locator('#nieuw').textContent(), /^Nieuwe route$/, 'zelfde woord: Nieuwe route')
+  assert.deepEqual(wf, [], 'geen paginafouten')
+  await wc.close()
+  stap('route door de app: startregel met tekst, Meer alleen plannen, Mijn routes en GPX in de kop, A naar B met eindregel (zoeken, Keer om), kaart onthouden, Aanpassen na het plannen')
 }
 
 // ---- meldingen, overslaanlink en kaartbediening; alles via de knoppen en het toetsenbord ----

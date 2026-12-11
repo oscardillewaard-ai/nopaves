@@ -222,7 +222,7 @@ export function opzetHtml(st) {
     <p class="klein">De vorm op elke knop is die op de kaart. Wild kamperen mag niet in Nederland. Voor het Groene Boekje heb je een Natuurkampeerkaart nodig.</p>
   </section>
   ${st.fout ? `<div class="melding fout" role="alert">${ico('let-op')}<div><p>${esc(st.fout)}</p></div></div>` : ''}
-  <button type="button" class="hoofdknop" data-actie="voorstellen"${nodig ? ' aria-disabled="true" aria-describedby="hint"' : ''}>${t.modus === 'vast' ? 'Rondjes plannen' : 'Voorstellen maken'}</button>
+  <button type="button" class="hoofdknop" data-actie="voorstellen"${nodig ? ' aria-disabled="true" aria-describedby="hint"' : ''}>${t.modus === 'vast' ? 'Plan rondjes' : 'Plan tocht'}</button>
   ${nodig ? `<p class="klein" id="hint">${nodig}</p>` : ''}
   ${t.modus === 'ab' && !nodig ? '<p class="zelf"><button type="button" class="tekstknop" data-actie="zelf">Liever zelf je slaapplekken kiezen</button></p>' : ''}
   ${toetsenHtml()}`

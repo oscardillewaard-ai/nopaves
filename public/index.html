@@ -85,6 +85,7 @@
         <symbol id="i-gebied" viewBox="0 0 24 24"><path d="M5 5h14v14H5z" stroke-dasharray="3 2.5"/></symbol>
         <symbol id="i-straten" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></symbol>
         <symbol id="i-tent" viewBox="0 0 24 24"><path d="M2 20h20M4.5 20L12 6l7.5 14M12 6l-2-3M12 6l2-3M10 20l2-5 2 5"/></symbol>
+        <symbol id="i-keerom" viewBox="0 0 24 24"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></symbol>
         <symbol id="i-vlag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 3.5 2 3.5H6"/></symbol>
       </defs>
     </svg>
@@ -106,6 +107,7 @@
             <button type="button" id="terug" class="klein" aria-label="Ongedaan maken" title="Ongedaan maken (Ctrl+Z)" disabled>↶</button>
             <button type="button" id="opnieuw" class="klein" title="Opnieuw beginnen (N)" aria-label="Opnieuw beginnen">↺<span class="knoptekst"> Opnieuw</span></button>
             <button type="button" id="thema" class="klein" aria-label="Thema: automatisch">◐</button>
+            <button type="button" id="mijnKnop" class="klein alleen-nieuw" aria-expanded="false" aria-controls="mijnplek" aria-label="Mijn routes"><svg class="ico" aria-hidden="true"><use href="#i-bewaar"/></svg><span class="mijntekst">Mijn routes</span></button>
             <button type="button" id="nieuwKnop" class="klein alleen-nieuw" title="Nieuwe route (N)" hidden><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span class="nieuwtekst">Nieuw</span></button>
             <button type="button" id="sluitSheet" class="klein alleen-nieuw" aria-label="Paneel sluiten" hidden><svg class="ico" aria-hidden="true"><use href="#i-sluit"/></svg></button>
           </div>
@@ -134,14 +136,14 @@
             <button type="button" data-meer="tekenen"><svg class="ico" aria-hidden="true"><use href="#i-potlood"/></svg>Tekenen</button>
             <button type="button" data-meer="gebied"><svg class="ico" aria-hidden="true"><use href="#i-gebied"/></svg>In gebied</button>
             <button type="button" data-meer="straten"><svg class="ico" aria-hidden="true"><use href="#i-straten"/></svg>Elke straat</button>
-            <button type="button" data-meer="gpx"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg>GPX openen</button>
-            <button type="button" data-meer="mijn"><svg class="ico" aria-hidden="true"><use href="#i-bewaar"/></svg>Mijn routes</button>
-            <div class="mijnplek" id="mijnplek" hidden></div>
           </div>
+          <div class="mijnplek" id="mijnplek" hidden></div>
           <div class="pkregels" id="pkregels">
             <div class="startregel" id="startregel"></div>
-            <div class="binnenchip" id="binnenchip" hidden><span>Binnen: <b id="binnenNaam"></b></span><button type="button" class="klein" id="binnenWeg" aria-label="Niet binnen dit gebied"><svg class="ico" aria-hidden="true"><use href="#i-sluit"/></svg></button></div>
             <div class="zoekplek" id="zoekplek" hidden></div>
+            <div class="startregel eindregel" id="eindregel" hidden></div>
+            <div class="zoekplek" id="eindzoekplek" hidden></div>
+            <div class="binnenchip" id="binnenchip" hidden><span>Binnen: <b id="binnenNaam"></b></span><button type="button" class="klein" id="binnenWeg" aria-label="Niet binnen dit gebied"><svg class="ico" aria-hidden="true"><use href="#i-sluit"/></svg></button></div>
             <div class="afstandregel" id="afstandregel">
               <button type="button" class="stepknop" id="kmMin" aria-label="1 km korter"><svg class="ico" aria-hidden="true"><use href="#i-min"/></svg></button>
               <span class="afstandvak"><button type="button" class="afstandwaarde" id="kmWaarde" aria-label="Afstand, tik om te typen"><b id="kmGetal">10</b></button><input type="number" id="kmInvoer" class="afstandinvoer" min="2" max="60" step="1" inputmode="numeric" aria-label="Afstand in km (2 tot 60)" hidden /><button type="button" class="eenheid" id="kmEenheid" aria-label="Eenheid: km (tik voor minuten)" disabled>km</button></span>
@@ -339,7 +341,7 @@
           </div>
           <div class="stapvoet">
             <button type="button" class="klein terugknop" data-naar="2"><svg class="ico" aria-hidden="true"><use href="#i-potlood"/></svg>Aanpassen</button>
-            <button type="button" class="klein" id="nieuw">＋ Nieuwe route</button>
+            <button type="button" class="klein" id="nieuw"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Nieuwe route</button>
           </div>
         </section>
 

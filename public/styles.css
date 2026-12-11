@@ -809,3 +809,19 @@ html[data-modus="kamperen"] .app, html[data-modus="kamperen"] .overslaan { visib
 .kaartnoot { margin: 6px 0 0; font-size: 13px; color: var(--inkt-2); }
 /* Tent: ook de staaltjes in rood, zodat niets fel oplicht */
 :root[data-thema="tent"] .staal { filter: grayscale(1) sepia(1) saturate(4) hue-rotate(-30deg) brightness(.55); }
+/* A naar B: de eindregel direct onder de startregel; zonder start de knoppen met tekst (eerste bezoek) */
+.eindregel { margin-top: 4px; }
+.startknoppen button:disabled { opacity: .45; }
+.startregel.leeg .startknoppen button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: var(--knop); font: var(--bediening); }
+.startregel.leeg .startknoppen .knoptekst { font-size: 15px; }
+/* Mijn routes: vaste knop in de kop, lijst onder de soortkeuze */
+#mijnKnop .ico { margin: 0 .25em 0 0; width: 1em; height: 1em; }
+@media (max-width: 480px) { #mijnKnop .ico { margin: 0; } #mijnKnop .mijntekst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+.mijnplek { padding: var(--r-2) 0; }
+.mijnkop { display: flex; align-items: center; justify-content: space-between; gap: var(--r-2); }
+.mijnkop h2 { margin: 0; }
+.mijnplek .subkop { display: none; }
+.aanpasknop { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: var(--doel); margin-top: 18px;
+              border: var(--lijn) solid var(--lijn-kleur); border-radius: var(--hoek); background: var(--vlak); color: var(--inkt); font: var(--bediening); }
+.aanpasknop[aria-expanded="true"] { background: var(--knop); }
+.plankaart.aanpassen { margin-top: 8px; border-top: 0; padding-top: 0; }

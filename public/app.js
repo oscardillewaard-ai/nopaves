@@ -291,6 +291,21 @@ el('thema').addEventListener('click', () => {
 
 // ---------- Kaart ----------
 const kaart = L.map('kaart', { maxZoom: 21, zoomControl: false }).setView([52.1, 5.3], 8)
+// waar je de vorige keer keek (alleen in je eigen browser); een link met punten zet de kaart daarna zelf goed.
+// Zo begint een tweede bezoek niet weer bij heel Nederland, waar een tik al snel in het water valt.
+const KAARTSTAND = 'paadjes.kaartstand'
+try {
+  const k = JSON.parse(localStorage.getItem(KAARTSTAND) || 'null')
+  if (k && Number.isFinite(k[0]) && Number.isFinite(k[1]) && Number.isFinite(k[2])) kaart.setView([k[0], k[1]], k[2], { animate: false })
+} catch { /* geen opslag */ }
+let kaartstandKlok = null
+kaart.on('moveend', () => {
+  clearTimeout(kaartstandKlok)
+  kaartstandKlok = setTimeout(() => {
+    const c = kaart.getCenter()
+    try { localStorage.setItem(KAARTSTAND, JSON.stringify([+c.lat.toFixed(5), +c.lng.toFixed(5), kaart.getZoom()])) } catch { /* geen opslag */ }
+  }, 800)
+})
 // heeft de gebruiker de kaart zelf bewogen (slepen, scrollen, knijpen, dubbeltikken, zoomknoppen)? Dan zetten we
 // hem na het tussenresultaat niet terug op de route.
 let zelfBewogen = false
@@ -688,7 +703,7 @@ function voegPuntToe(p, bron = 'tik') {
   if ((!staat.punten.length || staat.modus !== 'route') && !keerpunt) {
     startBron = bron
     startNaam = bron === 'zoek' ? zoekNaam : bron === 'gps' ? 'Mijn locatie' : 'op de kaart'
-  }
+  } else if (staat.modus === 'route') eindNaam = bron === 'zoek' ? zoekNaam : 'op de kaart'
   // nieuwe interface: een tik verplaatst de start van een rondje (geen keerpunt)
   if (staat.modus === 'rondje') staat.punten = keerpunt ? [staat.punten[0], p] : [p]
   else if (staat.modus === 'station' || tekenModus()) staat.punten = [p]
@@ -859,11 +874,16 @@ function verbergZoek() {
   zoekTreffers = []
 }
 let zoekNaam = ''
+let zoekDoel = 'start' // A naar B: zoekt de gebruiker de start of het eind?
 function kiesTreffer(t) {
   zoekNaam = t.naam
-  if (UI_NIEUW) el('zoekplek').hidden = true
+  if (UI_NIEUW) el('zoekplek').hidden = el('eindzoekplek').hidden = true
   el('zoek').value = ''
   verbergZoek()
+  if (UI_NIEUW && zoekDoel === 'eind' && staat.modus === 'route' && staat.punten.length) {
+    toonOpKaart(t.punt, Math.max(kaart.getZoom(), 15))
+    return zetEind(t.punt, t.naam)
+  }
   if (UI_NIEUW) toonOpKaart(t.punt, Math.max(kaart.getZoom(), 15))
   else kaart.setView(t.punt, Math.max(kaart.getZoom(), 15))
   voegPuntToe(t.punt, 'zoek')
@@ -1103,6 +1123,7 @@ el('opnieuw').addEventListener('click', () => {
   staat.vlak = null
   staat.lijn = null
   startNaam = ''
+  eindNaam = ''
   binnen = null
   sluitToast()
   uitslag = null
@@ -1123,11 +1144,13 @@ el('opnieuw').addEventListener('click', () => {
 })
 const main = document.querySelector('main')
 el('nieuw').addEventListener('click', () => el('opnieuw').click())
-el('keerom').addEventListener('click', () => {
+el('keerom').addEventListener('click', keerOm)
+function keerOm() {
   onthoud()
   staat.punten.reverse()
+  ;[startNaam, eindNaam] = [eindNaam || 'op de kaart', startNaam || 'op de kaart']
   puntenGewijzigd()
-})
+}
 el('wis').addEventListener('click', () => {
   onthoud()
   staat.punten = []
@@ -3005,6 +3028,8 @@ const SOORT_SLEUTEL = 'nopaves.soort'
 const PLANTEKST = { rondje: 'Plan rondje', station: 'Zoek routes naar stations', route: 'Plan route' }
 let binnen = null // {naam, ring: [[lat, lon], ...], bron}: Rondjes in dit gebied (UX fase 3)
 let startNaam = '' // hoe de start heet in de startregel: Mijn locatie, een zoektreffer, of op de kaart
+let eindNaam = '' // A naar B: hoe het eind heet in de eindregel
+let aanpassenOpen = false // na het plannen: staat het planblok open (knop Aanpassen)?
 
 const vasteSoort = () => UI_NIEUW && VAST.has(staat.modus)
 function leesSoort() {
@@ -3052,15 +3077,35 @@ function voorkeurSamenvatting() {
 function tekenStartregel() {
   const r = el('startregel')
   const n = staat.punten.length
-  const knoppen = '<span class="startknoppen"><button type="button" class="klein" data-start="locatie" aria-label="Gebruik mijn locatie">' + ico('locatie') + '</button><button type="button" class="klein" data-start="zoek" aria-label="Zoek een plek">' + ico('zoek') + '</button></span>'
+  // nog geen start: de twee manieren met tekst erbij (eerste bezoek: niet alleen tikken op heel Nederland)
+  const knoppen = '<span class="startknoppen">' +
+    `<button type="button" class="klein" data-start="locatie" aria-label="Gebruik mijn locatie">${ico('locatie')}${n ? '' : '<span class="knoptekst">Mijn locatie</span>'}</button>` +
+    `<button type="button" class="klein" data-start="zoek" aria-label="Zoek een plek">${ico('zoek')}${n ? '' : '<span class="knoptekst">Zoek</span>'}</button></span>`
   let tekst
   if (staat.modus === 'route') {
-    if (!n) tekst = '<b>Tik je start op de kaart</b><small>of gebruik je locatie of zoek</small>'
-    else if (n === 1) tekst = `<b>Start: ${veilig(startNaam || 'op de kaart')}</b><small>tik nu het eindpunt op de kaart</small>`
-    else tekst = `<b>Start: ${veilig(startNaam || 'op de kaart')}</b><small>${n > 2 ? `${n - 2} tussenpunt${n > 3 ? 'en' : ''} · ` : ''}eind op de kaart · sleep om te verschuiven</small>`
-  } else if (!n) tekst = '<b>Tik op de kaart of gebruik je locatie</b><small>daar begint je route</small>'
+    if (!n) tekst = '<b>Start</b><small>tik op de kaart, of:</small>'
+    else tekst = `<b>Start: ${veilig(startNaam || 'op de kaart')}</b><small>sleep om te verschuiven</small>`
+  } else if (!n) tekst = '<b>Waar begin je?</b><small>tik op de kaart, of:</small>'
   else tekst = `<b>Start: ${veilig(startNaam || 'op de kaart')}</b><small>sleep de pin om te verschuiven</small>`
+  r.classList.toggle('leeg', !n)
   r.innerHTML = `<span class="startico">${ico('start')}</span><span class="starttekst">${tekst}</span>${knoppen}`
+  tekenEindregel()
+}
+/** A naar B: het eind in een eigen regel, met dezelfde knoppen (locatie, zoeken) en Keer om. */
+function tekenEindregel() {
+  const r = el('eindregel')
+  const route = staat.modus === 'route' && VAST.has(staat.modus)
+  r.hidden = !route
+  if (!route) { el('eindzoekplek').hidden = true; return }
+  const n = staat.punten.length
+  const tussen = n > 2 ? `${n - 2} tussenpunt${n > 3 ? 'en' : ''} · ` : ''
+  const tekst = n >= 2 ? `<b>Eind: ${veilig(eindNaam || 'op de kaart')}</b><small>${tussen}sleep om te verschuiven</small>`
+    : n === 1 ? '<b>Eind</b><small>tik op de kaart, of:</small>' : '<b>Eind</b><small>kies eerst je start</small>'
+  const uit = n ? '' : ' disabled'
+  r.innerHTML = `<span class="startico">${ico('vlag')}</span><span class="starttekst">${tekst}</span><span class="startknoppen">` +
+    (n >= 2 ? `<button type="button" class="klein" data-eind="keerom" aria-label="Keer om: start wordt eind">${ico('keerom')}</button>` : '') +
+    `<button type="button" class="klein" data-eind="locatie" aria-label="Mijn locatie als eind"${uit}>${ico('locatie')}</button>` +
+    `<button type="button" class="klein" data-eind="zoek" aria-label="Zoek het eind"${uit}>${ico('zoek')}</button></span>`
 }
 
 // afstand in km, of (met een tempo) in minuten: de planner krijgt dan km = minuten ÷ tempo
@@ -3130,8 +3175,10 @@ function werkPlankaart() {
   const meerOpen = !opSpoor || el('soortkeuze').querySelector('[data-soort="meer"]').getAttribute('aria-expanded') === 'true'
   el('meerlijst').hidden = !meerOpen
   for (const b of el('meerlijst').querySelectorAll('[data-meer]')) b.setAttribute('aria-pressed', String(b.dataset.meer === staat.modus))
-  el('pkregels').hidden = !vast
-  el('planKnop').hidden = !vast
+  // Meer open: alleen de lijst, zodat je niet tegelijk 'Plan route' van de vorige soort ziet
+  const meerUitgeklapt = vast && el('soortkeuze').querySelector('[data-soort="meer"]').getAttribute('aria-expanded') === 'true'
+  el('pkregels').hidden = !vast || meerUitgeklapt
+  el('planKnop').hidden = !vast || meerUitgeklapt
   if (vast) {
     tekenStartregel()
     if (binnen && (staat.modus !== 'rondje' || !staat.punten.length || !Gebieden.puntInRing([staat.punten[0][1], staat.punten[0][0]], binnen.ring.map(([a, b]) => [b, a])))) binnen = null
@@ -3154,7 +3201,32 @@ function werkPlankaart() {
   if (uitslag && !resultaat.hidden) {
     if (el('plankaart').previousElementSibling !== resultaat) resultaat.after(el('plankaart'))
   } else if (el('plankaart').nextElementSibling !== el('invoer')) el('invoer').before(el('plankaart'))
-  el('plankaart').classList.toggle('aanpassen', !!uitslag && !resultaat.hidden)
+  const aanpassen = !!uitslag && !resultaat.hidden
+  el('plankaart').classList.toggle('aanpassen', aanpassen)
+  // na het plannen: één knop "Aanpassen" onder de route; het planblok klapt pas open als je erom vraagt
+  let knop = el('aanpassenKnop')
+  if (!knop) {
+    knop = document.createElement('button')
+    knop.type = 'button'
+    knop.id = 'aanpassenKnop'
+    knop.className = 'aanpasknop'
+    knop.setAttribute('aria-controls', 'plankaart')
+    knop.innerHTML = ico('potlood') + '<span>Aanpassen</span>'
+    knop.addEventListener('click', () => {
+      aanpassenOpen = !aanpassenOpen
+      werkPlankaart()
+      if (aanpassenOpen) el('plankaart').scrollIntoView({ block: 'nearest' })
+    })
+  }
+  if (aanpassen) {
+    if (knop.nextElementSibling !== el('plankaart')) el('plankaart').before(knop)
+    knop.hidden = false
+    knop.setAttribute('aria-expanded', String(aanpassenOpen))
+    el('plankaart').hidden = !aanpassenOpen
+  } else {
+    knop.hidden = true
+    aanpassenOpen = false
+  }
   if (sheet) requestAnimationFrame(() => sheet.herbereken())
 }
 
@@ -3202,18 +3274,26 @@ function kiesSoort(s) {
   werkPlankaart()
 }
 
+/** Mijn routes (en GPX openen): een vaste knop in de kop, want dat zoek je terug; het is geen manier van plannen. */
+function toonMijn(open = el('mijnplek').hidden) {
+  const plek = el('mijnplek')
+  plek.hidden = !open
+  el('mijnKnop').setAttribute('aria-expanded', String(open))
+  if (!open) return
+  const routes = el('mijnRoutes') // de lijst zelf verhuist mee (niet weggooien met innerHTML)
+  plek.replaceChildren()
+  plek.insertAdjacentHTML('beforeend', '<div class="mijnkop"><h2>Mijn routes</h2><button type="button" class="klein" id="mijnGpx">' + ico('map') + 'GPX openen</button></div>')
+  plek.appendChild(routes)
+  tekenBewaard()
+  if (!bewaardeRoutes().length) plek.insertAdjacentHTML('beforeend', '<p class="noot">Nog geen bewaarde routes. Na het plannen: Bewaar.</p>')
+  plek.querySelector('#mijnGpx').addEventListener('click', () => el('gpxBestand').click())
+  if (sheet && sheet.actief() && sheet.stand() === 'piek') sheet.zet('half')
+  plek.scrollIntoView({ block: 'nearest' })
+}
 function kiesMeer(wat) {
   if (stopper) return
   if (wat === 'gpx') return el('gpxBestand').click()
-  if (wat === 'mijn') {
-    const plek = el('mijnplek')
-    plek.hidden = !plek.hidden
-    if (!plek.hidden) plek.appendChild(el('mijnRoutes'))
-    tekenBewaard()
-    if (!bewaardeRoutes().length) plek.innerHTML = '<p class="noot">Nog geen bewaarde routes. Na het plannen: Bewaar.</p>'
-    if (sheet && sheet.actief() && sheet.stand() === 'piek') sheet.zet('half')
-    return
-  }
+  if (wat === 'mijn') return toonMijn()
   zetModus(wat)
   toonStap(2)
   werkPlankaart()
@@ -3247,6 +3327,27 @@ function startOpLocatie(stil = false, alleenAls = null) {
       toonOpKaart(p, Math.max(kaart.getZoom(), 14))
     },
     () => stil || toonFout('Je locatie is niet beschikbaar. Geef de browser toestemming, of tik zelf een plek.'),
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+  )
+}
+
+/** A naar B: zet (of verplaats) het eind; tussenpunten blijven staan. */
+function zetEind(p, naam) {
+  if (!inNederland(p)) return toonFout('Dat punt ligt buiten Nederland. De officiële kaart en de luchtfoto dekken alleen Nederland.')
+  if (inGrootWater(p)) return toonFout(WATERTEKST)
+  if (!staat.punten.length) return
+  toonFout('')
+  onthoud()
+  if (staat.punten.length === 1) staat.punten.push(p)
+  else staat.punten[staat.punten.length - 1] = p
+  eindNaam = naam
+  puntenGewijzigd()
+}
+function eindOpLocatie() {
+  if (!navigator.geolocation) return toonFout('Deze browser geeft geen locatie door.')
+  navigator.geolocation.getCurrentPosition(
+    (pos) => zetEind([pos.coords.latitude, pos.coords.longitude], 'Mijn locatie'),
+    () => toonFout('Je locatie is niet beschikbaar. Geef de browser toestemming, of tik zelf een plek.'),
     { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
   )
 }
@@ -3409,6 +3510,7 @@ function startNieuweUi() {
   })
   // kopknoppen: Nieuw in plaats van ↺, thema in de voorkeuren
   el('nieuwKnop').addEventListener('click', () => el('opnieuw').click())
+  el('mijnKnop').addEventListener('click', () => toonMijn())
   el('sluitSheet').addEventListener('click', () => sheet && sheet.zet('piek'))
   // soort, meer, start, afstand
   el('soortkeuze').addEventListener('click', (e) => {
@@ -3435,19 +3537,33 @@ function startNieuweUi() {
   Modus.bijWissel(() => { sheetInGeschiedenis = false })
   Modus.bijKaart(() => { const c = kaart.getCenter(); return kaart.getZoom() >= 9 ? [c.lat, c.lng, kaart.getZoom()] : null })
   Modus.start()
+  /** Het zoekveld onder de start- of de eindregel (er is er één, hij verhuist mee). */
+  const openZoek = (doel) => {
+    zoekDoel = doel
+    const plek = el(doel === 'eind' ? 'eindzoekplek' : 'zoekplek')
+    const ander = el(doel === 'eind' ? 'zoekplek' : 'eindzoekplek')
+    const open = plek.hidden || !plek.contains(document.querySelector('.zoek'))
+    ander.hidden = true
+    if (open) plek.appendChild(document.querySelector('.zoek'))
+    plek.hidden = !open
+    if (open) {
+      el('zoek').placeholder = doel === 'eind' ? 'Zoek het eind: plek, adres of postcode' : 'Zoek een plek, adres of postcode'
+      if (sheet && sheet.actief() && sheet.stand() === 'piek') sheet.zet('half')
+      el('zoek').focus()
+    }
+  }
   el('startregel').addEventListener('click', (e) => {
     const b = e.target.closest('[data-start]')
     if (!b) return
     if (b.dataset.start === 'locatie') startOpLocatie()
-    else {
-      const plek = el('zoekplek')
-      if (!plek.firstChild) plek.appendChild(document.querySelector('.zoek'))
-      plek.hidden = !plek.hidden
-      if (!plek.hidden) {
-        if (sheet && sheet.actief() && sheet.stand() === 'piek') sheet.zet('half')
-        el('zoek').focus()
-      }
-    }
+    else openZoek('start')
+  })
+  el('eindregel').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-eind]')
+    if (!b || b.disabled) return
+    if (b.dataset.eind === 'keerom') keerOm()
+    else if (b.dataset.eind === 'locatie') eindOpLocatie()
+    else openZoek('eind')
   })
   houdVast(el('kmMin'), () => stapAfstand(-1))
   houdVast(el('kmPlus'), () => stapAfstand(1))

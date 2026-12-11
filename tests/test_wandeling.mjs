@@ -123,8 +123,7 @@ stap('4. rondjes in een gebied: lang drukken in Meijendel, Rondjes in Meijendel 
 // ---- 5b. Terugvinden ----
 await p.locator('#binnenWeg').click().catch(() => {})
 await p.locator('#nieuwKnop').click()
-await p.locator('[data-soort="meer"]').click()
-await p.locator('#meerlijst [data-meer="mijn"]').click()
+await p.locator('#mijnKnop').click()
 const rij = p.locator('#bewaardlijst li', { hasText: naam })
 await rij.waitFor({ timeout: 5000 })
 await foto('5b-mijn-routes')
