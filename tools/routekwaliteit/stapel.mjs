@@ -8,6 +8,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { toeval } from './maakset.mjs'
+import { MEET_ZOOM } from './score.mjs'
+import { natuurLangs } from '../../public/kamperen/natuur.js'
 
 const pct = (x) => (x == null ? null : Math.round(x * 100))
 const SOORT = { rondje: 'rondje', etappe: 'van A naar B' }
@@ -55,6 +57,15 @@ if (isMain) {
   const lijnenMap = opt('lijnen')
   if (lijnenMap) {
     const lijnen = fs.readdirSync(lijnenMap).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(lijnenMap, f), 'utf8')))
+    // beide lijnen opnieuw meten met de natuurmaat van nu (MEET_ZOOM), zodat de keuze en de cijfers kloppen
+    const { natuurTegel } = await import('../../public/bronnen.js')
+    for (const l of lijnen) {
+      for (const r of [l.eigen, l.ref]) {
+        if (!r.coords) continue
+        const nat = await natuurLangs(r.coords, natuurTegel, { zoom: MEET_ZOOM })
+        if (nat && nat.compleet) r.natuur = nat.natuur
+      }
+    }
     for (const l of kiesParen(lijnen, +opt('paren', 15))) {
       const g = l.geval
       const naar = g.soort === 'rondje' ? g.start.coords : g.eind.coords

@@ -43,6 +43,11 @@ werkt ook), `?stations=ringen` en
 sinds v1.1.0 de standaard, buiten de regio valt de app vanzelf terug op de tegels). **Elke nieuwe handeling krijgt een Playwright-test die via de knoppen werkt**, niet via
 `window.onverhard`.
 
+**Wanneer Playwright draaien** (Oscar, 11 dec 2026): alleen vlak voor online zetten, niet bij elke stap. Verbeterrondes
+van de router (routekwaliteitslus) draaien de unit-tests, de routecheck en de ratel; Playwright pas als de PR klaar
+is voor review. CI doet hetzelfde: bij een concept-PR alleen unit-tests en lint, Playwright zodra de PR klaar is
+voor review (en op main). Raakt een stap de interface, dan wel Playwright (en de stappen onder "Skills en werkwijze").
+
 ## De graaf
 
 `tools/graaf/bouw.mjs` bouwt de vooraf bewerkte routegraaf (nu alleen regio Delft, 48 blokken) uit

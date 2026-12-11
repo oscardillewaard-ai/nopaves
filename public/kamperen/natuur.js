@@ -83,8 +83,15 @@ export async function natuurLangs(coords, haalTegel, { zoom = NATUUR_ZOOM } = {}
   let inPark = 0
   let inBebouwd = 0
   const namen = new Map()
-  for (const t of perTegel.values()) {
-    const vlakken = await haalTegel(zoom, t.x, t.y)
+  // de tegels acht tegelijk ophalen (op zoom 14 zijn het er tientallen per dag); daarna in vaste volgorde tellen
+  const tegels = [...perTegel.values()]
+  const geladen = new Map()
+  for (let i = 0; i < tegels.length; i += 8) {
+    const delen = await Promise.all(tegels.slice(i, i + 8).map((t) => haalTegel(zoom, t.x, t.y)))
+    delen.forEach((v, j) => geladen.set(tegels[i + j], v))
+  }
+  for (const t of tegels) {
+    const vlakken = geladen.get(t)
     if (!vlakken) { compleet = false; continue }
     const lijst = vlakken.filter((v) => (v.type === 'park' && NATUURGEBIED.has(v.klasse)) || v.type === 'natuurvlak').map((v) => ({ ...v, bb: omhulling(v.ringen) }))
     const bebouwd = vlakken.filter((v) => v.type === 'bebouwd').map((v) => ({ ...v, bb: omhulling(v.ringen) }))
