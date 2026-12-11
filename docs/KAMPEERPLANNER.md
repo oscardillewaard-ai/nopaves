@@ -15,8 +15,8 @@
   komt uit dezelfde kaarttegels als de kaart. Al vóór het routeren schat hij dat langs de rechte lijn, zodat hij
   eerst de dagen door het bos uitrekent. Zichtbaar bij elke dag: "62% natuur: Veluwe".
 - **Nachten met echte dagafstanden**, rond je km per dag (de routegids: 15–20 km). De Brabant-tocht uit de gids
-  ging van 4 × 9 km door Tilburg naar 17 / 22 / 16 / 16 km via de Oisterwijkse bossen en Morgenrood: verhard van
-  31% naar 12%, natuur van 14% naar 37%. Een groene omweg maakt een dag nooit langer dan je doel.
+  ging van 4 × 9 km door Tilburg naar 17 / 22 / 17 / 16 km via de Oisterwijkse bossen en Morgenrood: verhard van
+  31% naar 15%, natuur van 14% naar 38%. Een groene omweg maakt een dag nooit langer dan je doel.
 - **Fouten in de testset: van 10 naar 1.** Die ene is Oscars eigen tocht met vaste nachten (dag 1 is 28,6 km).
 
 **De rest van de opdracht.**
