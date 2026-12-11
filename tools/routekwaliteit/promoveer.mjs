@@ -24,7 +24,8 @@ if (isMain) {
   const perId = new Map(set.gevallen.map((g) => [g.id, g]))
   const gevonden = fs.existsSync(GEVONDEN) ? JSON.parse(fs.readFileSync(GEVONDEN, 'utf8')) : { versie: 'gevonden', gebieden: [], gevallen: [] }
   const al = new Set(gevonden.gevallen.map((g) => g.id))
-  const nieuw = kiesVondsten(lees(uit), +max).filter((u) => !al.has(u.id))
+  // eerst wat er al in staat (of niet in deze set zit) eruit, dan de beste kiezen: anders vullen oude vondsten de plekken
+  const nieuw = kiesVondsten(lees(uit).filter((u) => !al.has(u.id) && perId.has(u.id)), +max)
   for (const u of nieuw) {
     const g = perId.get(u.id)
     const deel = toeval(u.id)() < 0.2 ? 'controle' : 'oefen'

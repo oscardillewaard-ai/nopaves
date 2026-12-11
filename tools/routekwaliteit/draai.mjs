@@ -58,9 +58,10 @@ async function draaiTocht(g, { routeer, t0 }) {
     meldingen: (u.voorstel && u.voorstel.voorstellen[0] && u.voorstel.voorstellen[0].meldingen) || [],
     km: +ok.reduce((s, d) => s + d.km, 0).toFixed(2),
     score: ok.length ? +Math.min(gem('score'), ...ok.map((d) => d.score + 15)).toFixed(1) : null, // één slechte dag telt zwaar
-    natuur: gem('natuur'), verhard: gem('verhard'), aanbod: gem('aanbod'), natuurGat: ok.length ? Math.max(...ok.map((d) => d.natuurGat ?? -1)) : null,
+    natuur: gem('natuur'), verhard: gem('verhard'), aanbod: gem('aanbod'), natuurGat: (() => { const g = ok.map((d) => d.natuurGat).filter((x) => x != null); return g.length ? Math.max(...g) : null })(),
     inGebied: null, natuurCompleet: true,
-    oordeel: b.oordeel.oordeel, fouten: dagen.flatMap((d) => (d.fouten || []).map((f) => `dag ${d.dag}: ${f}`)), waarschuwingen: dagen.flatMap((d) => (d.waarschuwingen || []).map((f) => `dag ${d.dag}: ${f}`)),
+    // een dag zonder route is een fout, ook al heeft hij geen rapport (oordeelTocht slaat hem over)
+    oordeel: dagen.some((d) => d.fout) ? 'fout' : b.oordeel.oordeel, fouten: dagen.flatMap((d) => (d.fouten || (d.fout ? [d.fout] : [])).map((f) => `dag ${d.dag}: ${f}`)), waarschuwingen: dagen.flatMap((d) => (d.waarschuwingen || []).map((f) => `dag ${d.dag}: ${f}`)),
     dagen: dagen.map(({ coords: _c, ...rest }) => rest),
     coords: dagen.flatMap((d) => d.coords || []),
   }

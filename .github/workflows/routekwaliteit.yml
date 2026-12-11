@@ -14,6 +14,9 @@ on:
       - 'public/blokgraaf.js'
       - 'public/bronnen.js'
       - 'public/kern.js'
+      - 'public/rekenen.js'
+      - 'public/rekenwerker.js'
+      - 'public/hoogte.js'
       - 'public/osmtegels.js'
       - 'public/graaf-nl/goedgekeurd.txt'
       - 'tools/routecheck/**'
@@ -119,6 +122,7 @@ jobs:
           merge-multiple: true
       - name: Voor en na, en de ratel
         run: |
+          set -o pipefail
           node tools/routekwaliteit/tabel.mjs uit/basis uit/pr | tee uit/tabel.md
           cat uit/tabel.md >> "$GITHUB_STEP_SUMMARY"
           ! grep -q '^Ratel: ROOD' uit/tabel.md

@@ -13,6 +13,7 @@
 // nulmeting. De gebieden gaan vereenvoudigd mee (±50 m), zodat de runner kan meten hoeveel van een route door
 // het gebied zelf loopt.
 import fs from 'node:fs'
+import path from 'node:path'
 import * as Geo from '../../public/kamperen/geo.js'
 import { puntInVeelhoek } from '../../public/gebieden.js'
 
@@ -233,7 +234,7 @@ if (isMain) {
   const uit = process.argv[2] || 'tools/routekwaliteit/sets/natura2000-v1.json'
   const json = process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3], 'utf8')) : await (await fetch(PDOK)).json()
   const set = maakSet(json.features, laadPoi())
-  fs.mkdirSync(new URL('.', `file://${fs.realpathSync('.')}/${uit}`), { recursive: true })
+  fs.mkdirSync(path.dirname(path.resolve(uit)), { recursive: true })
   fs.writeFileSync(uit, JSON.stringify(set))
   const n = (d) => set.gevallen.filter((g) => g.deel === d).length
   console.log(`${set.gebieden.length} gebieden, ${set.gevallen.length} gevallen (oefen ${n('oefen')}, controle ${n('controle')}), ${set.overgeslagen.length} overgeslagen; ${(fs.statSync(uit).size / 1024).toFixed(0)} kB`)

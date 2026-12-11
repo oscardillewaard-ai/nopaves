@@ -83,7 +83,8 @@ if (isMain) {
         for (const d of u.dagen) if (d.route) d.route.natuur = await natuurLangs(d.route.coords, natuurTegel)
         const b = beoordeelTocht(u)
         dagScores = b.rapporten.map((r, i) => (r ? gidsscore(r, { doelKm: u.dagen[i].doel || doelKm }).score : null))
-        nieuweFouten = b.oordeel.fouten
+        // een dag zonder route telt als fout: tochtScore en oordeelTocht slaan hem anders stil over
+        nieuweFouten = b.oordeel.fouten + b.rapporten.filter((r) => !r).length
         nieuw = tochtScore(dagScores)
       } catch (fout) {
         console.log(`${t.id}: FOUT ${fout.message}`)
