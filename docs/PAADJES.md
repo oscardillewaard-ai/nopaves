@@ -44,7 +44,7 @@ Daarom in twee sporen:
 | 2 Tokens en thema's | deels klaar (spoor A): kleuren en kaarten; de keuze in de interface volgt in spoor B | zie hieronder |
 | 3 Contrast meten | klaar (op de tokens; tegen echte schermen in stap 6) | `tools/ontwerp/themacontrast.mjs`, test `tests/test_themas.mjs` |
 | 4 Logo | klaar | [logo/paadjes/README.md](logo/paadjes/README.md); iconen staan in `public/icons/` (zelfde namen). De service worker moet nog een nieuwe cacheversie krijgen (spoor B, sw.js) |
-| 5 Nieuwe naam doorvoeren | open (spoor B) | |
+| 5 Nieuwe naam doorvoeren | deels klaar (spoor A): `public/opslag.js` (sleutels en offline tochten kopiëren, oud blijft staan) en `public/thema.js` (zes thema's, kaart donker, oude keuze telt mee), met test `tests/test_paadjes_opslag.mjs`; koppelen en teksten in spoor B | |
 | 6 Testen | open (spoor B) | |
 | 7 Projectskill paadjes-huisstijl | open (spoor B) | |
 

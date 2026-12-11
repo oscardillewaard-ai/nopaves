@@ -7,7 +7,7 @@
   "scripts": {
     "serve": "python3 tools/serve.py",
     "test": "npm run test:unit && npm run lint",
-    "test:unit": "node --test tests/test_web_kern.mjs tests/test_bgt.mjs tests/test_kamperen_*.mjs tests/test_themas.mjs",
+    "test:unit": "node --test tests/test_web_kern.mjs tests/test_bgt.mjs tests/test_kamperen_*.mjs tests/test_themas.mjs tests/test_paadjes_opslag.mjs",
     "test:graaf": "node --test tests/test_samenvoeg.mjs",
     "test:kamperen": "node --test tests/test_kamperen_*.mjs",
     "test:pbf": "node --test tests/test_pbf.mjs",
