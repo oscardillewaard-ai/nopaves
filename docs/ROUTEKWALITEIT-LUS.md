@@ -1,8 +1,8 @@
 # Routekwaliteit: een lus die blijft testen en verbeteren
 
-Voorstel en eerste bouw, 11 dec 2026. Oscar koos de hele lus (fase A tot en met D): "op steeds andere plekken
-andere routes testen met verschillende parameters, kijken wat er niet goed gaat, en dat net zo lang doen tot hij
-perfect is." Gebouwd bovenop ronde 2 (PR 42); de routercode zelf raakt dit werk niet aan.
+Voorstel en eerste bouw, 11 dec 2026. De eigenaar koos de hele lus (fase A tot en met D). Het doel: steeds op
+nieuwe plekken nieuwe routes testen met wisselende instellingen, zien wat er misgaat en blijven verbeteren tot de
+router zo goed is als hij kan worden. Gebouwd bovenop ronde 2 (PR 42).
 
 Bij elke bewering staat of hij **gecontroleerd** is (gemeten, gelezen in de code of de bron) of een **aanname**.
 

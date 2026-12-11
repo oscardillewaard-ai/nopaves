@@ -6,8 +6,8 @@ description: Eén ronde van de doorlopende routekwaliteitslus van Nopav.es: de v
 
 # Routelus: één ronde verbeteren
 
-Doel van Oscar: "op steeds andere plekken andere routes testen met verschillende parameters, kijken wat er niet goed
-gaat, en dat net zo lang doen tot hij perfect is." Leidraad zijn de criteria van de routegids: ongeveer 15–22 km per
+Het doel: steeds op nieuwe plekken nieuwe routes testen met wisselende instellingen, zien wat er misgaat en blijven
+verbeteren tot de router zo goed is als hij kan worden. Leidraad zijn de criteria van de routegids: ongeveer 15–22 km per
 dag, zoveel mogelijk natuur en onverhard, weinig bebouwing en drukke wegen. En: zo onafhankelijk mogelijk van
 BRouter.
 
