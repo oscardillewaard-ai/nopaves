@@ -455,6 +455,81 @@ await pl.screenshot({ path: path.join(map, `kamperen_vast_${soort}.png`) })
 stap('vaste camping: twee dagrondjes van ~14 km, een ander rondje op dag 2')
 await pl.context().close()
 
+// ---- kant-en-klare tochten per nationaal park (docs/TOCHTEN.md) ----
+{
+  const actueel = JSON.parse(fs.readFileSync(new URL('../public/tochten/actueel.json', import.meta.url), 'utf8'))
+  const index = JSON.parse(fs.readFileSync(new URL(`../public/tochten/${actueel.index}`, import.meta.url), 'utf8'))
+  const kp = await nieuwePagina()
+  await kp.click('[data-actie="kant-open"]')
+  await kp.waitForSelector('.kantlijst .gebiedknop', { timeout: 15000 })
+  assert.equal(await kp.locator('.kop').textContent(), 'Kant-en-klare tochten')
+  const metTocht = index.gebieden.filter((g) => g.aantal)
+  assert.equal(await kp.locator('.gebiedknop').count(), metTocht.length, 'elk gebied met een tocht staat in de lijst')
+  assert.match(kp.url(), /#kant$/, 'het adres zegt waar je bent')
+  await kp.waitForTimeout(400)
+  await kp.screenshot({ path: path.join(map, `kamperen_kant-gebieden_${soort}.png`) })
+  // filter: 3 nachten laat alleen gebieden met een tocht van 3 nachten zien; nog een tik zet het filter uit
+  await kp.click('[data-actie="kant-nachten"][data-n="3"]')
+  const drie = new Set(index.tochten.filter((t) => t.nachten === 3).map((t) => t.gebied)).size
+  assert.equal(await kp.locator('.gebiedknop').count(), drie, 'filter op 3 nachten')
+  await kp.click('[data-actie="kant-nachten"][data-n="3"]')
+  assert.equal(await kp.locator('.gebiedknop').count(), metTocht.length, 'filter weer uit')
+  // een gebied: zijn tochten, met een letter die ook op de kaart staat
+  const g = metTocht.slice().sort((a, b) => b.aantal - a.aantal)[0]
+  await kp.click(`[data-actie="kant-gebied"][data-id="${g.id}"]`)
+  await kp.waitForSelector('[data-actie="kant-tocht"]')
+  assert.equal(await kp.locator('.kop').textContent(), g.naam)
+  assert.equal(await kp.locator('[data-actie="kant-tocht"]').count(), g.aantal, 'alle tochten van het gebied')
+  assert.match(kp.url(), new RegExp(`#kant=${g.id}$`))
+  await kp.waitForSelector('.letterpin', { timeout: 15000 })
+  await kp.waitForTimeout(400)
+  await kp.screenshot({ path: path.join(map, `kamperen_kant-gebied_${soort}.png`) })
+  // een tocht: dagen, slaapplekken, GPX
+  const t = index.tochten.filter((x) => x.gebied === g.id)[0]
+  await kp.click(`[data-actie="kant-tocht"][data-id="${t.id}"]`)
+  await kp.waitForSelector('[data-actie="kant-lopen"]')
+  assert.equal(await kp.locator('.dagen > .dag').count(), t.nachten + 1, 'een dag meer dan nachten')
+  assert.equal(await kp.locator('.dagen .nacht').count(), t.nachten, 'elke nacht een slaapplek')
+  assert.match(await kp.locator('.totaal').textContent(), new RegExp(`${Math.round(t.km)}\\s*km`))
+  const [dl] = await Promise.all([kp.waitForEvent('download'), kp.click('[data-actie="kant-gpx"]')])
+  const gpxTekst = fs.readFileSync(await dl.path(), 'utf8')
+  assert.equal((gpxTekst.match(/<trk>/g) || []).length, t.nachten + 1, 'GPX: een track per dag')
+  assert.equal((gpxTekst.match(/<wpt[^>]*>[\s\S]*?Campground/g) || []).length, t.nachten, 'GPX: de slaapplekken')
+  await kp.waitForTimeout(400)
+  await kp.screenshot({ path: path.join(map, `kamperen_kant-tocht_${soort}.png`) })
+  stap(`kant-en-klare tochten: ${metTocht.length} gebieden, filter, ${g.naam} (${g.aantal} tochten), een tocht met GPX`)
+  // terug: naar het gebied, naar alle parken, naar zelf plannen
+  await kp.click(`.terug[data-actie="kant-gebied"]`)
+  await kp.waitForSelector('[data-actie="kant-tocht"]')
+  await kp.click('[data-actie="kant-alle"]')
+  await kp.waitForSelector('.gebiedknop')
+  await kp.click('[data-actie="kant-sluit"]')
+  await kp.waitForSelector('#telling')
+  stap('kant-en-klare tochten: terug naar het gebied, alle parken en zelf plannen')
+  // een gedeelde link opent de tocht, en "Deze tocht lopen" zet hem in de planner
+  const kTab = kp.context().pages().at(-1) // het tabblad (kp zelf wijst naar het vlak)
+  await kp.goto('about:blank') // alleen de hash veranderen laadt de pagina niet opnieuw
+  await kp.goto(`${basis}?graaf=vooraf&modus=kamperen#kant=${t.id}`)
+  await kTab.frameLocator('#kampvak').locator('[data-actie="kant-lopen"]').waitFor({ timeout: 20000 })
+  assert.match(await kp.locator('.kop').textContent(), /nacht/)
+  await kp.waitForFunction(() => window.kamperen && window.kamperen.st.alle.length > 0, null, { timeout: 30000 })
+  await kp.click('[data-actie="kant-lopen"]')
+  await kp.waitForSelector('[data-actie="dag"]')
+  assert.equal(await kp.locator('[data-actie="dag"]').count(), t.nachten + 1, 'de planner heeft dezelfde dagen')
+  assert.match(await kp.locator('.dagen').textContent(), new RegExp(t.begin.naam.replace(/^Station /, '').split(' ')[0]), 'begin van de tocht')
+  await kTab.waitForFunction(() => /#tocht=/.test(location.href), null, { timeout: 5000 }) // nu is het jouw tocht
+  stap('kant-en-klare tochten: link naar een tocht, en "Deze tocht lopen" zet hem in de planner')
+  // fout: de tochten laden niet
+  await kp.context().route(/tochten\/actueel\.json/, (r) => r.fulfill({ status: 503, body: '' }))
+  await kp.goto('about:blank')
+  await kp.goto(`${basis}?graaf=vooraf&modus=kamperen#kant`)
+  await kTab.frameLocator('#kampvak').locator('.melding.fout').waitFor({ timeout: 20000 })
+  assert.match(await kp.locator('.melding.fout').textContent(), /konden niet laden/)
+  assert.equal(await kp.locator('[data-actie="kant-open"]').count(), 1, 'opnieuw proberen')
+  stap('kant-en-klare tochten: een melding met opnieuw proberen als ze niet laden')
+  await kp.context().close()
+}
+
 assert.deepEqual(fouten, [], 'geen fouten in de console')
 await browser.close()
 console.log(`klaar (${soort})`)

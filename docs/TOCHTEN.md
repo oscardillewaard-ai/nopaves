@@ -8,24 +8,37 @@ ze goedkeurt.
 
 Begint een sessie met "ga verder": lees dit bestand en ga verder bij de eerste stap in de status die niet `klaar` is.
 Werkbranch: `claude/project-thread-9690u7` (de omgeving dwingt hem af; PR-titel `feat: kant-en-klare tochten`).
-Afspraak (coordinator, 11 dec): tot ronde 2 (`claude/project-thread-mgm2df`) is samengevoegd alleen ontwerp en
-documentatie; geen `app.js`, `index.html` of `public/kamperen/`, en geen echte set tochten. Volgorde van online zetten
+Ronde 2 (`claude/project-thread-mgm2df`, PR 42) is in deze branch gemerged; Oscar liet ons op 11 dec doorgaan zonder op de
+merge te wachten. Wijzigingen aan `app.js` en `index.html`: geen (Paadjes bouwt daarop). Volgorde van online zetten
 (Oscar, 11 dec): eerst ronde 2, dan Paadjes, dan deze tochten als laatste.
+
+De set opnieuw maken (graaf `public/graaf-nl/` lokaal nodig, zie "Keuzes en aannames"):
+
+```bash
+python3 -I tools/tochten/gebieden.py /tmp/np/np.json tools/tochten/gebieden-def.json > public/tochten/gebieden.json
+NODE_USE_ENV_PROXY=1 node --max-old-space-size=8000 tools/tochten/maak.mjs /tmp/tochten          # alle gebieden, ~25 min
+SOORT=lijn-3n node … tools/tochten/maak.mjs /tmp/tochten van-gogh                                  # één soort in één gebied
+CHROMIUM_PAD=/opt/pw-browsers/chromium node tools/tochten/beelden.mjs /tmp/tochten                 # kaartbeeld per tocht
+node tools/tochten/schrijf.mjs /tmp/tochten t20261211-1 [--zonder id,id]                         # naar public/tochten/
+```
+
+(`/tmp/np/np.json`: `https://api.pdok.nl/rvo/nationale-parken/ogc/v1/collections/nationaleparken/items?f=json&limit=50`.)
 
 ## Status
 
 | Stap | Status | Toelichting |
 |---|---|---|
 | T0 Parken en haalbaarheid | klaar | 22 parken uit PDOK, slaapplekken en stations per park geteld (hieronder) |
-| T1 Proef met de planner | klaar | vijf tochtsoorten rond Dwingelderveld; belangrijkste les: de planner moet naar het park gestuurd worden |
-| T2 Tochtsoorten en keuzeregels | klaar (ontwerp) | zie "Tochtsoorten" en "Wanneer gaat een tocht erin" |
-| T3 Dataformaat | klaar (ontwerp) | zie "Dataformaat" |
-| T4 Bladeren in de app (UX) | klaar (ontwerp) | zie "Zo kies je een tocht"; schermen pas na ronde 2 en Paadjes |
-| T5 Generator `tools/tochten/maak.mjs` | wacht op ronde 2 | sturen naar het park, kandidaten, keuzeregels, rapport per tocht |
-| T6 Proefset 3 gebieden | wacht op T5 | Dwingelderveld, Van Gogh, Veluwe; kaartbeelden zelf bekijken; Oscar laten kiezen of het zo goed is |
-| T7 Hele set | wacht op T6 | alle gebieden, alleen wat door de keuring komt |
-| T8 In de app | wacht op ronde 2 en Paadjes | Kamperen → Kant-en-klaar, Playwright via de knoppen, schermen, reviews |
-| T9 Hertoetsen bij een nieuwe graaf | wacht op T7 | test die elke tocht opnieuw rekent en keurt (CI) |
+| T1 Proef met de planner | klaar | belangrijkste les: de planner moet naar het park gestuurd worden |
+| T2 Tochtsoorten en keuzeregels | klaar | keuring in `tools/tochten/keuring.mjs`, zie "Wanneer gaat een tocht erin" |
+| T3 Dataformaat | klaar | `public/tochten/<versie>/`, zie "Dataformaat" (wat afwijkt van het ontwerp staat erbij) |
+| T4 Bladeren in de app | klaar | Kamperen → *Kant-en-klare tochten*; zie "In de app" |
+| T5 Generator `tools/tochten/maak.mjs` | klaar | sturen naar het park, kandidaten, keuring, verslag per gebied |
+| T6 Proefset 3 gebieden | klaar | Dwingelderveld, Van Gogh, Veluwe; beelden bekeken, Hoge Veluwe-melding erbij |
+| T7 Hele set | klaar (ronde 1) | 20 tochten in 9 gebieden, alle beelden bekeken; zie "Resultaat ronde 1" |
+| T8 In de app | klaar, PR open | Playwright via de knoppen (desktop en mobiel), schermen, reviews |
+| T9 Hertoetsen bij een nieuwe graaf | open | test die elke tocht opnieuw rekent en keurt (CI); nu alleen de data-test in `tests/test_kamperen_kant.mjs` |
+| T10 Ronde 2 van de set | open | Hollandse Duinen langs de kust, dagrondjes, combitochten; zie "Wat nog kan" |
 
 ## T0. Welke parken, en wat past er
 
@@ -138,17 +151,82 @@ Een tocht komt alleen in de set als **alles** klopt:
 1. **Geen fout** in het kwaliteitsrapport (`kamperen/kwaliteit.js`) op geen enkele dag.
 2. **Hooguit één waarschuwing** per tocht, en die staat op de kaart van de tocht ("Dag 3 loopt 1,7 km langs een drukke
    weg"). Strenger dan de routecheck, omdat dit onze aanbeveling is en geen eigen plan.
-3. **Dagen van 12–22 km** (1 nacht: 10–18 km), het verschil tussen de langste en kortste dag hooguit 8 km.
-4. **In het park of gebied**: ≥ 40% van de km (rond en lijn), ≥ 50% (1 nacht). Aanname: deze drempels kies ik na de
-   proefset opnieuw, met de beelden erbij.
-5. **Dubbel lopen**: rondtocht ≤ 10% tussen dagen (zoals `maxOverlap`); heen en terug ≤ 25% (de aanloop).
-6. **Slaapplekken bestaan nog** in de data van de graafversie, en elke nacht is een andere plek.
-7. **Zelf bekeken**: een kaartbeeld per dag, met de hand beoordeeld zoals in de skill `nopaves-routecheck`.
+3. **Dagen van 12–22 km** (1 nacht: 10–19 km), het verschil tussen de langste en kortste dag hooguit 8 km.
+4. **In het park of gebied**: ≥ 40% van de km (rond en lijn), ≥ 50% (1 nacht); *of* ≥ 25% in het park als de tocht
+   ≥ 60% door natuur gaat. Die tweede regel kwam na de proefset: op de Veluwe is het buiten het nationale park ook bos en
+   heide (lijn 2 nachten: 29% park, 89% natuur), en zo'n tocht afkeuren zou onzin zijn.
+5. **Elke dag minstens 10% natuur** (na het bekijken van de hele set): twee tochten haalden de keuring met één
+   waarschuwing "weinig natuur", maar een dag met 0–3% natuur hoort niet in een aanbeveling.
+6. **Dubbel lopen**: rondtocht ≤ 10% tussen dagen (zoals `maxOverlap`); heen en terug ≤ 25% (de aanloop).
+7. **Slaapplekken**: elke nacht een andere plek, en niet: naturistenterreinen, groepsterreinen, scouting- of
+   jeugdterreinen, bungalowparken, plekken zonder naam, en losse twijfelgevallen (`NIET_IDS` in `maak.mjs`, nu één
+   clubterrein). De app filtert al op `access` en `group_only`.
+8. **Zelf bekeken**: een kaartbeeld per tocht (`tools/tochten/beelden.mjs`), met de hand beoordeeld zoals in de skill
+   `nopaves-routecheck`.
+
+Van de goedgekeurde kandidaten per soort gaat de beste door (score: park, natuur, onverhard, dagen rond 17 km, min
+waarschuwingen en dubbel lopen), één per soort per gebied.
+
+## Resultaat ronde 1
+
+Gemaakt op 11 dec 2026 met graaf `nl20261209-r4`, 8 kandidaten per soort echt gerekend. **20 tochten in 9 gebieden.**
+Alle kaartbeelden zelf bekeken.
+
+| Gebied | 1 nacht terug | 2 n rond | 2 n lijn | 3 n rond | 3 n lijn | Waarom niet meer |
+|---|---|---|---|---|---|---|
+| Veluwe (Hoge Veluwe, Veluwezoom) | ja | – | ja | ja | ja | rond 2 n: dagen te ongelijk of te lang |
+| Drents-Friese Wold en Dwingelderveld | ja | – | – | – | – | rond: te veel dubbel, of dagen door de landbouw |
+| Drentsche Aa | ja | ja | – | ja | ja | lijn 2 n afgekeurd na bekijken: dag 3 naar Veendam 3% natuur |
+| Van Gogh | ja | – | ja | – | – | lijn 3 n afgekeurd na bekijken (dag 3 0% natuur); rond: weinig natuur tussen de stukken park |
+| Utrechtse Heuvelrug | ja | ja | ja | ja | ja | – |
+| Hollandse Duinen en Zuid-Kennemerland | ja | – | – | – | – | de generator kiest campings landinwaarts (bollenstreek, Vlietland); zie "Wat nog kan" |
+| Duinen van Texel | ja | – | – | – | – | eiland, 1 station aan de overkant |
+| De Maasduinen | ja | – | – | – | – | lijn: te weinig in het park |
+| Sallandse Heuvelrug | ja | – | – | – | – | klein park: te veel dubbel of te weinig park |
+| Weerribben-Wieden, Biesbosch, Alde Feanen, Oosterschelde, Nieuw Land | – | – | – | – | – | veel water: de routes gaan over dijken, straten en verhard |
+| Lauwersmeer en Schiermonnikoog | – | – | – | – | – | dagen te lang of door bebouwd; de boot zit niet in de planner |
+| Meinweg, Groote Peel, Kalmthoutse Heide | – | – | – | – | – | te klein (of in België) voor een nacht; dagrondjes zouden passen |
+
+Wat bij het bekijken opviel en bewust is blijven staan:
+- **Dwingelderveld**: twee lange rechte stukken over de heide. Nagekeken: echte paden (`highway=track`, `foot=yes`).
+- **Hoge Veluwe**: tochten die door het park gaan krijgen een melding (toegang met kaartje, poorten sluiten 's avonds);
+  het gebied staat als eigen vlak in `gebieden.json`.
+- **Utrechtse Heuvelrug** rond 2 en 3 nachten beginnen hetzelfde (zelfde eerste twee nachten); 3 nachten is 2 nachten
+  plus een lus via Hollandsche Rading. Prima als keuze, maar geen echt andere tocht.
+- **Seizoen**: van de meeste slaapplekken staan geen openingstijden in OSM; de app zegt dan eerlijk "niet bekend".
+- **Beginpunten**: veel parkeerplaatsen hebben geen naam ("een parkeerplaats"); de plek staat op de kaart en in de GPX.
+
+Wat ik veranderde na het bekijken: twee tochten eruit (regel 5), een naturistenterrein en een camping zonder naam
+vervangen, één clubterrein uitgesloten (Utrechtse Heuvelrug lijn 3 n gaat nu via Duynparc Soest).
+
+### Wat nog kan (T10)
+
+- **Hollandse Duinen langs de kust**: een lijn Den Haag → Zandvoort of IJmuiden door Meijendel, Berkheide en de
+  Kennemerduinen ligt voor de hand. Nu kiest de generator landinwaartse campings omdat het park (sinds 2026) ook
+  landgoederen en polders omvat. Vervolgstap: per gebied optioneel een *corridor* (kernpunten alleen in een deel van het
+  park) in `gebieden-def.json`.
+- **Dagrondjes 10/15/20 km** voor de kleine parken (Meinweg, Groote Peel, Kalmthoutse Heide, Sallandse Heuvelrug): met
+  Rondje, goedkoop. Nog niet gedaan.
+- **Combitochten met de boot** (Lauwersmeer → Schiermonnikoog, Texel vanaf Den Helder): de planner kent veerponten als
+  POI-laag, maar plant er niet overheen.
+- **Meer kandidaten** (`KANDIDATEN=16`) voor Van Gogh rond en Veluwe rond 2 n: verwachting dat er dan wel een door de
+  keuring komt; niet geprobeerd.
+- Filters *hond*, *weekend* en *eerste keer* uit "De extra ideeën": de velden staan klaar (seizoen, begin, dagen), de
+  filters nog niet.
 
 ## T3. Dataformaat
 
 Twee lagen: een kleine index om te bladeren, en per tocht een bestand met de lijnen. Alles statisch onder `public/`,
 geen server.
+
+**Zo is het geworden** (afwijkingen van het ontwerp hieronder): `public/tochten/actueel.json` wijst naar de versie;
+`public/tochten/gebieden.json` (190 KB) heeft alle 18 gebieden met hun vlakken (PDOK, vereenvoudigd tot 25 m) en de
+meldingen; de index (20 tochten, 12 KB) heeft per tocht `seizoen` als 12 tekens (`o` open, `d` dicht, `?` per maand) en
+`ondergrond` per dag (aandelen van de vijf klassen). Een tochtbestand (5–14 KB) heeft `beginPunt`, `eindPunt`,
+`slaapplekken` met coördinaten (zodat *Deze tocht lopen* ook werkt als de OSM-campings niet geladen zijn), en
+`keuring: { datum, oordeel, score, gidsscore, scoreVersie }`. `gidsscore` is de tochtscore van de routekwaliteitslus
+(`tools/routekwaliteit/score.mjs`, PR 43), zodat die lus elke tocht wekelijks opnieuw kan rekenen en vergelijken (T9).
+Labels (`eerste keer`) en `klim` zitten er nog niet in.
 
 `public/tochten/<versie>/index.json` (verwacht ~40 KB):
 
@@ -202,6 +280,20 @@ Waarom zo:
 
 ## T4. Zo kies je een tocht
 
+**Gebouwd (11 dec)**, in de planner zelf (`public/kamperen/`, geen wijziging aan `app.js` of `index.html`):
+- Kamperen opent zoals altijd; onder de uitleg staat *Liever een tocht die al klaarstaat?* met de knop
+  *Kant-en-klare tochten*. Wie al een tocht heeft, komt in die tocht.
+- Lijst per provincie met per gebied het aantal tochten; filterknoppen *1, 2, 3 nachten* en *Rondtocht, Van A naar B*
+  (tik nog eens om uit te zetten). Op de kaart de parkgrenzen gestippeld, aantikbaar.
+- Een gebied: rijen met een letter (A, B, …), die letter ook op de kaart bij de neutrale lijnen.
+- Een tocht: totaal (km, onverhard, natuur, in het park), per dag een strook met de ondergrond, de nachten met soort en
+  website, de ene waarschuwing, meldingen (Hoge Veluwe), het seizoen; *Deze tocht lopen*, *GPX*, *Link*.
+- Adres: `?modus=kamperen#kant`, `#kant=<gebied>`, `#kant=<tocht>`; *Deze tocht lopen* geeft de gewone `#tocht=`-link.
+- Toestanden: laden, fout met *Opnieuw proberen*. Leeg na filteren: de gebieden zonder passende tocht vallen weg.
+- Niet gebouwd uit de schets: *Dichtbij mij*, filter *Komen*, het voorstel naar een ander gebied bij leeg.
+
+De schets van vóór de bouw:
+
 Werkt binnen Kamperen (ronde 2: *Rondje | A naar B | Kamperen | Meer*), in de Veldboek-onderdelen (straks het thema van
 Paadjes). Schets; de echte schermen pas na ronde 2 en Paadjes, met `frontend-design`, `no-ui-slop`, reviews en tests.
 
@@ -223,7 +315,7 @@ Paadjes). Schets; de echte schermen pas na ronde 2 en Paadjes, met `frontend-des
    *ouder dan de kaart* (tocht gemaakt op een oudere graaf: kleine regel "Gekeurd op 5 jan 2027").
 6. **Pc**: de drie kolommen van de planner: gebieden en tochten links, kaart in het midden, de tocht rechts.
 
-## T5. De generator (na ronde 2)
+## T5. De generator
 
 `tools/tochten/maak.mjs` in Node, met dezelfde planner als de app (zoals `tools/routecheck/draai.mjs`):
 
