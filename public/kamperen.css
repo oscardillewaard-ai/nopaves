@@ -384,7 +384,7 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
 .chips:has(+ .kantlijst), .chips:has(+ .leeg), .chips:has(+ .blok) { margin-bottom: var(--r-4); }
 /* de tocht in één strook: een vak per dag, zo breed als zijn km, met de ondergrond van die dag */
 .dagstrook { display: flex; gap: 3px; height: 12px; margin: 4px 0 2px; }
-.dagvak { display: flex; flex: 0 1 auto; min-width: 0; border: var(--lijn) solid var(--lijn-kleur); border-radius: 3px; overflow: hidden; }
+.dagvak { display: flex; flex: 0 1 auto; min-width: 0; border: var(--lijn) solid var(--lijn-kleur); border-radius: var(--hoek); overflow: hidden; }
 .dagvak i { display: block; height: 100%; }
 .kantdag { cursor: default; }
 .kantdag:hover { background: none; }
