@@ -76,7 +76,7 @@ standaardrouter; natuur en bebouwing uit de kaarttegels, voor beide kolommen op 
 |---|---|---|---|---|---|---|---|---|
 | ab-ermelo-garderen | 13,2 → 13,2 | goed → goed | 0 → 0 | 0 → 0 | 1,27 → 1,27 | 19% → 19% | 0,7 → 0,7 | 77% → 77% |
 | ab-middelburg-veere | 8,1 → 8,1 | goed → waarschuwing | 0 → 0 | 0 → 0 | 1,19 → 1,19 | 29% → 29% | 0,1 → 0,1 | 0% → 0% |
-| brabant | 8,5 / 9,9 / 9,8 / 9,3 → 17,1 / 22,4 / 15,5 / 16,1 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,52 → 1,80 | 31% → 12% | 2,2 → 1,3 | 14% → 37% |
+| brabant | 8,5 / 9,9 / 9,8 / 9,3 → 17,1 / 22,2 / 17,4 / 16,1 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,52 → 1,80 | 31% → 15% | 2,2 → 0,6 | 14% → 38% |
 | r1-1-friesland | 16,8 / 29,6 / 15,1 / 18,4 → 16,8 / 29,6 / 15,1 / 18,4 | fout → waarschuwing | 1 → 0 | 0 → 0 | 1,64 → 1,64 | 44% → 44% | 6,7 → 6,7 | 8% → 8% |
 | r1-2-lus-hoogsoeren | 23,3 / 24,3 / 20,1 → 23,3 / 24,3 / 20,0 | fout → waarschuwing | 1 → 0 | 120 → 0 | 2,05 → 1,84 | 20% → 20% | 1,1 → 1,1 | 58% → 58% |
 | r1-3-ermelo-nijmegen | 26,1 / 16,5 / 24,6 / 15,4 / 32,8 → 23,4 / 26,1 / 22,0 / 18,9 / 15,0 | fout → waarschuwing | 4 → 0 | 950 → 0 | 2,61 → 2,03 | 21% → 23% | 4,1 → 1,9 | 61% → 75% |
@@ -253,6 +253,10 @@ zo bewerkt.
 - "km van de route" bij voorstellen kwam van de rechte lijn; weggelaten bij voorstellen op de kaart.
 - Knop *Opnieuw doen* in de melding is nu 44 px hoog (`--doel`).
 - Ontbrekende knoptests toegevoegd (zie hierboven).
+
+Testset opnieuw na deze reparaties (`/tmp/rc/r5` tegen r4): alleen Brabant schuift iets (dag 3 15,5 → 17,4 km,
+drukke wegen 1,3 → 0,6 km, verhard 12% → 15%, natuur 37% → 38%); de rest gelijk, nog steeds 1 fout (Oscars
+vaste nachten). De tabel hierboven is bijgewerkt.
 
 Daarnaast: de bestaande test "verbinding weg en terug" op de telefoon was wankel (ook op main: de route kon klaar
 zijn vóór de klik op *Opnieuw proberen*); de test klikt nu terwijl de graaf nog wordt tegengehouden.
