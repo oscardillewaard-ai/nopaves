@@ -669,7 +669,7 @@ export function kantHtml(st, K) {
   const groepen = K.perProvincie(d, k.filters)
   const totaal = d.tochten.filter((t) => K.past(t, k.filters)).length
   return `${terugZelf}<h2 class="kop">Kant-en-klare tochten</h2>
-  <p class="uitleg">Tochten door de nationale parken, van 1 tot 3 nachten, met elke nacht een legale slaapplek. Uitgerekend met deze planner en daarna gekeurd: geen heen en weer over hetzelfde pad, dagen van ongeveer 12 tot 20 km, zo veel mogelijk onverhard en door de natuur.</p>
+  <p class="uitleg">Tochten door de nationale parken, van 1 tot 3 nachten, met elke nacht een legale slaapplek. Uitgerekend met deze planner en daarna gekeurd: geen heen en weer over hetzelfde pad, dagen van 10 tot 22 km, zo veel mogelijk onverhard en door de natuur.</p>
   ${kantFilters(k.filters)}
   ${groepen.length ? groepen.map((p) => `<section class="blok" aria-labelledby="kp-${esc(p.provincie)}"><h3 id="kp-${esc(p.provincie)}">${esc(p.provincie)}</h3>
     <ul class="kantlijst">${p.gebieden.map((g) => `<li class="kantrij"><button type="button" class="kantknop gebiedknop" data-actie="kant-gebied" data-id="${esc(g.id)}"><span class="kanttitel">${esc(g.naam)}</span><span class="zacht">${g.passend === 1 ? '1 tocht' : `${g.passend} tochten`}</span></button></li>`).join('')}</ul></section>`).join('')

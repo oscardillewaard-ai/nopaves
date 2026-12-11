@@ -484,6 +484,12 @@ await pl.context().close()
   await kp.waitForSelector('.letterpin', { timeout: 15000 })
   await kp.waitForTimeout(400)
   await kp.screenshot({ path: path.join(map, `kamperen_kant-gebied_${soort}.png`) })
+  // vorm: alleen rondtochten (heen en terug telt als rond), en weer uit
+  const rond = index.tochten.filter((x) => x.gebied === g.id && x.soort !== 'lijn').length
+  await kp.click('[data-actie="kant-vorm"][data-v="rond"]')
+  assert.equal(await kp.locator('[data-actie="kant-tocht"]').count(), rond, 'filter op rondtocht')
+  await kp.click('[data-actie="kant-vorm"][data-v="rond"]')
+  assert.equal(await kp.locator('[data-actie="kant-tocht"]').count(), g.aantal, 'vormfilter weer uit')
   // een tocht: dagen, slaapplekken, GPX
   const t = index.tochten.filter((x) => x.gebied === g.id)[0]
   await kp.click(`[data-actie="kant-tocht"][data-id="${t.id}"]`)
@@ -497,15 +503,31 @@ await pl.context().close()
   assert.equal((gpxTekst.match(/<wpt[^>]*>[\s\S]*?Campground/g) || []).length, t.nachten, 'GPX: de slaapplekken')
   await kp.waitForTimeout(400)
   await kp.screenshot({ path: path.join(map, `kamperen_kant-tocht_${soort}.png`) })
+  // link: het adres van de app met #kant=<tocht>, niet dat van het vlak
+  await kp.evaluate(() => { navigator.clipboard.writeText = async (x) => { window.gekopieerd = x } })
+  await kp.click('[data-actie="kant-link"]')
+  const link = await kp.evaluate(() => window.gekopieerd)
+  assert.ok(link && link.includes(`modus=kamperen#kant=${t.id}`) && !link.includes('ingebed') && !link.includes('kamperen.html'), `deellink: ${link}`)
   stap(`kant-en-klare tochten: ${metTocht.length} gebieden, filter, ${g.naam} (${g.aantal} tochten), een tocht met GPX`)
   // terug: naar het gebied, naar alle parken, naar zelf plannen
   await kp.click(`.terug[data-actie="kant-gebied"]`)
   await kp.waitForSelector('[data-actie="kant-tocht"]')
+  // leeg na filteren: een gebied zonder tocht van deze lengte zegt het, wijst naar andere parken, en "alle tochten" wist het filter
+  const klein = metTocht.find((x) => !index.tochten.some((y) => y.gebied === x.id && y.nachten === 3))
+  if (klein) {
+    await kp.click('[data-actie="kant-alle"]')
+    await kp.click(`[data-actie="kant-gebied"][data-id="${klein.id}"]`)
+    await kp.click('[data-actie="kant-nachten"][data-n="3"]')
+    await kp.waitForSelector('.leeg [data-actie="kant-wis"]')
+    assert.ok(await kp.locator('.leeg ~ .kantlijst .gebiedknop').count() > 0, 'wel in: andere parken')
+    await kp.click('.leeg [data-actie="kant-wis"]')
+    assert.equal(await kp.locator('[data-actie="kant-tocht"]').count(), klein.aantal, 'filter gewist')
+  }
   await kp.click('[data-actie="kant-alle"]')
   await kp.waitForSelector('.gebiedknop')
   await kp.click('[data-actie="kant-sluit"]')
   await kp.waitForSelector('#telling')
-  stap('kant-en-klare tochten: terug naar het gebied, alle parken en zelf plannen')
+  stap('kant-en-klare tochten: terug naar het gebied, leeg na filteren, alle parken en zelf plannen')
   // een gedeelde link opent de tocht, en "Deze tocht lopen" zet hem in de planner
   const kTab = kp.context().pages().at(-1) // het tabblad (kp zelf wijst naar het vlak)
   await kp.goto('about:blank') // alleen de hash veranderen laadt de pagina niet opnieuw

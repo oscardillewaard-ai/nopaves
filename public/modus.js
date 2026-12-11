@@ -103,11 +103,11 @@ addEventListener('popstate', (e) => {
   else if ((m === 'app' || !opUrl) && isKamperen()) naarApp(null, { geschiedenis: false })
 })
 
-// een gedeelde tochtlink openen terwijl de app al open staat (alleen de hash verandert): de planner krijgt de
+// een gedeelde tochtlink (of #kant=, de kant-en-klare tochten) openen terwijl de app al open staat (alleen de hash verandert): de planner krijgt de
 // nieuwe tocht en komt naar voren. Routelinks (#p=...) handelt de app zelf af.
 addEventListener('hashchange', () => {
   const h = location.hash.replace(/^#/, '')
-  if (!/(?:^|&)tocht=/.test(h) || h === kampHash) return
+  if (!/(?:^|&)(?:tocht=|kant(?:=|&|$))/.test(h) || h === kampHash) return
   kampHash = h
   if (vak) {
     try { vak.contentWindow.location.hash = h } catch { vak.src = vak.src.replace(/#.*$/, '') + '#' + h }
