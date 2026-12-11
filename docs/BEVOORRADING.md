@@ -1,8 +1,7 @@
 # Bevoorrading onderweg: hoe anderen het doen en hoe Paadjes het beter kan
 
-Onderzoek, 11 dec 2026. Vraag van Oscar: "Standaard moeten de routes natuurlijk zo groen mogelijk, maar bij langere
-tochten is een mogelijkheid om langs supermarkten of zo te gaan wel nice. Onderzoek hoe anderen dit doen en hoe wij
-het beter kunnen doen." Alleen onderzoek en een voorstel; er is geen app-code veranderd.
+Onderzoek, 11 dec 2026. De vraag: routes blijven standaard zo groen mogelijk, maar bij langere tochten wil je de
+keuze hebben om langs supermarkten te gaan. Hoe doen andere apps dat, en hoe kan Paadjes het beter? Alleen onderzoek en een voorstel; er is geen app-code veranderd.
 
 Bij elke bewering staat of hij **gecontroleerd** is (gemeten, gelezen in de code of in een bron) of een **aanname**.
 "Niet gevonden" betekent: niet gevonden in openbare bronnen, niet: bestaat niet.
@@ -261,7 +260,7 @@ Plus de bestaande grens voor water (`waterKm`, 15 km), nu alleen met punten die 
 ### 4.6 Ook voor hardlopers
 
 Bij rondjes en A naar B boven ~20 km: optie "langs water" met dezelfde logica in het klein (hoogstens X km zonder
-open waterpunt). **Aanname** dat dit gewenst is; Oscars vraag ging over langere tochten.
+open waterpunt). **Aanname** dat dit gewenst is; de vraag ging over langere tochten.
 
 ## 5. Voorgestelde fasen
 
@@ -283,13 +282,12 @@ open waterpunt). **Aanname** dat dit gewenst is; Oscars vraag ging over langere 
   een vast aantal punten zakken tegenover groenst (voorstel: 5, **aanname**, eerst meten). De verkenner kan
   willekeurig *N* (1–3) en een startdag in de week meenemen.
 
-## 6. Besluiten van Oscar (11 dec 2026)
+## 6. Besluiten (11 dec 2026)
 
 1. **Hoeveel dagen eten mee: zelf instellen.** De loper kiest *N* bij de tocht (1, 2, 3 of meer); de planner begint
    op 2 tot je iets kiest.
-2. **Een buurtwinkel telt als bevoorrading, een bakker niet.** ("Eens.")
-3. **Boerderijwinkels en automaten tonen, niet meetellen.** "Je weet nooit wat ze hebben, soms alleen kaas en melk."
-   Ze komen op de kaart en in de lijst bij de dag als "klein, onbekend aanbod", maar breken een reeks dagen zonder
+2. **Een buurtwinkel telt als bevoorrading, een bakker niet.**
+3. **Boerderijwinkels en automaten tonen, niet meetellen**, omdat het aanbod onvoorspelbaar is. Ze komen op de kaart en in de lijst bij de dag als "klein, onbekend aanbod", maar breken een reeks dagen zonder
    winkel niet.
 
 ## 7. Bronnen
