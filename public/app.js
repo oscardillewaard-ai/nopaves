@@ -2039,8 +2039,8 @@ function tekenBalken() {
   for (const r of plan.tabel) {
     const c = r[bron]
     if (c.km <= 0.005) continue
-    h += `<li><span class="ondergrondnaam"><i class="${korrelKlasse(r.klasse)}" style="background-color:${KLEUR[r.klasse]}"></i>${r.klasse}<small>${TOELICHTING[r.klasse]}</small></span>` +
-      `<span class="ondergrondbalk"><i class="${korrelKlasse(r.klasse)}" style="width:${Math.max(2, c.pct)}%;background-color:${KLEUR[r.klasse]}"></i></span>` +
+    h += `<li><span class="ondergrondnaam"><i class="${korrelKlasse(r.klasse)}" style="background-color:var(--${klasseNaam(r.klasse)})"></i>${r.klasse}<small>${TOELICHTING[r.klasse]}</small></span>` +
+      `<span class="ondergrondbalk"><i class="${korrelKlasse(r.klasse)}" style="width:${Math.max(2, c.pct)}%;background-color:var(--${klasseNaam(r.klasse)})"></i></span>` +
       `<span class="ondergrondgetal"><b>${nl(c.km, 1)} km</b><small>${nl(c.pct, 0)}%</small></span></li>`
   }
   doos.innerHTML = h + '</ul>'
@@ -2052,7 +2052,7 @@ function tekenTabel() {
   let h = '<tr><th>Ondergrond</th><th>OpenStreet&shy;Map</th><th>Officiële kaart</th><th>Eind&shy;oordeel</th></tr>'
   for (const r of plan.tabel) {
     h +=
-      `<tr><td><i class="${korrelKlasse(r.klasse)}" style="background-color:${KLEUR[r.klasse]}"></i>${r.klasse}<small>${TOELICHTING[r.klasse]}</small></td>` +
+      `<tr><td><i class="${korrelKlasse(r.klasse)}" style="background-color:var(--${klasseNaam(r.klasse)})"></i>${r.klasse}<small>${TOELICHTING[r.klasse]}</small></td>` +
       `<td>${cel(r.osm)}</td><td>${cel(r.bgt)}</td><td>${cel(r.eind)}</td></tr>`
   }
   h +=
@@ -2234,17 +2234,18 @@ function tekenTwijfels() {
 /** Kleurklasse bij een score, voor de tegel en de badge. */
 const scoreKlasse = (s) => (s >= 90 ? 's-top' : s >= 75 ? 's-goed' : s >= 55 ? 's-mid' : 's-laag')
 
-/** De ondergrond van de gekozen route als één strook korrels, met de grootste delen eronder. */
+/** De ondergrond van de gekozen route als één strook korrels, met de grootste delen eronder. Kleuren via de
+ * tokens (var(--onverhard) enz.) in de html, zodat een themawissel ze meteen meekleurt. */
 function strookHtml() {
   const rijen = plan.tabel.filter((r) => r.eind.pct >= 0.5)
   if (!rijen.length) return ''
-  const delen = rijen.map((r) => `<i class="${korrelKlasse(r.klasse)}" style="width:${r.eind.pct}%;background-color:${KLEUR[r.klasse]}"></i>`).join('')
+  const delen = rijen.map((r) => `<i class="${korrelKlasse(r.klasse)}" style="width:${r.eind.pct}%;background-color:var(--${klasseNaam(r.klasse)})"></i>`).join('')
   const beschrijving = rijen.map((r) => `${r.klasse} ${nl(r.eind.pct, 0)}%`).join(', ')
   const leg = rijen
     .slice()
     .sort((x, y) => y.eind.pct - x.eind.pct)
     .slice(0, 4)
-    .map((r) => `<span><i class="${korrelKlasse(r.klasse)}" style="background-color:${KLEUR[r.klasse]}"></i>${r.klasse} ${nl(r.eind.pct, 0)}%</span>`)
+    .map((r) => `<span><i class="${korrelKlasse(r.klasse)}" style="background-color:var(--${klasseNaam(r.klasse)})"></i>${r.klasse} ${nl(r.eind.pct, 0)}%</span>`)
     .join('')
   return `<div class="strook" role="img" aria-label="Ondergrond: ${beschrijving}">${delen}</div><p class="strookleg">${leg}</p>`
 }
