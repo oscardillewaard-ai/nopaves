@@ -42,6 +42,7 @@ function pakRoute(r) {
     graafBron: r.graafBron || null,
     meldingen: r.meldingen || [],
     omweg: r.omweg || null,
+    natuur: r.natuur || null,
   }
 }
 

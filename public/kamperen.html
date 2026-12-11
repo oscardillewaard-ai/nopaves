@@ -14,6 +14,12 @@
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="kamperen.css" />
     <script>
+      // Ronde 2 (R3): de planner is een modus van de app. Deze pagina los geopend (oude link, bladwijzer)? Dan naar
+      // de app met ?modus=kamperen, met de vlaggen en de tocht (#tocht=). In de app staat hij hier met ?ingebed=1.
+      { const q = new URLSearchParams(location.search)
+        if (q.get('ingebed') !== '1') { q.set('modus', 'kamperen'); location.replace('./?' + q + location.hash) } }
+    </script>
+    <script>
       try {
         const k = localStorage.getItem('onverhard.thema') || 'auto'
         const donker = k === 'donker' || (k === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
@@ -31,6 +37,7 @@
         <symbol id="i-terug" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
         <symbol id="i-pijl" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
         <symbol id="i-ongedaan" viewBox="0 0 24 24"><path d="M9 7H4V2"/><path d="M4.5 7A8 8 0 1 1 4 14"/></symbol>
+        <symbol id="i-herhaal" viewBox="0 0 24 24"><path d="M15 7h5V2"/><path d="M19.5 7A8 8 0 1 0 20 14"/></symbol>
         <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
         <symbol id="i-gpx" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
         <symbol id="i-gids" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h6"/></symbol>
@@ -38,6 +45,7 @@
         <symbol id="i-lijst" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></symbol>
         <symbol id="i-tent" viewBox="0 0 24 24"><path d="M2 20h20M4.5 20L12 6l7.5 14M12 6l-2-3M12 6l2-3M10 20l2-5 2 5"/></symbol>
         <symbol id="i-station" viewBox="0 0 24 24"><path d="M6 4h12v12H6zM6 10h12M8 21l2-5M16 21l-2-5"/><path d="M9 13h.01M15 13h.01"/></symbol>
+        <symbol id="i-halte" viewBox="0 0 24 24"><path d="M12 21V10M7 3h10v7H7zM9.5 6.5h5"/></symbol>
         <symbol id="i-vink" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
         <symbol id="i-offline" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.5 4.3 4.3 0 0 0 7 18Z"/><path d="M12 10v6M9.5 13.5 12 16l2.5-2.5"/></symbol>
         <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3C12 3 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 3 12 3Z"/></symbol>
@@ -53,11 +61,12 @@
 
     <div class="kamp" id="kamp" data-links="open" data-rechts="dicht">
       <header class="kamp-balk">
-        <a class="merk" href="./" aria-label="Terug naar Nopav.es">No<s>pav</s>.es</a>
+        <a class="merk" href="./" data-soort="rondje" aria-label="Nopav.es, naar Rondje">No<s>pav</s>.es</a>
         <span class="kamp-titel">Kampeertocht</span>
         <nav class="werkbalk" aria-label="Tocht">
           <button type="button" class="ico" data-actie="paneel-links" aria-label="Plan tonen of verbergen" aria-pressed="true"><svg><use href="#i-paneel-l"/></svg><span>Plan</span></button>
           <button type="button" class="ico" data-actie="ongedaan" aria-label="Ongedaan maken (Ctrl+Z)" disabled><svg><use href="#i-ongedaan"/></svg><span>Ongedaan</span></button>
+          <button type="button" class="ico" data-actie="herhaal" aria-label="Opnieuw doen (Ctrl+Shift+Z)" disabled><svg><use href="#i-herhaal"/></svg><span>Opnieuw</span></button>
           <button type="button" class="ico" data-actie="link" aria-label="Link naar deze tocht kopiëren"><svg><use href="#i-link"/></svg><span>Link</span></button>
           <button type="button" class="ico" data-actie="boeken" aria-label="Boekingen per nacht"><svg><use href="#i-boek"/></svg><span>Boeken</span></button>
           <button type="button" class="ico" data-actie="checklist" aria-label="Klaar voor vertrek"><svg><use href="#i-lijst"/></svg><span>Checklist</span></button>
@@ -69,13 +78,20 @@
 
       <aside class="kolom links" id="links" aria-label="Je tocht">
         <button type="button" class="sheetgreep" id="greep" aria-label="Paneel groter of kleiner"><span></span></button>
+        <div class="modusbalk">
+          <div class="segment" id="soortkeuze" role="group" aria-label="Soort route">
+            <button type="button" data-soort="rondje" aria-pressed="false">Rondje</button>
+            <button type="button" data-soort="route" aria-pressed="false">A naar B</button>
+            <button type="button" data-soort="kamperen" aria-pressed="true">Kamperen</button>
+            <button type="button" data-soort="meer" aria-pressed="false">Meer</button>
+          </div>
+        </div>
         <div id="links-inhoud"></div>
       </aside>
 
       <div class="kaartvak">
         <div id="kaart" role="application" aria-label="Kaart van de tocht. Rechtsklik voor start, eind of een overnachting."></div>
         <div class="kaartmelding" id="kaartmelding" role="status" aria-live="polite" hidden></div>
-        <button type="button" class="nood" data-actie="nood" aria-label="Dichtstbijzijnde station vanaf hier"><svg><use href="#i-station"/></svg><span>Station vanaf hier</span></button>
       </div>
 
       <aside class="kolom rechts" id="rechts" aria-label="Details">

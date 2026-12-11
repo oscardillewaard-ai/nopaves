@@ -101,3 +101,88 @@ export function extraNacht(trip, na, slaapplek) {
   const verder = opnieuw(oud, { van: punt(slaapplek) })
   return herdateer({ ...trip, etappes: [...et.slice(0, na), heen, verder, ...et.slice(na + 1)] })
 }
+
+// ---------- Ronde 2 (R2): zelf plannen ----------
+
+/**
+ * Een slaapplek om een (te lange) dag in tweeën te knippen: dicht bij de route en zo dicht mogelijk bij het midden.
+ * `route.coords` is de lijn van de dag; `plekken` [{ id, coords, ... }] zijn de plekken die door je filters komen.
+ * Alleen plekken tussen 30% en 70% van de dag en binnen `maxKm` hemelsbreed van de lijn tellen. Kosten: de km die
+ * de knip uit het midden ligt, plus twee keer de km van de lijn af (die loop je heen en de volgende dag terug).
+ * @returns {{ plek, frac, vanRouteKm, dag1Km, dag2Km } | null}
+ */
+export function plekVoorGat(route, plekken, { maxKm = 2.5, van = 0.3, tot = 0.7, uitsluiten = [] } = {}) {
+  const c = route && route.coords
+  if (!Array.isArray(c) || c.length < 2 || !plekken || !plekken.length) return null
+  const stap = Math.max(1, Math.floor(c.length / 400)) // genoeg punten, ook voor lange dagen
+  const pts = []
+  let som = 0
+  for (let i = 0; i < c.length; i += stap) {
+    if (pts.length) som += km(pts.at(-1).p, c[i])
+    pts.push({ p: c[i], d: som })
+  }
+  if (pts.at(-1).p !== c.at(-1)) { som += km(pts.at(-1).p, c.at(-1)); pts.push({ p: c.at(-1), d: som }) }
+  if (som < 1) return null
+  const weg = new Set(uitsluiten)
+  let beste = null
+  for (const plek of plekken) {
+    if (!plek || !Array.isArray(plek.coords) || weg.has(plek.id)) continue
+    let dMin = Infinity
+    let bij = 0
+    for (const x of pts) {
+      const d = km(x.p, plek.coords)
+      if (d < dMin) { dMin = d; bij = x.d }
+    }
+    const frac = bij / som
+    if (dMin > maxKm || frac < van || frac > tot) continue
+    const kosten = Math.abs(frac - 0.5) * som + 2 * dMin
+    if (!beste || kosten < beste.kosten) beste = { plek, frac, vanRouteKm: dMin, dag1Km: bij + dMin, dag2Km: som - bij + dMin, kosten }
+  }
+  if (!beste) return null
+  const { kosten: _k, ...uit } = beste
+  return uit
+}
+
+/**
+ * De volgorde van de nachten met de kortste tocht (hemelsbreed), zoals een routeplanner tussenstops ordent.
+ * Tot en met 7 nachten alle volgordes; daarboven: sorteren langs de lijn van start naar eind en dan verbeteren
+ * door stukken om te draaien (2-opt). Geeft de indexen in `punten` terug.
+ */
+export function besteVolgorde(start, eind, punten) {
+  const n = punten.length
+  if (n < 2) return punten.map((_, i) => i)
+  const lengte = (v) => {
+    let s = km(start, punten[v[0]]) + km(punten[v.at(-1)], eind)
+    for (let i = 1; i < v.length; i++) s += km(punten[v[i - 1]], punten[v[i]])
+    return s
+  }
+  if (n <= 7) {
+    let beste = null
+    let besteL = Infinity
+    const perm = (v, rest) => {
+      if (!rest.length) { const l = lengte(v); if (l < besteL - 1e-9) { besteL = l; beste = v.slice() } return }
+      for (let i = 0; i < rest.length; i++) perm([...v, rest[i]], [...rest.slice(0, i), ...rest.slice(i + 1)])
+    }
+    perm([], punten.map((_, i) => i))
+    return beste
+  }
+  const dx = eind[1] - start[1]
+  const dy = eind[0] - start[0]
+  let v = punten.map((p, i) => ({ i, t: (p[1] - start[1]) * dx + (p[0] - start[0]) * dy })).sort((a, b) => a.t - b.t).map((x) => x.i)
+  let beter = true
+  while (beter) {
+    beter = false
+    for (let a = 0; a < n - 1; a++) {
+      for (let b = a + 1; b < n; b++) {
+        const w = [...v.slice(0, a), ...v.slice(a, b + 1).reverse(), ...v.slice(b + 1)]
+        if (lengte(w) < lengte(v) - 1e-9) { v = w; beter = true }
+      }
+    }
+  }
+  return v
+}
+
+/** Een dag die veel langer is dan je doel: dan stelt de planner een extra nacht voor. */
+export function teLang(km, doelKm) {
+  return Number.isFinite(km) && doelKm > 0 && km > Math.max(doelKm * 1.35, doelKm + 6)
+}

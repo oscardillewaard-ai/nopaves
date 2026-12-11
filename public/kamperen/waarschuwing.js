@@ -90,3 +90,35 @@ export function dagWaarschuwingen(e, trip) {
   }
   return uit
 }
+
+/**
+ * Ronde 2 (R5): bevoorrading over de hele tocht. Welke dagen komen langs een winkel (binnen 500 m van de route,
+ * uit de graaf)? Twee of meer dagen achter elkaar zonder winkel: dan moet je eten voor die dagen meenemen.
+ * Alleen dagen waarvan de winkels bekend zijn tellen mee. Geeft null als er niets te melden is.
+ * @returns {{ zonder: number[], reeks: number[], tekst: string } | null}  dagnummers vanaf 1
+ */
+export function bevoorrading(etappes) {
+  const dagen = (etappes || []).map((e, i) => ({ nr: i + 1, e })).filter(({ e }) => e && !e.rust && e.route && e.route.water)
+  if (dagen.length < 2) return null
+  const metWinkel = (e) => (e.route.water.punten || []).some((p) => p.soort === 'winkel')
+  const zonder = dagen.filter(({ e }) => !metWinkel(e)).map(({ nr }) => nr)
+  if (!zonder.length) return null
+  // de langste reeks loopdagen achter elkaar zonder winkel (een rustdag ertussen breekt de reeks niet)
+  let reeks = []
+  let nu = []
+  dagen.forEach(({ nr, e }) => {
+    nu = metWinkel(e) ? [] : [...nu, nr]
+    if (nu.length > reeks.length) reeks = nu
+  })
+  if (zonder.length === dagen.length) return { zonder, reeks, tekst: 'Geen winkel langs de route op de hele tocht (binnen 500 m). Neem eten voor alle dagen mee, of zoek een winkel bij een slaapplek.' }
+  if (reeks.length < 2) return null
+  const eerste = dagen.find(({ e }) => metWinkel(e))
+  const dagenTekst = `dag ${reeks.slice(0, -1).join(', ')} en ${reeks.at(-1)}`
+  return {
+    zonder,
+    reeks,
+    tekst: reeks[0] === dagen[0].nr
+      ? `Eerste winkel langs de route pas op dag ${eerste.nr}. Neem eten mee voor ${reeks.length} dagen.`
+      : `Geen winkel langs de route op ${dagenTekst}. Doe boodschappen op dag ${dagen[dagen.findIndex((d) => d.nr === reeks[0]) - 1].nr} voor ${reeks.length} dagen.`,
+  }
+}
