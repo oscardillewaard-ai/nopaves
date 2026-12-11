@@ -1,0 +1,28 @@
+# Eenmalige meting voor het packraft- en kajakonderzoek (docs/PACKRAFTEN.md, PR 47): telt vaartags in het
+# Geofabrik-extract van heel Nederland. Draait alleen bij een push op de onderzoeksbranch; wordt verwijderd
+# zodra de cijfers in het document staan.
+name: packraft-meting
+on:
+  push:
+    branches: [claude/project-thread-uwdgwp]
+    paths: ['tools/packraft/vaartags.py', '.github/workflows/packraft-meting.yml']
+permissions:
+  contents: read
+jobs:
+  tel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install osmium
+      - name: Extract van heel Nederland
+        run: curl -sSfL --retry 3 -o nl.osm.pbf https://download.geofabrik.de/europe/netherlands-latest.osm.pbf && ls -la nl.osm.pbf
+      - name: Tellen
+        run: python3 -I tools/packraft/vaartags.py nl.osm.pbf vaartags-nl.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vaartags-nl
+          path: vaartags-nl.json
