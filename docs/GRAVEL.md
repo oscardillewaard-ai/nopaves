@@ -1,8 +1,7 @@
 # Gravelbiken in Paadjes: onderzoek
 
-Onderzoek, 11 dec 2026. Vraag van Oscar: "En gravelbiken", daarna: "Zoek verder uit hoe we dit kunnen doen. Kijk
-naar bestaande gravelroutes en gravelbikepackingroutes online." Ronde 2 van het onderzoek staat in §9 en heeft
-§0, §2, §6 en §7 bijgesteld. Alleen onderzoek, geen code in de app. Bij elke
+Onderzoek, 11 dec 2026, in twee rondes: eerst de vraag of gravelbiken past, daarna bestaande gravel- en
+bikepackingroutes nagemeten (§9, die ook §0, §2, §6 en §7 bijstelde). Alleen onderzoek, geen code in de app. Bij elke
 bewering staat of hij **gecontroleerd** is (gemeten, gelezen in de code, of gelezen in een bron) of een
 **aanname**. Waar ik iets niet weet, staat dat er gewoon.
 
@@ -113,7 +112,7 @@ gewoon minder gekarteerd; de bronnen hierboven wijzen op veel verboden paden.
 | **C. Midden (voorstel)** | leeg telt als "niet bevestigd": mag, maar duurder (×1,5), en het rapport toont die meters apart, zoals nu de twijfel over de ondergrond | eerlijk over wat we niet weten, en de rijder kiest |
 
 Houding C past bij wat Paadjes al doet bij de toegangskaart (afgesloten paden mogen mee, maar 30% duurder, met
-een melding) en bij de twijfelvlag voor de ondergrond. De keuze tussen A, B en C is aan Oscar.
+een melding) en bij de twijfelvlag voor de ondergrond. De keuze tussen A, B en C is een productkeuze.
 
 **Na ronde 2 (§9)** wordt het voorstel scherper: C met een bonus. Onverhard met `bicycle=yes/permissive/designated`
 krijgt ×0,9, zonder tag ×1,3 en een regel "fietsen niet bevestigd" in het rapport, `bicycle=no` blijft dicht. Dat is
@@ -182,7 +181,7 @@ tegels, en het extract was hier niet te downloaden. Dat is stap 0.
    `tools/onverhard/benchmark_snelheid.mjs` (5× koud, 5× warm).
 4. **Tempo en tijd**: 20 km/u in plaats van een looptempo; hoogtemeters wegen zwaarder mee in de tijd.
 5. **Buiten de graaf**: nu valt A naar B terug op BRouter. BRouter heeft gravelprofielen uit de community (gelezen in
-   forumdraden, niet zelf getest). Oscar wil juist minder BRouter, dus gravel liefst alleen binnen de graaf.
+   forumdraden, niet zelf getest). Het plan is juist minder afhankelijk te worden van BRouter, dus gravel liefst alleen binnen de graaf.
 
 ## 5. Hoe anderen het doen
 
@@ -231,13 +230,13 @@ AHN, geen tracking en geen abonnement, en de koppeling met de kampeerplanner voo
 | 2 | **Proefmodus** achter een vlag (`?modus=gravel`, zoals `?router=`): gravelprofiel, toegang volgens de gekozen houding, rapport met "niet bevestigd", set `gravel-v1` in de lus | ja, achter een vlag | daarna |
 | 3 | **Interface en tochten**: modus-keuze in Paadjes, teksten (`ux-copy`), Playwright-tests via de knoppen, bikepacking in de kampeerplanner | ja | als stap 2 goed scoort |
 
-## 8. Open vragen voor Oscar
+## 8. Open vragen
 
 1. Toegang: houding A (streng), B (ruim) of C (midden met bonus voor bevestigde paden, voorstel na §9)?
 2. Alleen gravel, of ook mountainbike (singletracks, MTB-routes met vignet)? Voorstel: eerst alleen gravel.
 3. Is bikepacking (meerdaags met de kampeerplanner) het doel, of gaat het vooral om dagrondjes?
 4. Mogen we de makers van de 30 routes (Stoopendaal, KokkieBikes, Cycling Destination) vragen of hun GPX in de
-   referentieset mag? Dat is een bericht naar buiten, dus alleen als Oscar dat wil.
+   referentieset mag? Dat is een bericht naar buiten, dus alleen na een bewuste keuze.
 
 ## 9. Ronde 2: bestaande gravel- en bikepackingroutes nagemeten
 
