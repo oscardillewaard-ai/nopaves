@@ -65,7 +65,7 @@ const omhulling = (ringen) => {
  *  - park: deel in een natuurgebied (natuurreservaat, beschermd gebied; zie NATUURGEBIED)
  *  - bebouwd: deel in een woonwijk of op een bedrijventerrein (laag landuse), buiten de natuur
  *  - compleet: false als een tegel niet te laden was
- *  - gebieden: namen van de natuurgebieden waar de route door gaat, langste eerst
+ *  - gebieden: namen van de natuurgebieden waar de route door gaat, langste eerst; gebiedKm: km per gebied
  * @param {(z: number, x: number, y: number) => Promise<Array|null>} haalTegel
  */
 export async function natuurLangs(coords, haalTegel, { zoom = NATUUR_ZOOM } = {}) {
@@ -112,6 +112,8 @@ export async function natuurLangs(coords, haalTegel, { zoom = NATUUR_ZOOM } = {}
     bebouwd: inBebouwd / n,
     compleet,
     gebieden: [...namen.entries()].sort((a, b) => b[1] - a[1]).filter(([, k]) => k * STAP_M >= 500).map(([naam]) => naam),
+    // km per natuurgebied (de routecheck toetst "door de Loonse en Drunense Duinen")
+    gebiedKm: Object.fromEntries([...namen.entries()].map(([naam, k]) => [naam, +((k * STAP_M) / 1000).toFixed(1)])),
   }
 }
 
@@ -148,7 +150,43 @@ export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_
     }
   }
   const hokjes = new Map()
+  // natuurgebieden met een naam (uit de laag park), samengevoegd over de tegels heen: voor de groene omweg, die
+  // een tussenpunt midden in een gebied kan kiezen (de routegids loopt dóór de Kampina, niet erlangs)
+  let gebiedLijst = null
+  const binnenPunt = (v) => {
+    const [z, w, n, o] = v.bb
+    const midden = [(z + n) / 2, (w + o) / 2]
+    if (inVlak(midden, v.ringen)) return midden
+    let beste = null
+    let bd = Infinity
+    for (let i = 1; i < 6; i++) {
+      for (let j = 1; j < 6; j++) {
+        const q = [z + ((n - z) * i) / 6, w + ((o - w) * j) / 6]
+        const dd = (q[0] - midden[0]) ** 2 + (q[1] - midden[1]) ** 2
+        if (dd < bd && inVlak(q, v.ringen)) { beste = q; bd = dd }
+      }
+    }
+    return beste
+  }
   return {
+    /** [{ naam, punten: [[lat, lon]] (een punt binnen elk stuk), km2 (ruwe oppervlakte) }], grootste eerst. */
+    gebieden() {
+      if (gebiedLijst) return gebiedLijst
+      const per = new Map()
+      for (const v of vlakken) {
+        if (v.type !== 'park' || !v.naam) continue
+        const km2 = (v.bb[2] - v.bb[0]) * 111 * (v.bb[3] - v.bb[1]) * 111 * Math.cos((v.bb[0] * Math.PI) / 180)
+        if (km2 < 0.5) continue
+        const p = binnenPunt(v)
+        if (!p) continue
+        if (!per.has(v.naam)) per.set(v.naam, { naam: v.naam, punten: [], km2: 0 })
+        const g = per.get(v.naam)
+        g.punten.push(p)
+        g.km2 += km2
+      }
+      gebiedLijst = [...per.values()].sort((x, y) => y.km2 - x.km2)
+      return gebiedLijst
+    },
     soort(p) {
       const h = `${p[0]},${p[1]}`
       if (hokjes.has(h)) return hokjes.get(h)
