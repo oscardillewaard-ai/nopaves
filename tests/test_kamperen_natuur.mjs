@@ -68,3 +68,18 @@ test('bebouwdKosten: een dorp door telt licht, een dag door een woonwijk zwaar (
   // boven de knik stijgt het veel sneller: 21% kost meer dan vier keer zoveel als 10%
   assert.ok(bebouwdKosten(0.21) > 4 * bebouwdKosten(0.1))
 })
+
+test('natuurRaster.gebieden: natuurgebieden met naam over de tegels samengevoegd, grootste eerst, punt erbinnen', async () => {
+  const { natuurRaster, inVlak } = await import('../public/kamperen/natuur.js')
+  // één gebied in twee stukken (zoals op twee tegels), een kleiner gebied, en een nationaal park (telt niet)
+  const a1 = { type: 'park', klasse: 'nature_reserve', naam: 'Groot Ven', ringen: vierkant(52.00, 5.00, 52.03, 5.03) }
+  const a2 = { type: 'park', klasse: 'nature_reserve', naam: 'Groot Ven', ringen: vierkant(52.03, 5.00, 52.06, 5.03) }
+  const b = { type: 'park', klasse: 'nature_reserve', naam: 'Klein Bos', ringen: vierkant(52.00, 5.05, 52.02, 5.07) }
+  const np = { type: 'park', klasse: 'national_park', naam: 'Nationaal Park', ringen: vierkant(51.9, 4.9, 52.1, 5.2) }
+  let eerste = true // alleen de eerste tegel heeft de vlakken (anders telt elk stuk per tegel mee)
+  const raster = await natuurRaster([51.99, 4.99, 52.07, 5.08], async () => (eerste ? ((eerste = false), [a1, a2, b, np]) : []))
+  const g = raster.gebieden()
+  assert.deepEqual(g.map((x) => x.naam), ['Groot Ven', 'Klein Bos'])
+  assert.equal(g[0].punten.length, 2)
+  for (const p of g[0].punten) assert.ok(inVlak(p, a1.ringen) || inVlak(p, a2.ringen), 'het punt ligt in het gebied')
+})
