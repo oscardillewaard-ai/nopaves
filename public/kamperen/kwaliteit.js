@@ -34,6 +34,7 @@ export const GRENZEN = Object.freeze({
   drukWaarschuwingKm: 1, // langer dan 1 km over drukke wegen
   drukFoutKm: 3,
   toegangFoutM: 50, // stukken zonder toegang: meer dan 50 m (minder is meestal een slagboom of een ingang)
+  natuurWaarschuwing: 0.2, // minder dan een vijfde door bos, heide, duin of natuurgebied (route.natuur, natuur.js)
 })
 
 const STRAAT = new Set(['residential', 'unclassified', 'living_street', 'service', 'road'])
@@ -207,6 +208,9 @@ export function rapport(route, o = {}) {
   if (ond.druk / 1000 > g.drukFoutKm) fouten.push({ code: 'druk', tekst: `${kmT(ond.druk)} over drukke wegen` })
   else if (ond.druk / 1000 > g.drukWaarschuwingKm) waarsch.push({ code: 'druk', tekst: `${kmT(ond.druk)} over drukke wegen` })
   if (ond.zonderToegang > g.toegangFoutM) fouten.push({ code: 'toegang', tekst: `${Math.round(ond.zonderToegang)} m zonder toegang (alleen met een kaartje)` })
+  // natuur: alleen als de maat er is (de app en de routecheck halen hem uit de kaarttegels)
+  const nat = route.natuur || null
+  if (nat && nat.compleet && loopKm > 5 && nat.natuur < g.natuurWaarschuwing) waarsch.push({ code: 'natuur', tekst: `Weinig natuur: ${pct(nat.natuur)} door bos, heide, duin of natuurgebied` })
   return {
     km: +km.toFixed(2),
     loopKm: +loopKm.toFixed(2),
@@ -221,6 +225,9 @@ export function rapport(route, o = {}) {
     drukStukken: ond.drukStukken,
     zonderToegangM: Math.round(ond.zonderToegang),
     boveDoel: boveDoel == null ? null : +boveDoel.toFixed(3),
+    natuur: nat ? +nat.natuur.toFixed(3) : null,
+    park: nat ? +nat.park.toFixed(3) : null,
+    gebieden: nat ? nat.gebieden : [],
     fouten,
     waarschuwingen: waarsch,
     oordeel: fouten.length ? 'fout' : waarsch.length ? 'waarschuwing' : 'goed',
@@ -245,6 +252,7 @@ export function kortRapport(r) {
   const delen = [`${r.loopKm.toFixed(1)} km`]
   if (r.omwegFactor) delen.push(`omweg ${r.omwegFactor.toFixed(2)}`)
   delen.push(`verhard ${pct(r.verhard)}`, `straten ${pct(r.straten)}`)
+  if (r.natuur != null) delen.push(`natuur ${pct(r.natuur)}`)
   if (r.drukKm) delen.push(`druk ${r.drukKm} km`)
   if (r.uitstulpingen.length) delen.push(`uitstulping ${r.uitstulpingen.map((u) => u.lengteM).join('+')} m`)
   if (r.zonderToegangM) delen.push(`geen toegang ${r.zonderToegangM} m`)

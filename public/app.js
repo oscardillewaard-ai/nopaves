@@ -3439,6 +3439,8 @@ function startNieuweUi() {
     } else if (VAST.has(soort)) kiesSoort(soort)
     else if (TEKENMODI.has(soort)) kiesMeer(soort)
   })
+  // de planner opent op de kaartuitsnede van de app (je was in Delft: dan ook daar, niet heel Nederland)
+  Modus.bijKaart(() => { const c = kaart.getCenter(); return kaart.getZoom() >= 9 ? [c.lat, c.lng, kaart.getZoom()] : null })
   Modus.start()
   el('startregel').addEventListener('click', (e) => {
     const b = e.target.closest('[data-start]')

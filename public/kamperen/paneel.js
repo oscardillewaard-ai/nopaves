@@ -351,7 +351,7 @@ export function planHtml(st) {
       ? 'Geen route: je blijft staan.'
       : rekent ? 'Route rekenen…'
         : e.fout ? `Geen route: ${e.fout}`
-          : e.route ? [e.datum ? datumTekst(e.datum, { kort: true }) : null, `${pct(onverhardLopen(e.route))} onverhard`, Number.isFinite(e.route.stijgen) ? `↗ ${nl(e.route.stijgen)} m` : null, e.tijd ? duur(e.tijd.minuten) : null, tijden && tijden.aankomst ? `aankomst ${tijden.aankomst}` : null].filter(Boolean).join(' · ')
+          : e.route ? [e.datum ? datumTekst(e.datum, { kort: true }) : null, `${pct(onverhardLopen(e.route))} onverhard`, e.route.natuur && e.route.natuur.compleet ? `${pct(e.route.natuur.natuur)} natuur` : null, Number.isFinite(e.route.stijgen) ? `↗ ${nl(e.route.stijgen)} m` : null, e.tijd ? duur(e.tijd.minuten) : null, tijden && tijden.aankomst ? `aankomst ${tijden.aankomst}` : null].filter(Boolean).join(' · ')
             : ''
     const waarsch = e.route ? dagWaarschuwingen(e, t) : []
     const st2 = e.slaapplek ? statusOp(e.slaapplek, e.datum) : null
@@ -465,6 +465,7 @@ export function dagDetailsHtml(st, i) {
     delen.push(`<div class="feiten"><div><b>${kmTekst(loopKm(r))}</b><span>${boot ? `lopen, plus ${kmTekst(boot)} varen` : 'afstand'}</span></div><div><b>${pct(onverhardLopen(r))}</b><span>onverhard</span></div>
       <div><b>↗ ${nl(r.stijgen || 0)} ↘ ${nl(r.dalen || 0)}</b><span>meter klimmen en dalen</span></div><div><b>${e.tijd ? duur(e.tijd.minuten) : '–'}</b><span>${boot ? 'onderweg, schatting' : 'lopen, schatting'}</span></div></div>`)
     delen.push(strookHtml(r))
+    if (r.natuur && r.natuur.compleet) delen.push(`<p class="klein">${pct(r.natuur.natuur)} door bos, heide, duin of natuurgebied${r.natuur.gebieden.length ? `: ${esc(r.natuur.gebieden.slice(0, 3).join(', '))}` : ''}.</p>`)
     if (r.hoogte) delen.push(`<div class="profielvak">${profielSvg(r.hoogte, { breedte: 360, hoogte: 132, label: `Hoogteprofiel dag ${i + 1}`, stukken: r.stukken.map((s) => ({ van: s.van, tot: s.tot, klasse: s.veer ? 'boot' : String(s.klasse || 'onbekend').split(' ')[0] })), markeringen: veerStukken(r.stukken).map(([v]) => ({ d: v * 1000, label: 'boot' })) })}</div>`)
     delen.push(`<h3>Tijden</h3><p>Vertrek ${tijden.vertrek}${tijden.aankomst ? ` · aankomst rond ${tijden.aankomst}` : ''}${tijden.zonOnder ? ` · zon onder ${tijden.zonOnder}` : ''}</p>
       <p class="klein">${esc(uitlegTijd({ km: r.km, stijgen: r.stijgen || 0, veerKm: boot, vaarMin: vaarMinutenRoute(r) }, t.tempo))}</p>`)

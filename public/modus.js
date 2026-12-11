@@ -11,6 +11,12 @@ const html = document.documentElement
 let vak = null
 let kampHash = ''
 let naarAppHandler = () => {}
+let kaartStand = () => null
+
+/** De kaartuitsnede van de app ([lat, lon, zoom]): de planner opent daar als er nog geen tocht is. */
+export function bijKaart(fn) {
+  kaartStand = fn
+}
 
 /** De vlaggen van de app (?graaf=, ?router=, ...) zonder modus. */
 function vlaggen() {
@@ -40,6 +46,8 @@ function maakVak() {
   if (vak) return vak
   const q = vlaggen()
   q.set('ingebed', '1')
+  const k = kaartStand()
+  if (k && !kampHash) q.set('kaart', k.map((x, i) => (i < 2 ? x.toFixed(4) : Math.round(x))).join(','))
   vak = document.createElement('iframe')
   vak.id = 'kampvak'
   vak.title = 'Kampeertocht plannen'

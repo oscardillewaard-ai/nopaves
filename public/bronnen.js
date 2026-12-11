@@ -1018,6 +1018,30 @@ export async function haalTegelsRuw(tegels, signal, voortgang = () => {}, { zoom
   return uit
 }
 
+// ---------- Natuurvlakken langs een route (kampeerplanner, Ronde 2: natuurmaat) ----------
+const natuurCache = new Map() // 'z/x/y' -> Promise<[{ type, klasse, ringen }]>
+/**
+ * De natuurgebieden (laag park) en natuurvlakken (bos, heide, duin, moeras uit landcover) van één kaarttegel van
+ * OpenFreeMap. Eén keer per tegel zolang de app open is. Mislukt de tegel, dan een lege lijst (de maat zegt dan
+ * zelf dat hij onvolledig is).
+ */
+export function natuurTegel(z, x, y, signal) {
+  const sleutel = `${z}/${x}/${y}`
+  if (!natuurCache.has(sleutel)) {
+    const p = (async () => {
+      const sjabloon = await ofmAdres(signal)
+      const r = await vraag(OFM_BRON, sjabloon.replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal, tijdslimiet: 30000 }, 3)
+      if (!r.ok) return r.status === 204 || r.status === 404 ? [] : null
+      let bytes = new Uint8Array(await r.arrayBuffer())
+      if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+      return T.leesOsmTegel(bytes, x, y, 0, { zoom: z, lagen: ['park', 'landcover'], natuur: true })
+    })().catch((fout) => { if (afgebroken(fout)) throw fout; return null })
+    natuurCache.set(sleutel, p)
+    p.then((v) => { if (!v) natuurCache.delete(sleutel) }, () => natuurCache.delete(sleutel))
+  }
+  return natuurCache.get(sleutel)
+}
+
 // ---------- Vooraf bewerkte graaf (graaf-proef, achter ?graaf=vooraf) ----------
 const GRAAF_BRON = 'de vooraf bewerkte graaf'
 // Twee graven met hetzelfde formaat (NPG1): 'regio' (graaf/, regio Delft, in git) en 'nl' (graaf-nl/, heel

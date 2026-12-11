@@ -110,11 +110,13 @@ async function planOpKaart(trip, ctx, basis) {
         rek,
         extra: (a, b, knopen) => {
           const e = echt.get(sleutel(knopen, a, b))
-          if (!e) return 4 // onbekend: zo duur als een gemiddelde echte route, zodat bekende goede dagen winnen
+          if (!e) return 7 // onbekend: zo duur als een gemiddelde echte route, zodat bekende goede dagen winnen
           // de echte route telt mee: onverhard (de routegids: "onverhard waar het kan"), weinig straten en drukke
           // wegen ("zo weinig mogelijk bewoonde wereld"), en geen fouten uit het kwaliteitsrapport
           const r = e.rapport
-          return 8 * (1 - (e.route.zacht || 0)) + 10 * (r.straten || 0) + 4 * (r.drukKm || 0) + 25 * r.fouten.filter((x) => x.code !== 'te lang' && x.code !== 'omweg').length
+          // en natuur (de routegids: "zoveel mogelijk natuur"; kamperen/natuur.js); onbekend telt als half
+          const natuur = r.natuur ?? 0.5
+          return 8 * (1 - (e.route.zacht || 0)) + 10 * (r.straten || 0) + 4 * (r.drukKm || 0) + 6 * (1 - natuur) + 25 * r.fouten.filter((x) => x.code !== 'te lang' && x.code !== 'omweg').length
         },
         voorkeur: (k) => (VOORKEUR[k.plek.categorie] ?? 0) + 12 * (gebruikt.get(k.plek.id) || 0) * (gebruiktStraf / 12),
       })
@@ -136,7 +138,7 @@ async function planOpKaart(trip, ctx, basis) {
         meld(`Echte route rekenen: ${r.knopen[e.knoopVan].start ? trip.start.naam || 'start' : r.knopen[e.knoopVan].plek.naam} → ${r.knopen[e.knoopNaar].eind ? trip.eind.naam || 'eind' : r.knopen[e.knoopNaar].plek.naam}`)
         routes++
         try {
-          const route = await routeerGecached(ctx, [r.knopen[e.knoopVan].coords, r.knopen[e.knoopNaar].coords], { soort: 'etappe', variant: 'standaard', signal: ctx.signal, meld })
+          const route = await metNatuur(ctx, await routeerGecached(ctx, [r.knopen[e.knoopVan].coords, r.knopen[e.knoopNaar].coords], { soort: 'etappe', variant: 'standaard', signal: ctx.signal, meld }))
           echt.set(k, { route, rapport: Q.rapport(route, { van: r.knopen[e.knoopVan].coords, naar: r.knopen[e.knoopNaar].coords }) })
           nieuw++
         } catch (fout) {
@@ -377,6 +379,7 @@ export async function rekenEtappes(trip, etappes, ctx, { vanaf = 1, tot = Infini
         if (v === 'groen') route = await groeneOmweg(van.coords, naar.coords, route, trip.omweg || 0.5, ctx, { doelKm: e.doel || null })
         else if (v === 'standaard' && !(e.via && e.via.length) && moetAanvullen(trip, route, e.doel)) route = await aanvullen(van.coords, naar.coords, route, e.doel, ctx)
       }
+      route = await metNatuur(ctx, route)
       route = { ...route, kwaliteit: Q.rapport(route, { van: van.coords, naar: naar.coords, via: e.via, doelKm: e.doel || null, groen: v === 'groen' || !!route.aangevuld, omweg: route.aangevuld ? REK - 1 : trip.omweg || 0.5, rondje: !!e.rondje }) }
       Object.assign(nieuw, { route, km: route.km, varianten: { ...(e.varianten || {}), [v]: route } })
     }
@@ -396,6 +399,23 @@ export function dagTijd(trip, dag, route) {
 // varianten en verslepen vragen vaak dezelfde route nog eens. Per routeer-functie, zodat tests los staan.
 const ROUTES = new WeakMap()
 const rondPunt = ([la, lo]) => `${la.toFixed(5)},${lo.toFixed(5)}`
+/**
+ * Ronde 2 (R5): de natuurmaat aan een route hangen (route.natuur, zie natuur.js), als de context een
+ * ctx.natuur(coords) heeft (de app en de routecheck wel, unit-tests niet). Eén keer per route; mislukt het,
+ * dan null en rekent de planner zonder.
+ */
+export async function metNatuur(ctx, route) {
+  if (!route || !ctx || typeof ctx.natuur !== 'function' || route.natuur !== undefined || !route.coords || route.coords.length < 2) return route
+  let natuur = null
+  try {
+    natuur = await ctx.natuur(route.coords)
+  } catch (fout) {
+    if (ctx.signal && ctx.signal.aborted) throw fout
+  }
+  route.natuur = natuur
+  return route
+}
+
 /** routeer() met een geheugen voor geslaagde routes (zelfde punten en opties = zelfde route). */
 export function routeerGecached(ctx, punten, opties = {}) {
   if (!ROUTES.has(ctx.routeer)) ROUTES.set(ctx.routeer, new Map())
@@ -539,14 +559,14 @@ export async function groeneOmweg(a, b, basis, factor, ctx, { doelKm = null, sti
     let r
     try {
       r = await routeerGecached(ctx, [a, via, b], opties)
-      r = await zonderUitstulping(r, [a, via, b], ctx, opties)
+      r = await metNatuur(ctx, await zonderUitstulping(r, [a, via, b], ctx, opties))
     } catch (fout) {
       if (ctx.signal && ctx.signal.aborted) throw fout
       return null
     }
     const rap = Q.rapport(r, { van: a, naar: b, groen: true, omweg: doel / basis.km - 1 })
     const fout = rap.fouten.some((x) => x.code !== 'te lang' && x.code !== 'omweg')
-    const score = (r.zacht || 0) - Math.abs(r.km - doel) / doel - 0.6 * rap.straten - (0.15 * rap.drukKm) / Math.max(1, r.km / 10) - (fout ? 1 : 0)
+    const score = (r.zacht || 0) + 0.6 * (rap.natuur ?? 0) - Math.abs(r.km - doel) / doel - 0.6 * rap.straten - (0.15 * rap.drukKm) / Math.max(1, r.km / 10) - (fout ? 1 : 0)
     return { r: { ...r, omweg: { doelKm: doel, via: r.viaVerschoven ? r.viaVerschoven[0] : via, dubbel: rap.dubbelM / 1000 / Math.max(0.1, r.km) } }, score, fout }
   }
   let kandidaten = (await Promise.all([[0.5, 1, 90], [0.5, 1, -90]].map(([x, y, z]) => proef(x, y, z)))).filter(Boolean)

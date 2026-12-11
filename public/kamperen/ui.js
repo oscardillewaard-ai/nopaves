@@ -19,7 +19,8 @@ import { maakTochtGpx, gpxBestandsnaam } from './gpx.js'
 import { reisgidsHtml } from './reisgids.js'
 import { dagWaarschuwingen, dagTijden, droogsteStuk } from './waarschuwing.js'
 import { maakSheet } from '../sheet.js'
-import { zoekPlaats, zetGraafSoort, zoekHaltes } from '../bronnen.js'
+import { zoekPlaats, zetGraafSoort, zoekHaltes, natuurTegel } from '../bronnen.js'
+import { natuurLangs } from './natuur.js'
 // Ronde 2 (R3): in de app staat deze planner in een vlak (iframe) met ?ingebed=1
 const INGEBED = new URLSearchParams(location.search).get('ingebed') === '1' && window.parent !== window
 
@@ -609,7 +610,9 @@ function vanNaar() {
   })
 }
 
-const ctx = (signal) => ({ routeer, signal, meld: () => {} })
+// natuur: de natuurmaat uit de kaarttegels (Ronde 2, R5); de tegels blijven bewaard zolang de pagina open is
+const natuur = (coords) => natuurLangs(coords, (z, x, y) => natuurTegel(z, x, y))
+const ctx = (signal) => ({ routeer, natuur, signal, meld: () => {} })
 
 /** Routes rekenen voor dag 'vanaf' t/m 'tot' (1-based), één dag tegelijk zodat je ze ziet verschijnen. */
 async function rekenPlan({ vanaf = 1, tot = Infinity } = {}) {
@@ -1469,7 +1472,9 @@ document.addEventListener('click', (e) => {
   location.href = appLink() // los geopend (zou niet moeten: de pagina stuurt door), dan gewoon naar de app
 })
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
+const kaartUitApp = (new URLSearchParams(location.search).get('kaart') || '').split(',').map(Number)
 if (st.trip.start && st.trip.eind) passKaart([st.trip.start.coords, st.trip.eind.coords])
+else if (kaartUitApp.length === 3 && kaartUitApp.every(Number.isFinite)) kaart.setView([kaartUitApp[0], kaartUitApp[1]], Math.min(14, Math.max(9, kaartUitApp[2])))
 alles()
 laadData()
 laadParkeren()

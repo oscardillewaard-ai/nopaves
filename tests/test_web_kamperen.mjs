@@ -229,11 +229,27 @@ if (mobiel && await page.locator('[data-actie="sluit-details"]').isVisible()) aw
 const greep = page.locator('.routegreep')
 await greep.waitFor({ timeout: 10000 })
 const kmVoor = await page.locator('.dagknop[data-i="1"] .dagkm').textContent()
+await tab.waitForTimeout(1200) // het blad en de kaart staan stil (de kaart past zich aan als de details dichtgaan)
 const gb = await greep.boundingBox()
-await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2)
-await page.mouse.down()
-for (let k = 1; k <= 8; k++) await page.mouse.move(gb.x + gb.width / 2 + k * 8, gb.y + gb.height / 2 - k * 10)
-await page.mouse.up()
+if (mobiel) {
+  // op de telefoon met de vinger: de planner staat in een vlak (iframe) en daar komen nagebootste muisbewegingen
+  // in een aanraakcontext niet als sleep aan; echte aanraakgebeurtenissen wel
+  const cdp = await ctx.newCDPSession(tab)
+  const x0 = gb.x + gb.width / 2
+  const y0 = gb.y + gb.height / 2
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] })
+  for (let k = 1; k <= 8; k++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + k * 8, y: y0 - k * 10 }] })
+    await tab.waitForTimeout(30)
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await cdp.detach()
+} else {
+  await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2)
+  await page.mouse.down()
+  for (let k = 1; k <= 8; k++) await page.mouse.move(gb.x + gb.width / 2 + k * 8, gb.y + gb.height / 2 - k * 10)
+  await page.mouse.up()
+}
 await page.waitForFunction((voor) => {
   const el = document.querySelector('.dagknop[data-i="1"] .dagkm')
   return el && /km/.test(el.textContent) && el.textContent !== voor
