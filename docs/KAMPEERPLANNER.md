@@ -4,7 +4,7 @@
 
 ### Samenvatting in gewone taal
 
-*Bijgewerkt na elke stap.* Stand 11 dec, 16:40 (NL-tijd): alle stappen gebouwd, testset goed, klaar voor de PR.
+*Bijgewerkt na elke stap.* Stand 11 dec, 17:45 (NL-tijd): alle stappen gebouwd, PR 42 open; eerlijke vergelijking met dezelfde punten toegevoegd.
 
 **Het belangrijkste: waar de routes lopen.**
 
@@ -15,8 +15,13 @@
   komt uit dezelfde kaarttegels als de kaart. Al vóór het routeren schat hij dat langs de rechte lijn, zodat hij
   eerst de dagen door het bos uitrekent. Zichtbaar bij elke dag: "62% natuur: Veluwe".
 - **Nachten met echte dagafstanden**, rond je km per dag (de routegids: 15–20 km). De Brabant-tocht uit de gids
-  ging van 4 × 9 km door Tilburg naar 17 / 22 / 17 / 16 km via de Oisterwijkse bossen en Morgenrood: verhard van
-  31% naar 15%, natuur van 14% naar 38%. Een groene omweg maakt een dag nooit langer dan je doel.
+  ging van 4 × 9 km rond Tilburg naar 17 / 20 / 19 / 12 km via de Oisterwijkse bossen en dwars door de Loonse en
+  Drunense Duinen: verhard van 31% naar 13%, natuur van 14% naar 47%. Een groene omweg maakt een dag nooit langer
+  dan je doel, en gaat nooit minder door de natuur dan de gewone route.
+- **Eerlijk vergeleken**: omdat de nachten anders zijn, zijn veel dagen anders. Daarom ook een vergelijking met
+  precies dezelfde begin- en eindpunten per dag (zie Testset): in 7 van de 12 tochten is de route dan gelijk, en
+  komt de winst uit de keuze van de nachten; in de andere 5 werd de route zelf beter (geen heen-en-weer, omweg
+  binnen je dagdoel, een korte dag door het bos).
 - **Fouten in de testset: van 10 naar 1.** Die ene is Oscars eigen tocht met vaste nachten (dag 1 is 28,6 km).
 
 **De rest van de opdracht.**
@@ -36,9 +41,8 @@
 
 - Heuvelrug, dag 2: de nacht ligt in Leusden, dus de route gaat noordelijk om en steekt bij Overberg 1,9 km langs
   een drukke weg over ([beeld](ronde2/nog-r1-4-heuvelrug-dag2.png)). Een nacht op de rug zelf zou beter zijn.
-- Brabant, dag 4: langs de noordrand van de Loonse en Drunense Duinen in plaats van erdoorheen
-  ([beeld](ronde2/nog-brabant-dag4.png)). De router kiest per stap het meest onverharde pad, niet het pad door
-  het gebied; de natuurmaat zit (nog) niet in de router zelf, alleen in de keuze van nachten en omwegen.
+- De natuurmaat zit (nog) niet in de router zelf, alleen in de keuze van nachten en omwegen: binnen een dag kiest
+  de router per stap het meest onverharde pad, niet per se het pad door het natuurgebied.
 - Friesland en Terschelling hebben een dag van 29–38 km omdat er geen legale slaapplek tussen ligt; de planner
   zegt dat zelf, en met *Dag splitsen* kun je het proberen.
 - Knooppunten (rwn) niet gecontroleerd: Geofabrik en Overpass waren vanuit hier steeds onbereikbaar.
@@ -69,14 +73,19 @@ node tools/routecheck/tabel.mjs /tmp/rc/voor /tmp/rc/na                         
 
 Vereist de NL-graaf in `public/graaf-nl/` (release `graaf-nl20261209-r4`, uitpakken; staat niet in git).
 
-**Voor/na aan het eind** (voor = main f218f12; na = deze branch na R2 en R5; Node, NL-graaf nl20261209-r4,
-standaardrouter; natuur en bebouwing uit de kaarttegels, voor beide kolommen op dezelfde manier gemeten):
+**Twee vergelijkingen, want "voor" en "na" zijn niet altijd dezelfde dagen.** De grootste verandering van ronde 2
+is dat de planner *andere slaapplekken* kiest (meer natuur, minder bebouwing, 15–20 km per dag). Dan begint en eindigt
+een dag ergens anders en is de route vanzelf anders: Brabant dag 2 was eerst Beekse Bergen → ArcheryFarm (9,9 km) en
+is nu PietershoeK → Anne Marie Hoeve (20 km). Dat is een eerlijke vergelijking van *het voorstel* (wat je in de app
+krijgt), maar niet van *de route tussen twee punten*. Daarom staan hier twee tabellen.
+
+**1. Het hele voorstel** (voor = main f218f12 met zijn eigen nachten; na = deze branch met zijn eigen nachten):
 
 | Tocht | km per dag (voor → na) | Oordeel | Fouten | Heen en weer (m) | Grootste omweg | Verhard | Drukke wegen (km) | Natuur |
 |---|---|---|---|---|---|---|---|---|
 | ab-ermelo-garderen | 13,2 → 13,2 | goed → goed | 0 → 0 | 0 → 0 | 1,27 → 1,27 | 19% → 19% | 0,7 → 0,7 | 77% → 77% |
 | ab-middelburg-veere | 8,1 → 8,1 | goed → waarschuwing | 0 → 0 | 0 → 0 | 1,19 → 1,19 | 29% → 29% | 0,1 → 0,1 | 0% → 0% |
-| brabant | 8,5 / 9,9 / 9,8 / 9,3 → 17,1 / 22,2 / 17,4 / 16,1 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,52 → 1,80 | 31% → 15% | 2,2 → 0,6 | 14% → 38% |
+| brabant | 8,5 / 9,9 / 9,8 / 9,3 → 16,8 / 20,0 / 18,7 / 12,0 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,52 → 1,97 | 31% → 13% | 2,2 → 1,3 | 14% → 47% |
 | r1-1-friesland | 16,8 / 29,6 / 15,1 / 18,4 → 16,8 / 29,6 / 15,1 / 18,4 | fout → waarschuwing | 1 → 0 | 0 → 0 | 1,64 → 1,64 | 44% → 44% | 6,7 → 6,7 | 8% → 8% |
 | r1-2-lus-hoogsoeren | 23,3 / 24,3 / 20,1 → 23,3 / 24,3 / 20,0 | fout → waarschuwing | 1 → 0 | 120 → 0 | 2,05 → 1,84 | 20% → 20% | 1,1 → 1,1 | 58% → 58% |
 | r1-3-ermelo-nijmegen | 26,1 / 16,5 / 24,6 / 15,4 / 32,8 → 23,4 / 26,1 / 22,0 / 18,9 / 15,0 | fout → waarschuwing | 4 → 0 | 950 → 0 | 2,61 → 2,03 | 21% → 23% | 4,1 → 1,9 | 61% → 75% |
@@ -87,17 +96,50 @@ standaardrouter; natuur en bebouwing uit de kaarttegels, voor beide kolommen op 
 | veluwe-oscar | 28,6 / 26,0 / 7,4 → 28,6 / 26,0 / 12,8 | fout → fout | 1 → 1 | 0 → 0 | 1,64 → 2,27 | 15% → 14% | 0,6 → 0,6 | 73% → 75% |
 | veluwe-planner | 11,9 / 20,2 / 30,6 → 18,5 / 22,7 / 19,7 | fout → goed | 1 → 0 | 0 → 0 | 1,44 → 1,88 | 3% → 10% | 0,2 → 0,3 | 94% → 79% |
 
-De enige fout: veluwe-oscar dag 1, 28,6 km (Oscars eigen vaste nachten, doel 20 km). "Waarschuwing" bij Friesland
-en Terschelling: een te lange dag die de planner zelf meldt. ab-middelburg-veere: nieuw "weinig natuur" (0%,
-Walcheren is polder; klopt). veluwe-planner: natuur 94% → 79% omdat de dag van 30,6 km nu drie dagen van ~20 km
-zijn, met meer stukken langs de rand van het bos.
+**2. Zelfde begin en eind per dag** (de nachten van "na" vastgezet, main rekent precies dezelfde dagen;
+`NACHTEN_UIT=<map> node tools/routecheck/draai.mjs` in een worktree van main). Dit laat zien wat er aan de route
+zelf veranderde. Drukke wegen: main geeft de wegsoort niet mee aan de routestukken, dus daar niet te meten (–).
 
-Beelden (voor → na): Brabant dag 2 ([voor](ronde2/voor-brabant-dag2.png), [na](ronde2/na-brabant-dag2.png)),
-Ermelo → Nijmegen dag 1 ([voor](ronde2/voor-r1-3-ermelo-nijmegen-dag1.png), [na](ronde2/na-r1-3-ermelo-nijmegen-dag1.png))
-en dag 3 ([voor](ronde2/voor-r1-3-ermelo-nijmegen-dag3.png), [na](ronde2/na-r1-3-ermelo-nijmegen-dag3.png)), lus Hoog
-Soeren dag 3 ([voor](ronde2/voor-r1-2-lus-hoogsoeren-dag3.png), [na](ronde2/na-r1-2-lus-hoogsoeren-dag3.png)), Veluwe dag 3
-([voor](ronde2/voor-veluwe-planner-dag3.png), [na](ronde2/na-veluwe-planner-dag3.png)).
+| Tocht | km per dag (voor → na) | Oordeel | Fouten | Heen en weer (m) | Grootste omweg | Verhard | Drukke wegen (km) | Natuur |
+|---|---|---|---|---|---|---|---|---|
+| ab-ermelo-garderen | 13,2 → 13,2 | goed → goed | 0 → 0 | 0 → 0 | 1,27 → 1,27 | 19% → 19% | – → 0,7 | 77% → 77% |
+| ab-middelburg-veere | 8,1 → 8,1 | goed → waarschuwing | 0 → 0 | 0 → 0 | 1,19 → 1,19 | 29% → 29% | – → 0,1 | 0% → 0% |
+| brabant | 16,8 / 20,0 / 18,7 / 12,0 → 16,8 / 20,0 / 18,7 / 12,0 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,97 → 1,97 | 13% → 13% | – → 1,3 | 47% → 47% |
+| r1-1-friesland | 16,8 / 29,6 / 15,1 / 18,4 → 16,8 / 29,6 / 15,1 / 18,4 | fout → waarschuwing | 1 → 0 | 0 → 0 | 1,64 → 1,64 | 44% → 44% | – → 6,7 | 8% → 8% |
+| r1-2-lus-hoogsoeren | 23,3 / 24,3 / 20,1 → 23,3 / 24,3 / 20,0 | waarschuwing → waarschuwing | 0 → 0 | 120 → 0 | 1,84 → 1,84 | 20% → 20% | – → 1,1 | 58% → 58% |
+| r1-3-ermelo-nijmegen | 32,4 / 31,4 / 22,2 / 18,9 / 15,0 → 23,4 / 26,1 / 22,0 / 18,9 / 15,0 | waarschuwing → waarschuwing | 0 → 0 | 180 → 0 | 2,36 → 2,03 | 16% → 23% | – → 1,9 | 77% → 75% |
+| r1-4-heuvelrug | 19,1 / 15,2 / 14,0 → 19,1 / 15,2 / 14,0 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,65 → 1,65 | 15% → 15% | – → 1,9 | 65% → 65% |
+| r1-5-terschelling | 38,0 / 8,7 / 5,7 → 38,0 / 8,7 / 5,7 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,50 → 1,50 | 8% → 8% | – → 0,1 | 86% → 86% |
+| rondje-kootwijkerzand | 10,7 → 10,7 | goed → goed | 0 → 0 | 0 → 0 | – → – | 8% → 8% | – → 0,2 | 100% → 100% |
+| rondje-valkenburg | 9,3 → 9,3 | goed → goed | 0 → 0 | 120 → 120 | – → – | 17% → 17% | – → 0,3 | 37% → 37% |
+| veluwe-oscar | 28,6 / 26,0 / 7,4 → 28,6 / 26,0 / 12,8 | fout → fout | 1 → 1 | 0 → 0 | 1,64 → 2,27 | 15% → 14% | – → 0,6 | 73% → 75% |
+| veluwe-planner | 11,9 / 22,7 / 19,7 → 18,5 / 22,7 / 19,7 | goed → goed | 0 → 0 | 0 → 0 | 1,40 → 1,88 | 11% → 10% | – → 0,3 | 75% → 79% |
 
+Wat dit zegt (gecontroleerd op de kaartbeelden):
+- In 7 van de 12 tochten is de route met dezelfde punten gelijk: daar komt alle winst uit de keuze van de nachten.
+  Bij Brabant is dat bijna alles (natuur 14% → 47%, verhard 31% → 13%).
+- Waar de route zelf veranderde: geen heen-en-weer meer (lus Hoog Soeren 120 m, Ermelo → Nijmegen 180 m); de
+  groene omweg blijft binnen je dagdoel (Ermelo → Nijmegen dag 1 32,4 → 23,4 km, dag 2 31,4 → 26,1 km); een korte
+  dag krijgt een omweg door de natuur (Veluwe dag 1 11,9 → 18,5 km door de Ginkel, Oscars dag 3 7,4 → 12,8 km).
+- Gevonden dankzij deze vergelijking (en gerepareerd): de groene omweg liep bij Brabant dag 4 om de Loonse en
+  Drunense Duinen heen, langs het kanaal bij Drunen, in plaats van erdoor. Een omweg die minder door de natuur gaat
+  dan de gewone route wordt nu geweigerd. Daarna is dag 4 weer 12 km dwars door de duinen (gelijk aan main).
+- Oordeel "fout → waarschuwing" bij Friesland in tabel 2 komt alleen doordat met vaste nachten de melding van de
+  planner ontbreekt; de route is gelijk.
+
+Beelden, zelfde punten (voor → na): Ermelo → Nijmegen dag 1 ([voor](ronde2/zelfde-voor-r1-3-ermelo-nijmegen-dag1.png),
+[na](ronde2/zelfde-na-r1-3-ermelo-nijmegen-dag1.png)) en dag 2 ([voor](ronde2/zelfde-voor-r1-3-ermelo-nijmegen-dag2.png),
+[na](ronde2/zelfde-na-r1-3-ermelo-nijmegen-dag2.png)), Veluwe dag 1 ([voor](ronde2/zelfde-voor-veluwe-planner-dag1.png),
+[na](ronde2/zelfde-na-veluwe-planner-dag1.png)), Brabant dag 2 (gelijk: [voor](ronde2/zelfde-voor-brabant-dag2.png),
+[na](ronde2/zelfde-na-brabant-dag2.png)) en dag 4 (gelijk: [voor](ronde2/zelfde-voor-brabant-dag4.png),
+[na](ronde2/zelfde-na-brabant-dag4.png)).
+
+Beelden, hele voorstel (andere nachten, dus andere dagen): Brabant dag 2 ([voor](ronde2/voor-brabant-dag2.png),
+[na](ronde2/na-brabant-dag2.png)), Ermelo → Nijmegen dag 1 ([voor](ronde2/voor-r1-3-ermelo-nijmegen-dag1.png),
+[na](ronde2/na-r1-3-ermelo-nijmegen-dag1.png)) en dag 3 ([voor](ronde2/voor-r1-3-ermelo-nijmegen-dag3.png),
+[na](ronde2/na-r1-3-ermelo-nijmegen-dag3.png)), lus Hoog Soeren dag 3 ([voor](ronde2/voor-r1-2-lus-hoogsoeren-dag3.png),
+[na](ronde2/na-r1-2-lus-hoogsoeren-dag3.png)), Veluwe dag 3 ([voor](ronde2/voor-veluwe-planner-dag3.png),
+[na](ronde2/na-veluwe-planner-dag3.png)).
 
 Fouten die blijven, en waarom (gecontroleerd op de kaartbeelden):
 - *Friesland dag 2 (29,6 km)* en *Terschelling dag 2 (8,7 km bij 6 km doel)*: er ligt geen passende slaapplek; de

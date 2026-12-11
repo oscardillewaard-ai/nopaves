@@ -39,6 +39,14 @@ een kwaliteitsrapport (`public/kamperen/kwaliteit.js`) en maakt kaartbeelden die
    Bekijk elk beeld echt (Read-tool). Rood is drukke weg, rode ringen zijn keerpunten (heen en weer).
 5. **Tabel**: `node tools/routecheck/tabel.mjs /tmp/rc/voor /tmp/rc/na` geeft de markdown voor/na-tabel en de
    lijst fouten. Zet die in de PR en in `docs/KAMPEERPLANNER.md`.
+6. **Eerlijk vergelijken (zelfde punten)**: kiest de nieuwe versie andere nachten, dan zijn de dagen anders en zegt
+   een voor/na-beeld weinig over de route zelf. Draai de oude versie (worktree van main, met deze
+   `tools/routecheck/` erin) met de nachten van "na" vast en zet beide tabellen in de PR:
+   ```bash
+   NACHTEN_UIT=/tmp/rc/na NODE_USE_ENV_PROXY=1 node --max-old-space-size=8000 tools/routecheck/draai.mjs /tmp/rc/voor-zelfde
+   node tools/routecheck/tabel.mjs /tmp/rc/voor-zelfde /tmp/rc/na
+   ```
+   Zeg in de PR steeds welke vergelijking een beeld is: "hele voorstel" (eigen nachten) of "zelfde punten".
 
 ## Beoordelen
 

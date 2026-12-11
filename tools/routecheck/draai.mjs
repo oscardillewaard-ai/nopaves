@@ -8,6 +8,10 @@
 // Een tocht in tochten.json heeft een 'trip' (model.js) met start en eind als stationnaam of [lat, lon], of
 // 'nachtenVast' (slaapplek-id's per nacht: zo plannen we "zelf kiezen" en Oscars tocht na), en optioneel
 // 'soort': 'rondje' of 'ab' voor een gewone route van de app.
+//
+// Eerlijk vergelijken (zelfde begin en eind per dag): NACHTEN_UIT=<uitmap van een eerdere run> zet de nachten van die
+// run vast (nachtenVast), zodat een andere versie van de router precies dezelfde dagen rekent. Zo is te zien wat
+// er aan de route zelf veranderde, los van de keuze van de nachten.
 import fs from 'node:fs'
 import path from 'node:path'
 import * as M from '../../public/kamperen/model.js'
@@ -49,6 +53,7 @@ export async function planTocht(def, { plekken, routeer, log = () => {} }) {
     const variant = trip.omweg > 0 ? 'groen' : 'standaard'
     const doel = def.doelKm ? { doel: def.doelKm } : {}
     etappes = [...def.nachtenVast.map((id) => ({ slaapplek: perId.get(id), variant, ...doel })), { slaapplek: null, variant, ...doel }]
+    if (def.viaVast) etappes.forEach((e, i) => { if (def.viaVast[i]) e.via = def.viaVast[i] })
   } else {
     voorstel = trip.modus === 'lus' ? Lus.lusVoorstellen(trip, ctx) : await P.planVoorstellen(trip, ctx)
     if (!voorstel.voorstellen.length) return { def, trip, ms: Math.round(performance.now() - t0), dagen: [], meldingen: voorstel.meldingen, voorstel }
@@ -93,8 +98,15 @@ if (isMain) {
   const plekken = laadPlekken()
   const routeer = maakRouteer({ graaf: 'nl', router: process.env.ROUTER || 'auto' })
   const samen = []
-  for (const def of TOCHTEN) {
-    if (filter && !def.id.includes(filter)) continue
+  const vastUit = process.env.NACHTEN_UIT || ''
+  for (const def0 of TOCHTEN) {
+    if (filter && !def0.id.includes(filter)) continue
+    let def = def0
+    if (vastUit && !def0.soort && fs.existsSync(path.join(vastUit, `${def0.id}.json`))) {
+      const eerder = JSON.parse(fs.readFileSync(path.join(vastUit, `${def0.id}.json`), 'utf8'))
+      const ids = eerder.dagen.filter((d) => d.slaapplek).map((d) => d.slaapplek.id)
+      if (ids.length) def = { ...def0, nachtenVast: ids, viaVast: eerder.dagen.map((d) => d.via || null), doelKm: def0.doelKm || (eerder.dagen[0] && eerder.dagen[0].doel) || undefined }
+    }
     process.stdout.write(`${def.id}: `)
     let u
     try {
@@ -105,7 +117,7 @@ if (isMain) {
       continue
     }
     // de natuurmaat voor elke dag (ook rondjes en losse routes, die de planner niet zelf meet)
-    for (const d of u.dagen) if (d.route) await P.metNatuur({ natuur: (c) => natuurLangs(c, natuurTegel) }, d.route)
+    for (const d of u.dagen) if (d.route && P.metNatuur) await P.metNatuur({ natuur: (c) => natuurLangs(c, natuurTegel) }, d.route)
     const b = beoordeelTocht(u)
     const dagen = u.dagen.map((e, i) => ({
       dag: i + 1, van: e.van, naar: e.naar, slaapplek: e.slaapplek ? { id: e.slaapplek.id, naam: e.slaapplek.naam, categorie: e.slaapplek.categorie } : null,

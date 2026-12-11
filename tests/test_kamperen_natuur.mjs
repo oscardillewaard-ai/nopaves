@@ -60,3 +60,11 @@ test('natuurRaster en lijnMaat: een rechte lijn half door het bos en half door e
   assert.ok(Math.abs(m.natuur - 0.5) < 0.1 && Math.abs(m.bebouwd - 0.5) < 0.1, JSON.stringify(m))
   assert.equal(await natuurRaster([50, 3, 54, 8], async () => []), null, 'te groot gebied: geen raster')
 })
+
+test('bebouwdKosten: een dorp door telt licht, een dag door een woonwijk zwaar (knik bij 10%)', async () => {
+  const { bebouwdKosten } = await import('../public/kamperen/planner.js')
+  assert.equal(bebouwdKosten(0), 0)
+  assert.ok(Math.abs(bebouwdKosten(0.1) - 1.2) < 1e-9)
+  // boven de knik stijgt het veel sneller: 21% kost meer dan vier keer zoveel als 10%
+  assert.ok(bebouwdKosten(0.21) > 4 * bebouwdKosten(0.1))
+})

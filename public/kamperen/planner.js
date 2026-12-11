@@ -65,6 +65,10 @@ export function dagDoelAB(trip) {
   return trip.aanvullen === false ? 0 : trip.dagKm || 0
 }
 
+// Bebouwing per dag (aandeel 0..1): een beetje (een dorp door) telt licht, een dag die voor een groot deel door een
+// woonwijk of over een bedrijventerrein gaat telt zwaar (de routegids: "zo weinig mogelijk bewoonde wereld"). Zonder
+// die knik won in de testset een dag van 21% bebouwing door Tilburg-West net van een dag door de bossen.
+export const bebouwdKosten = (b) => 12 * b + 40 * Math.max(0, b - 0.1)
 const MAX_ROUTES_VOORSTEL = 24 // zoveel dagen rekent de planner hooguit echt uit bij het kiezen (snelheid)
 const REK = 1.6 // een dag mag met een groene omweg tot 1,6 × de directe route worden aangevuld (zie aanvullen)
 
@@ -119,14 +123,14 @@ async function planOpKaart(trip, ctx, basis) {
             // de planner eerst de dagen uitrekent die door het bos gaan en niet door een stad
             if (!raster) return 4
             const lm = lijnSchat(knopen[a].coords, knopen[b].coords)
-            return 2 + 6 * (1 - lm.natuur) + 12 * lm.bebouwd
+            return 2 + 6 * (1 - lm.natuur) + bebouwdKosten(lm.bebouwd)
           }
           // de echte route telt mee: onverhard (de routegids: "onverhard waar het kan"), weinig straten en drukke
           // wegen ("zo weinig mogelijk bewoonde wereld"), en geen fouten uit het kwaliteitsrapport
           const r = e.rapport
           // en natuur (de routegids: "zoveel mogelijk natuur"; kamperen/natuur.js); onbekend telt als half
           const natuur = r.natuur ?? 0.5
-          return 8 * (1 - (e.route.zacht || 0)) + 10 * (r.straten || 0) + 4 * (r.drukKm || 0) + 6 * (1 - natuur) + 12 * (r.bebouwd || 0) + 25 * r.fouten.filter((x) => x.code !== 'te lang' && x.code !== 'omweg').length
+          return 8 * (1 - (e.route.zacht || 0)) + 10 * (r.straten || 0) + 4 * (r.drukKm || 0) + 6 * (1 - natuur) + bebouwdKosten(r.bebouwd || 0) + 25 * r.fouten.filter((x) => x.code !== 'te lang' && x.code !== 'omweg').length
         },
         voorkeur: (k) => (VOORKEUR[k.plek.categorie] ?? 0) + 12 * (gebruikt.get(k.plek.id) || 0) * (gebruiktStraf / 12),
       })
@@ -619,6 +623,13 @@ export async function groeneOmweg(a, b, basis, factor, ctx, { doelKm = null, sti
   const beste = kandidaten[0]
   if (!beste || (beste.r.zacht || 0) < (basis.zacht || 0) - 0.05 || beste.r.km <= basis.km * 1.05) {
     return melding('Geen groene omweg gevonden die meer onverhard heeft zonder drukke wegen of heen en weer; dit is de gewone route.')
+  }
+  // de omweg moet ook niet minder door de natuur gaan dan de gewone route (de routegids: "zoveel mogelijk natuur"):
+  // anders loop je om een natuurgebied heen in plaats van erdoor, alleen om aan je kilometers te komen
+  await metNatuur(ctx, basis)
+  const nat = (r) => (r.natuur && r.natuur.compleet !== false ? r.natuur.natuur : null)
+  if (nat(basis) !== null && nat(beste.r) !== null && nat(beste.r) < nat(basis) - 0.05) {
+    return melding('Geen groene omweg: de gewone route gaat meer door de natuur; dit is de gewone route.')
   }
   return beste.r
 }

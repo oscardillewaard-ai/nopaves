@@ -134,7 +134,7 @@ export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_
   }
   const raakt = (p, v) => !(p[0] < v.bb[0] || p[0] > v.bb[2] || p[1] < v.bb[1] || p[1] > v.bb[3]) && inVlak(p, v.ringen)
   // snel genoeg voor duizenden lijnen (de planner vraagt het voor elk paar plekken): de vlakken per vak van
-  // ±2 km, en het antwoord per hokje van ±100 m onthouden
+  // ±2 km, en het antwoord per punt onthouden (exact: een afgerond hokje veranderde de keuze van nachten)
   const VAK = 0.02
   const vakken = new Map()
   const vakSleutel = (la, lo) => `${Math.floor(la / VAK)},${Math.floor(lo / VAK)}`
@@ -150,7 +150,7 @@ export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_
   const hokjes = new Map()
   return {
     soort(p) {
-      const h = `${Math.round(p[0] * 1000)},${Math.round(p[1] * 700)}`
+      const h = `${p[0]},${p[1]}`
       if (hokjes.has(h)) return hokjes.get(h)
       let uit = null
       for (const v of vakken.get(vakSleutel(p[0], p[1])) || []) {
