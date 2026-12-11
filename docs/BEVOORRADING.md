@@ -92,8 +92,9 @@ Wat daaruit volgt:
 ## 3. De data in Nederland (gemeten)
 
 Gemeten op de graaf `nl20261209-r4` (OSM-stand 8 dec 2026): de POI-laag en de punten in de 1.687 graafblokken.
-Overpass en Geofabrik waren vanuit deze omgeving niet bereikbaar (de verbinding brak steeds af); de release-bijlage
-op GitHub wel. Openingstijden gelezen met de npm-bibliotheek `opening_hours` (3.x), provincies van PDOK
+Overpass en Geofabrik waren vanuit deze omgeving niet bereikbaar (de verbinding brak steeds af, ook na het
+toestaan; de Overpass-spiegels gaven een fout aan hun kant); de release-bijlage op GitHub wel. Daardoor zijn
+boerderijwinkels en buurtwinkels niet apart geteld en is de versheid (`check_date`) niet gemeten. Openingstijden gelezen met de npm-bibliotheek `opening_hours` (3.x), provincies van PDOK
 (bestuurlijke gebieden), Natura 2000-gebieden uit de routekwaliteitsset `natura2000-v1` (PR #43).
 
 ### 3.1 Supermarkten en openingstijden
@@ -147,9 +148,21 @@ er maar 22 (0,5%) geen winkelpunt binnen 80 m in de blokken (gecontroleerd).
 
 Drinkwater in de POI-laag: 3.007 punten (2.770 `drinking_water`, 130 `water_point`, 105 kranen, 2 fonteinen).
 Maar 10% heeft `seasonal`, 3% `opening_hours`. **Aanname** (en al genoemd in KAMPEERPLANNER.md): in de winter staan
-veel kranen dicht zonder dat het in de data staat. Het RIVM publiceert een eigen kaart "Openbare drinkwaterkranen"
-(publiek domein, WFS, bijgewerkt 18 dec 2025); hoeveel daarvan ontbreekt in OSM is **niet gemeten**, want
-data.rivm.nl is vanuit deze omgeving niet bereikbaar.
+veel kranen dicht zonder dat het in de data staat.
+
+**RIVM-kaart "Openbare drinkwaterkranen"** (publiek domein volgens data.overheid.nl; WFS-laag
+`alo:rivm_drinkwaterkranen_actueel`, opgehaald 11 dec 2026, gecontroleerd):
+
+| Maat | Uitkomst |
+| --- | --- |
+| Tappunten bij het RIVM | 3.427: 3.159 "Regulier, 24-7 open", 166 "Alleen overdag bereikbaar", 102 "Storing" |
+| RIVM-punten met een OSM-drinkwaterpunt binnen 50 m | 2.491 (73%) |
+| OSM-punten met een RIVM-punt binnen 50 m | 2.512 (84%) |
+| Werkende RIVM-punten die niet in OSM staan (> 50 m) | **903** |
+
+De twee bronnen overlappen grotendeels, maar het RIVM voegt 903 werkende kranen toe en zegt per kraan of hij
+storing heeft of alleen overdag open is: precies de status die OSM mist. In de natuur scheelt het merkbaar (zie
+§3.3).
 
 ### 3.3 Hoe ver is de winkel vanuit de natuur?
 
@@ -165,6 +178,7 @@ Rooster van 1 km over de 72 Natura 2000-gebieden uit de routekwaliteitsset (2.82
 | drinkwater | 2.711 m | 5.710 m | 10% | 33% | 56% | 85% |
 | water of winkel | 1.976 m | 3.755 m | 17% | 51% | 78% | 98% |
 | water, winkel of horeca | 1.202 m | 2.464 m | 39% | 81% | 95% | 100% |
+| drinkwater, OSM + RIVM (zonder storing) | 2.291 m | 4.638 m | 12% | 41% | 68% | 92% |
 
 - Verst van een supermarkt (mediaan in het gebied): Mantingerzand 6,2 km, Bargerveen 5,4 km, Rottige Meenthe 5,3 km,
   Fochteloërveen 5,2 km, Drents-Friese Wold 4,5 km, Oostvaardersplassen 4,5 km. Het noordoosten dus.
@@ -238,8 +252,11 @@ Plus de bestaande grens voor water (`waterKm`, 15 km), nu alleen met punten die 
 - Horeca telt als water **alleen als hij open is** op jouw tijd; toilet en tankstation tellen niet meer stilzwijgend
   mee (tankstation wel als winkel met beperkt aanbod, **aanname**).
 - November tot en met maart: kranen zonder `seasonal=no` worden "misschien dicht", zoals de campings nu.
-- RIVM-tappunten (publiek domein) bij de graafbouw toevoegen, met eigen bronvermelding, na een meting hoeveel er
-  nieuw zijn.
+- RIVM-tappunten (publiek domein) bij de graafbouw toevoegen, met eigen bronvermelding: 903 werkende kranen erbij,
+  in de natuur gaat de mediane afstand tot water van 2,7 naar 2,3 km en "binnen 3 km" van 56% naar 68% (§3.2, §3.3).
+  Kranen met "Storing" tellen niet, "Alleen overdag" alleen tussen zonsopgang en zonsondergang. De RIVM-laag wekelijks
+  mee laten lopen in `graaf.yml`, zodat een storing snel doorkomt (**aanname**: het RIVM werkt de status bij; de
+  laag heet "actueel", hoe vaak hij verandert is niet gemeten).
 
 ### 4.6 Ook voor hardlopers
 
@@ -250,7 +267,7 @@ open waterpunt). **Aanname** dat dit gewenst is; Oscars vraag ging over langere 
 
 | Fase | Wat | Raakt de route? | Testen |
 | --- | --- | --- | --- |
-| **1. Beter melden** | openingstijden in de blokken (of koppeling met de POI-laag); open/dicht/onbekend op jouw tijd; supermarkt, buurtwinkel en bakker apart; winkels bij de nacht; water en eten gescheiden; tekst `droogsteStuk` laten kloppen; feestdagen | nee | unit-tests in `tests/`; gidsscore ongewijzigd (moet exact gelijk blijven) |
+| **1. Beter melden** | *N* zelf in te stellen (§6); openingstijden in de blokken (of koppeling met de POI-laag); open/dicht/onbekend op jouw tijd; supermarkt, buurtwinkel en bakker apart; winkels bij de nacht; water en eten gescheiden; tekst `droogsteStuk` laten kloppen; feestdagen | nee | unit-tests in `tests/`; gidsscore ongewijzigd (moet exact gelijk blijven) |
 | **2. Plan langs winkels** | de keuze uit §4.2; DP-toestand in `reeks.js`; omweg-variant overdag | alleen als je het aanzet | routecheck + routekwaliteitslus met en zonder de keuze |
 | **3. Water en onderweg** | RIVM-tappunten, wintermodus voor kranen, "volgende water/winkel" in de navigatie, rondjes met water | nee | unit-tests, Playwright vlak voor live |
 
@@ -266,12 +283,14 @@ open waterpunt). **Aanname** dat dit gewenst is; Oscars vraag ging over langere 
   een vast aantal punten zakken tegenover groenst (voorstel: 5, **aanname**, eerst meten). De verkenner kan
   willekeurig *N* (1–3) en een startdag in de week meenemen.
 
-## 6. Open vragen voor Oscar
+## 6. Besluiten van Oscar (11 dec 2026)
 
-1. **Hoeveel dagen eten mee is de standaardgrens bij *Plan langs winkels*?** Voorstel: 2.
-2. **Telt een buurtwinkel (Spar, dorpswinkel) als volwaardige bevoorrading?** Voorstel: ja, een bakker niet.
-3. **Boerderijwinkels en eierautomaten** (`shop=farm`, `vending`) meenemen als "klein, onbekende tijden"? Voorstel:
-   tonen, niet meetellen.
+1. **Hoeveel dagen eten mee: zelf instellen.** De loper kiest *N* bij de tocht (1, 2, 3 of meer); de planner begint
+   op 2 tot je iets kiest.
+2. **Een buurtwinkel telt als bevoorrading, een bakker niet.** ("Eens.")
+3. **Boerderijwinkels en automaten tonen, niet meetellen.** "Je weet nooit wat ze hebben, soms alleen kaas en melk."
+   Ze komen op de kaart en in de lijst bij de dag als "klein, onbekend aanbod", maar breken een reeks dagen zonder
+   winkel niet.
 
 ## 7. Bronnen
 
