@@ -20,12 +20,9 @@
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="styles.css" />
     <script>
-      // oude link naar de kampeerplanner (nu in het menu Meer): ?kamperen=1 gaat naar de eigen pagina, met de rest van de vlaggen en de tocht
-      if (new URLSearchParams(location.search).get('kamperen') === '1') {
-        const q = new URLSearchParams(location.search)
-        q.delete('kamperen')
-        location.replace('kamperen.html' + (q.toString() ? '?' + q : '') + location.hash)
-      }
+      // Kamperen is een modus van de app (modus.js): ?modus=kamperen, en de oude link ?kamperen=1, opent meteen de
+      // planner. Hier al zetten, zodat je de gewone app niet eerst ziet flitsen.
+      { const q = new URLSearchParams(location.search); if ((q.get('modus') === 'kamperen' || q.get('kamperen') === '1')) document.documentElement.dataset.modus = 'kamperen' }
     </script>
     <script>
       // thema meteen zetten, vóór de pagina zichtbaar wordt (geen witte flits)
@@ -121,15 +118,15 @@
         <section id="plankaart" class="plankaart" hidden aria-label="Plan een route">
           <div class="segment" id="soortkeuze" role="group" aria-label="Soort route">
             <button type="button" data-soort="rondje" aria-pressed="true">Rondje</button>
-            <button type="button" data-soort="station" aria-pressed="false">Station</button>
             <button type="button" data-soort="route" aria-pressed="false">A naar B</button>
+            <button type="button" data-soort="kamperen" aria-pressed="false">Kamperen</button>
             <button type="button" data-soort="meer" aria-pressed="false" aria-expanded="false">Meer</button>
           </div>
           <div class="meerlijst" id="meerlijst" hidden>
+            <button type="button" data-meer="station"><svg class="ico" aria-hidden="true"><use href="#i-station"/></svg>Naar een station</button>
             <button type="button" data-meer="tekenen"><svg class="ico" aria-hidden="true"><use href="#i-potlood"/></svg>Tekenen</button>
             <button type="button" data-meer="gebied"><svg class="ico" aria-hidden="true"><use href="#i-gebied"/></svg>In gebied</button>
             <button type="button" data-meer="straten"><svg class="ico" aria-hidden="true"><use href="#i-straten"/></svg>Elke straat</button>
-            <a class="meerlink" id="kampeerLink" href="kamperen.html"><svg class="ico" aria-hidden="true"><use href="#i-tent"/></svg>Kampeertocht</a>
             <button type="button" data-meer="gpx"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg>GPX openen</button>
             <button type="button" data-meer="mijn"><svg class="ico" aria-hidden="true"><use href="#i-bewaar"/></svg>Mijn routes</button>
             <div class="mijnplek" id="mijnplek" hidden></div>

@@ -90,7 +90,7 @@ test('lus: dichte plekken vallen af en zonder plekken komt er een eerlijke meldi
   assert.equal(r.voorstellen.length, 0)
   assert.match(r.meldingen[0], /Geen ring van \d+ km met een slaapplek/)
   const leeg = lusVoorstellen(trip, { plekken: [] })
-  assert.match(leeg.meldingen[0], /Geen slaapplek binnen \d+ km van je auto/)
+  assert.match(leeg.meldingen[0], /Geen slaapplek binnen \d+ km van je start/)
 })
 
 test('lus: rekenEtappes gaat via de tussenpunten, terug naar de auto, en meet het dubbel lopen', async () => {

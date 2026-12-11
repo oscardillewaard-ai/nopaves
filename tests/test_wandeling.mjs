@@ -9,6 +9,12 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import fs from 'node:fs'
+// Ronde 2 (R3): Station staat onder Meer ("Naar een station"); Kamperen is de derde knop van de soortkeuze
+async function naarStation(p) {
+  if (await p.locator('[data-meer="station"]').isHidden()) await p.locator('[data-soort="meer"]').click()
+  await p.locator('[data-meer="station"]').click()
+}
+
 
 const [map = 'test-uitvoer/wandeling'] = process.argv.slice(2)
 fs.mkdirSync(map, { recursive: true })
@@ -64,7 +70,7 @@ await foto('5a-bewaard')
 
 // ---- 2. Naar een station ----
 await p.locator('#nieuwKnop').click()
-await p.locator('[data-soort="station"]').click()
+await naarStation(p)
 await p.locator('#startregel [data-start="locatie"]').click()
 await p.locator('#planKnop:not([disabled])').waitFor({ timeout: 20000 })
 await p.locator('#planKnop').click()
