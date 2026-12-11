@@ -1,0 +1,189 @@
+# Routekwaliteit: een lus die blijft testen en verbeteren
+
+Voorstel, 11 dec 2026. Nog niets gebouwd dat vanzelf of herhaald draait: fase B, C en D hieronder vragen eerst
+Oscars akkoord. Gebouwd bovenop ronde 2 (PR 42, `claude/project-thread-mgm2df`); de routercode die ronde 2 nog
+verandert (`public/kamperen/*`, `graaf.js`, `bronnen.js`) raakt dit voorstel niet aan.
+
+Bij elke bewering staat of hij **gecontroleerd** is (gemeten, gelezen in de code of de bron) of een **aanname**.
+
+## 1. Waarom: wat Brabant liet zien
+
+De Brabant-route uit de routegids (15–22 km per dag, zoveel mogelijk natuur, weinig bebouwing, onverhard) liet
+zien dat de router per dag de directe onverharde weg nam in plaats van de weg door het natuurgebied. De vaste
+testset miste dat. Twee oorzaken:
+
+1. **We maten wat de router al optimaliseert.** De router weegt ondergrond (onverhard, half, verhard). Het rapport
+   (`kwaliteit.js`) meet vooral ook ondergrond, omweg en heen-en-weer. Natuur kwam pas laat mee, als waarschuwing.
+   Een route die netjes onverhard langs de rand van de Kampina loopt, scoort dan "goed".
+2. **We vergeleken met drempels, niet met een betere route.** Pas toen de router rekende tussen dezelfde
+   campings als de gids, werd het gat zichtbaar (17% natuur op de Kampina-dag). Een drempel zegt "goed genoeg";
+   een referentie zegt "er ligt een betere route, en zoveel laat je liggen".
+
+Daarbij is de set klein (12 tochten, 29 dagen). Wie alleen die 29 dagen bekijkt, repareert wat hij ziet en mist
+de rest van het land.
+
+## 2. Wat er al staat
+
+| Onderdeel | Stand | Hoe bekend |
+| --- | --- | --- |
+| `public/kamperen/kwaliteit.js`: rapport per dag (omweg, heen-en-weer, verhard, straten, drukke wegen, toegang, natuur, bebouwd) | werkt | gecontroleerd (code gelezen, gedraaid) |
+| `tools/routecheck/`: 12 tochten, `draai.mjs`, `tabel.mjs`, `schermen.mjs`, eerlijk vergelijken met `NACHTEN_UIT` | werkt | gecontroleerd |
+| Hele set in de cloudomgeving (4 cores): **2 min 37 s**, 29 dagen | gemeten | gecontroleerd, 11 dec |
+| Zelfde graaf, twee keer gedraaid: **dezelfde lijn en dezelfde natuurmaat** (8 van 8 dagen vergeleken) | deterministisch | gecontroleerd |
+| Natuurmaat via de OpenFreeMap-tegels, live opgehaald | werkt vanuit de sandbox | gecontroleerd |
+| Graaf van heel NL als release-bijlage: 167 MB (`graaf-nl20261209-r4.tar`) | | gecontroleerd |
+| `tools/routecheck/poort.mjs` (Brabant als harde poort) | in ronde 2 gebouwd, nog niet op de branch gepusht | gelezen in de ronde 2-thread |
+| Repo is publiek: standaard GitHub-runners zijn gratis | | gecontroleerd ([GitHub, jan 2026](https://github.blog/changelog/2026-01-01-reduced-pricing-for-github-hosted-runners-usage/)) |
+
+## 3. Het ontwerp: vier lagen
+
+### 3.1 Eén maat: de gidsscore
+
+Per dag een getal van 0 tot 100, afgeleid van de criteria van de routegids (alleen de criteria, niets uit de
+gids zelf), plus de bestaande harde fouten uit `kwaliteit.js`.
+
+| Deel | Gewicht (eerste voorstel) | Bron |
+| --- | --- | --- |
+| Natuur: aandeel door bos, heide, duin, natuurgebied | 35 | `natuur.js` |
+| Onverhard | 20 | stukken van de route |
+| Weinig bebouwing en straten | 15 | `natuur.js` (bebouwd) + straten |
+| Geen drukke wegen | 10 | stukken |
+| Lengte binnen 15–22 km (of het eigen dagdoel) | 10 | rapport |
+| Vorm: geen heen-en-weer, omweg in de pas | 10 | rapport |
+
+De gewichten zijn een aanname; fase A rekent ze na op de bekende goede en slechte dagen (Brabant voor en na,
+Oscars Veluwetocht) en past ze één keer aan. Daarna liggen ze vast in een versie (`gidsscore-v1`): wie ze
+wijzigt, rekent de hele trend opnieuw uit.
+
+Naast de score komt een tweede getal: het **natuurgat**, het verschil in natuur tussen onze route en de beste
+bekende route tussen dezelfde punten (zie 3.2, referentie). Dat is de maat die Brabant eerder had gevangen.
+
+### 3.2 Drie sets
+
+**Kern (bestaat al):** de 12 tochten plus de Brabant-poort. Snel (ongeveer 3 minuten), handmatig gekozen,
+draait bij elke wijziging aan routering. Blijft de harde poort.
+
+**Breed (nieuw, gegenereerd):** honderden gevallen verspreid over heel Nederland, zodat we niet alleen de
+plekken repareren die we kennen.
+
+- Bron: de Natura 2000-gebieden van PDOK. Gecontroleerd: 209 gebieden in één verzoek, 120 groter dan 5 km²,
+  87 groter dan 10 km². Daarvan de landgebieden (de grote wateren vallen af).
+- Per gebied, vast en herhaalbaar (vaste seed):
+  - een rondje van 10 en van 20 km vanaf een parkeerplaats of station aan de rand;
+  - een dagetappe van 15–22 km die het gebied doorkruist, van rand tot rand;
+  - voor een deel van de gebieden een tweedaagse tocht met de kampeerplanner.
+- Ongeveer 300–400 gevallen (aanname, volgt uit de generator).
+- De set krijgt een versie (`breed-v1.json`) en verandert nooit stilletjes. Een nieuwe versie betekent een nieuwe
+  nulmeting.
+- **Oefenen en controleren**: 80% van de gebieden is oefenset (daar kijken we naar bij het zoeken naar een
+  verbetering), 20% is controleset (alleen de cijfers, nooit de kaartbeelden bij het kiezen van een oplossing).
+  Wordt de oefenset beter en de controleset slechter, dan hebben we de router op de testset afgesteld in plaats
+  van beter gemaakt.
+
+**Referentie (nieuw):** de route waarmee we ons vergelijken, zodat "goed" niet "beter dan BRouter" of "boven een
+drempel" betekent, maar "dicht bij een route die mensen met de hand door de natuur legden".
+
+- Bron: de wandelroutes in OpenStreetMap (relaties `route=hiking`: LAW-routes, streekpaden, routes in nationale
+  parken). Dezelfde bron en licentie als de graaf (ODbL). Aanname, te controleren in fase A: dat de
+  Geofabrik-extract genoeg van deze relaties heeft en dat ze compleet genoeg zijn.
+- We knippen er stukken van 15–22 km uit, laten onze router tussen dezelfde begin- en eindpunten rekenen en
+  vergelijken natuur, onverhard en bebouwd. Het verschil is het natuurgat.
+- Kanttekening: LAW-routes gaan soms bewust door een dorp (voor koffie of de bus). Daarom is de referentie een
+  maatstaf voor natuur en onverhard, geen doel om precies na te lopen.
+- De routes uit de gids zelf blijven buiten de repo (Oscars regel); die vergelijking doen we alleen lokaal, zoals
+  ronde 2 deed.
+
+### 3.3 Trend
+
+Elke run schrijft per geval de maten weg, met de graafversie, de versie van de OpenFreeMap-tegels, de commit en
+de versie van de set en de score. Daaruit één regel per run in `trend.csv`: mediane gidsscore, aantal fouten,
+mediaan natuurgat, aantal keer BRouter, en dat apart voor oefen- en controleset.
+
+Waar het staat (voorstel): een aparte databranch `routekwaliteit-data` die alleen de uitslagen bevat. Zo komt
+er geen wekelijkse PR met data naar `main` (de graaf-PR's #28, #34 en #35 laten zien dat die blijven liggen).
+Elke run zet ook een samenvatting met de tien slechtste gevallen in de samenvatting van de workflow.
+
+### 3.4 De verbeterlus
+
+1. **Meten**: de brede set draait (fase C).
+2. **Kiezen**: de vijf slechtste gevallen van de oefenset op natuurgat en gidsscore, gegroepeerd naar oorzaak
+   (langs in plaats van door het gebied, door een dorp, BRouter-terugval, heen en weer).
+3. **Diagnose**: kaartbeelden (`schermen.mjs`) van die gevallen, met de referentie ernaast.
+4. **Eén oplossing per PR**, met voor/na op kern (poort), breed (zelfde punten) en de cijfers van de controleset.
+5. **Samenvoegen alleen met een groene ratel** (3.5) en na Oscars akkoord. Nooit meer dan één open
+   verbeter-PR tegelijk, zodat ze niet opstapelen.
+
+**Het eerste geval** staat al vast: Brabant dag 3. Ronde 2 gaat online met dit bekende gat: na de Kampina loopt
+de dag door Helvoirt en haalt de natuurtoets van de Brabant-poort niet. De lus begint daar, en de oplossing
+telt pas als de poort groen is zonder dat de rest van de kern of de brede set slechter wordt.
+
+Stap 2 tot 4 kan een geplande Claude-routine doen (fase D), één keer per week na de brede run. Die routine
+voegt nooit zelf samen.
+
+### 3.5 De ratel: wat een wijziging nooit mag
+
+- **Kern**: geen nieuwe fouten tegen `main`; de Brabant-poort groen.
+- **Breed**: mediane gidsscore niet lager dan op `main`; aantal fouten niet hoger; natuurgat niet groter.
+  Omdat de router deterministisch is op één graaf (gecontroleerd), is er geen ruismarge nodig zolang graaf en
+  tegels gelijk zijn.
+- **Controleset** niet slechter, ook als de oefenset beter wordt.
+- Nooit: drempels of gewichten bijstellen om groen te worden, gevallen uit de set halen, of de controleset
+  gebruiken om een oplossing te kiezen.
+
+## 4. Onafhankelijk worden van BRouter
+
+### 4.1 Waar de app nu nog van BRouter afhangt
+
+Gecontroleerd in `public/bronnen.js` (`maakPlan` en de functies die `br` meekrijgen) en in de routecheck:
+
+| # | Waar | Wanneer | Hoe vaak nu |
+| --- | --- | --- | --- |
+| 1 | A naar B (`planRoute`) | buiten de graaf, of als de Nopave-router geen route vindt ("Nopave-router vond geen route; via BRouter gerekend") | 2 van 29 dagen in de kernset: Caitwickerzand → Beek en Hei (Nopave vond niets) en Harlingen → West-Terschelling (veer) |
+| 2 | LAW-voorkeur (`law` ≠ 1) | elke route met een LAW-voorkeur: "die kent alleen BRouter" | niet in de testset (aanname: weinig gebruikt, de teller zegt het niet) |
+| 3 | Rondje met een keerpunt (`planLus`, `bredeLus`) en de terugval van het eigen rondje (`planRondjeLussen`, `planRondje`) | rondje met twee punten, of als de eigen paden niet op te halen zijn | niet in de testset |
+| 4 | Stranden en stukken zonder toegang mijden (`zonderOngewenst`, `routeMetUitwijk`) | alleen bij BRouter-routes; de Nopave-router markeert ze zelf | volgt uit 1–3 |
+| 5 | Hoogte | SRTM uit BRouter als terugval als AHN ontbreekt | volgt uit 1–3 |
+| 6 | Maatstaf | de graafproef en `docs/nopave-router/` vergeleken A naar B met BRouter ("3 van 10 gelijk of hoger") | historisch |
+
+### 4.2 Stappenplan
+
+1. **Meten in plaats van vergelijken.** De lus telt per run hoe vaak BRouter rekent, waar en waarom (het
+   veld `router` en de meldingen staan al in de uitslag). Doel: 0 in kern en breed. De maatstaf wordt de
+   gidsscore en de referentie, niet "even goed als BRouter".
+2. **De gaten in A naar B dichten.** Elke BRouter-terugval in de brede set wordt een geval voor de verbeterlus:
+   waarom vond de Nopave-router niets (Caitwickerzand → Beek en Hei is de eerste), en veren en eilanden in de
+   graaf (Terschelling).
+3. **LAW-voorkeur in de eigen graaf.** De wandelroutes uit OSM (dezelfde relaties als de referentie) als kenmerk
+   in de graafbouw (`tools/graaf/`), met een korting in de kosten. Dat helpt meteen ook de natuur, omdat LAW-routes
+   vaak door natuurgebieden gaan. Dit is graafwerk, geen routerwerk in ronde 2.
+4. **Rondje met keerpunt en de terugval van het rondje** op de graaf rekenen.
+5. **BRouter alleen nog achter `?router=brouter`**, als vergelijking voor de lus. Vindt de eigen router niets,
+   dan een eerlijke melding in plaats van stil een andere router. Pas als stap 1 een paar weken 0 laat zien.
+6. **Open vraag: buiten Nederland.** De graaf stopt bij de grens. Routes in Zuid-Limburg, Twente of de
+   Achterhoek lopen soms over de grens. Een grensstrook uit de Belgische en Duitse extracten van Geofabrik zou
+   dat oplossen (aanname: niet gemeten hoe groot de graaf daarmee wordt).
+
+## 5. Kosten en grenzen
+
+| Wat | Schatting | Hoe bekend |
+| --- | --- | --- |
+| Kern per PR (alleen bij wijzigingen aan routering, via een padfilter) | ongeveer 5 min inclusief graaf uit de cache | kernset gemeten (2:37); cache en CI-runner zijn een aanname |
+| Breed, wekelijks | 300–400 gevallen à 1–10 s, verdeeld over 4 runners: 10–20 min | aanname op basis van de gemeten tijden (rondje 0,5–2 s, A naar B 0,4–0,7 s, tocht 2–43 s) |
+| GitHub-minuten | gratis (publieke repo, standaardrunners) | gecontroleerd |
+| OpenFreeMap-tegels voor de natuurmaat | honderden tegels per run, live | aanname over het aantal. Beter: de tegels cachen per OpenFreeMap-versie, of natuur in de graaf bakken (ronde 3: natuur in de router), dan meet de lus zonder netwerk |
+| PDOK Natura 2000 | één keer bij het maken van de set; de set komt in de repo | gecontroleerd dat het werkt; licentie nog na te kijken |
+| Claude-routine (fase D) | één sessie per week, tokens op Oscars abonnement | aanname over de omvang |
+| Cloudomgeving | GitHub-releases, PDOK, OpenFreeMap, BRouter, Overpass en Geofabrik zijn bereikbaar; de live site niet | gecontroleerd voor GitHub, PDOK en OpenFreeMap |
+
+## 6. Fasering
+
+| Fase | Wat | Draait vanzelf? | Akkoord nodig? |
+| --- | --- | --- | --- |
+| A | `tools/routekwaliteit/`: gidsscore, generator voor de brede set (Natura 2000), referentie uit OSM-wandelroutes, runner met verdeling over meerdere processen, tabel met de slechtste gevallen. Eerste nulmeting in de sandbox, eerste rapport | nee | nee, alleen nieuwe tools |
+| B | CI: kern + Brabant-poort als verplichte check bij PR's die routering raken | bij elke PR | ja |
+| C | Wekelijkse brede run met trend op de databranch | wekelijks | ja |
+| D | Wekelijkse Claude-routine die de slechtste gevallen kiest en een verbeter-PR maakt | wekelijks | ja |
+| BRouter | Stap 1 zit in A; stap 2–5 als gevallen in de lus | | per stap in een PR |
+
+Fase A wacht met de runner op de wijzigingen van ronde 2 aan de planner: de tools lezen die code alleen, en
+draaien opnieuw zodra PR 42 is samengevoegd.
