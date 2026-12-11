@@ -128,6 +128,9 @@ function terugNaar(van, naar, melding, toastOpties = {}) {
   filter()
   alles()
   toast(melding, toastOpties)
+  // een moment dat werd vastgelegd terwijl er nog dagen rekenden: die dagen alsnog uitrekenen (uit de cache)
+  const open = st.etappes.map((e, i) => (!e.rust && !e.route && !e.fout ? i : -1)).filter((i) => i >= 0)
+  if (st.fase === 'plan' && open.length) rekenPlan({ vanaf: open[0] + 1, tot: open[open.length - 1] + 1 })
 }
 
 // ---------- data ----------
@@ -845,6 +848,15 @@ function zetNachten(plekken) {
     delete st.trip.etappes[k].via
     const { via: _v, route: _r, ...rest } = st.etappes[k]
     st.etappes[k] = { ...rest, slaapplek: plekken[n], varianten: {} }
+    // de dag erna begint nu ergens anders: zijn versleepte punt en varianten horen bij de oude start
+    if (st.etappes[k + 1]) {
+      if (st.trip.etappes[k + 1]) {
+        const { via: _v3, ...tna } = st.trip.etappes[k + 1]
+        st.trip.etappes[k + 1] = tna
+      }
+      const { via: _v2, ...na } = st.etappes[k + 1]
+      st.etappes[k + 1] = { ...na, varianten: {} }
+    }
     eerste = Math.min(eerste, k)
     laatste = Math.max(laatste, k)
   })

@@ -186,7 +186,7 @@ async function planOpKaart(trip, ctx, basis) {
   }
   if (!gekozen.length) {
     const opLijn = inCorridor(ctx.plekken, basis.coords, Geo.opLijn, Geo.opgeteld(basis.coords), zoekKm)
-    return { basis, lengteKm: basisKm, veerKm: 0, kandidaten: opLijn, zoekKm, voorstellen: [], meldingen: [meldingGeen(trip, kandidaten, zoekKm)] }
+    return { opKaart: true, basis, lengteKm: basisKm, veerKm: 0, kandidaten: opLijn, zoekKm, voorstellen: [], meldingen: [meldingGeen(trip, kandidaten, zoekKm)] }
   }
   for (let ronde = 0; ronde < 3; ronde++) {
     const nieuw = await rekenDagen(gekozen)
@@ -199,7 +199,7 @@ async function planOpKaart(trip, ctx, basis) {
   gekozen = kies()
   await rekenDagen(gekozen) // de laatste keuze helemaal echt, zodat de voorstellen echte cijfers tonen
   const voorstellen = gekozen.map(({ r, ids }) => voorstelOpKaart(trip, r, kandidaten, ids, { echt, sleutel, f, ctx }))
-  return { basis, lengteKm: basisKm, veerKm: 0, kandidaten, zoekKm, voorstellen, meldingen: [], routesGerekend: routes }
+  return { opKaart: true, basis, lengteKm: basisKm, veerKm: 0, kandidaten, zoekKm, voorstellen, meldingen: [], routesGerekend: routes }
 }
 
 /**
@@ -451,12 +451,16 @@ export function routeerGecached(ctx, punten, opties = {}) {
   if (!ROUTES.has(ctx.routeer)) ROUTES.set(ctx.routeer, new Map())
   const cache = ROUTES.get(ctx.routeer)
   const sleutel = `${punten.map(rondPunt).join(';')}|${opties.variant || 'standaard'}|${opties.alternatieven || 1}|${opties.rondjeKm || ''}`
-  if (!cache.has(sleutel)) {
+  // een belofte die onder een inmiddels afgebroken signaal loopt, faalt straks met AbortError: niet hergebruiken
+  const oud = cache.get(sleutel)
+  if (!oud || (oud.signal && oud.signal.aborted)) {
     const p = ctx.routeer(punten, opties)
-    cache.set(sleutel, p)
-    p.catch(() => cache.delete(sleutel))
+    const item = { p, signal: opties.signal || null }
+    cache.set(sleutel, item)
+    p.catch(() => { if (cache.get(sleutel) === item) cache.delete(sleutel) })
+    return p
   }
-  return cache.get(sleutel)
+  return oud.p
 }
 
 /** Routeren langs tussenpunten; lukt dat niet (bv. een tussenpunt in het water), dan zonder. Een uitstulping
@@ -510,6 +514,8 @@ async function rondjes(trip, e, ctx) {
   const cache = RONDJES.get(ctx.routeer)
   const km = e.doel || trip.dagKm
   const sleutel = `${e.slaapplek.coords.join()}|${km}`
+  const oud = cache.get(sleutel)
+  if (oud && oud.signal && oud.signal.aborted) cache.delete(sleutel) // zie routeerGecached
   if (!cache.has(sleutel)) {
     const aantal = Math.min(4, Math.max(2, etappesMetRondje(trip)))
     const vraag = (x) => ctx.routeer([e.slaapplek.coords], { soort: 'rondje', rondjeKm: x, alternatieven: aantal, signal: ctx.signal, meld: ctx.meld })
@@ -527,10 +533,11 @@ async function rondjes(trip, e, ctx) {
       }
       return lijst
     })
-    cache.set(sleutel, p)
-    p.catch(() => cache.delete(sleutel))
+    const item = { p, signal: ctx.signal || null }
+    cache.set(sleutel, item)
+    p.catch(() => { if (cache.get(sleutel) === item) cache.delete(sleutel) })
   }
-  return cache.get(sleutel)
+  return cache.get(sleutel).p
 }
 const etappesMetRondje = (trip) => (trip.etappes || []).filter((x) => x.rondje).length || trip.nachten || 1
 

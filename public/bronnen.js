@@ -884,7 +884,7 @@ export async function zoekHaltes([lat, lon], straal = 1200, signal) {
   if (halteCache.has(sleutel)) return halteCache.get(sleutel)
   const r = `around:${Math.round(straal)},${lat.toFixed(5)},${lon.toFixed(5)}`
   const vraagTekst = `[out:json][timeout:20];(node["highway"="bus_stop"](${r});node["public_transport"="platform"]["bus"="yes"](${r});` +
-    `node["railway"="tram_stop"](${r});node["railway"~"^(station|halt)$"]["station"!="subway"](${r}););out tags;`
+    `node["railway"="tram_stop"](${r});node["railway"~"^(station|halt)$"]["station"!="subway"](${r}););out body;` // body: met lat en lon (tags heeft die niet)
   const body = new URLSearchParams({ data: vraagTekst })
   for (const url of OVERPASS) {
     try {
@@ -896,7 +896,8 @@ export async function zoekHaltes([lat, lon], straal = 1200, signal) {
         const soort = t.railway === 'station' || t.railway === 'halt' ? 'trein' : t.railway === 'tram_stop' ? 'tram' : 'bus'
         const naam = t.name || (soort === 'trein' ? 'Station' : 'Halte zonder naam')
         const m = Math.round(afstandM([lat, lon], [e.lat, e.lon]))
-        const k = `${soort}|${naam}`
+        // haltes zonder naam niet samenvoegen: per plek (±100 m) één, anders blijft alleen de dichtstbijzijnde over
+        const k = t.name ? `${soort}|${naam}` : `${soort}|${e.lat.toFixed(3)},${e.lon.toFixed(3)}`
         if (!per.has(k) || per.get(k).m > m) per.set(k, { naam, soort, coords: [e.lat, e.lon], m })
       }
       const lijst = [...per.values()].sort((x, y) => x.m - y.m)

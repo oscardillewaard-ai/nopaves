@@ -3,6 +3,7 @@
 //   python3 tools/serve.py &
 //   CHROMIUM_PAD=/opt/pw-browsers/chromium node tests/test_web_nopaves.mjs <map voor screenshots> [mobiel|desktop]
 import { chromium } from 'playwright'
+import { nieuweTocht, naarLink } from '../public/kamperen/model.js'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 // Ronde 2 (R3): Station staat onder Meer ("Naar een station"); Kamperen is de derde knop van de soortkeuze
@@ -396,8 +397,16 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await k.goto(basis + '?kamperen=1&graaf=tegels')
   await k.waitForURL(/modus=kamperen/)
   await vlak.locator('#telling b').waitFor({ timeout: 30000 })
+  // een gedeelde tochtlink openen terwijl de app al open staat (alleen de hash verandert): de planner krijgt hem
+  await k.goto(basis + '?graaf=tegels')
+  await k.waitForSelector('#soortkeuze [data-soort="kamperen"]')
+  const gedeeld = naarLink(nieuweTocht({ start: { naam: 'Linkstart', coords: [52.01, 4.36] }, eind: { naam: 'Linkeind', coords: [51.92, 4.25] } }))
+  await k.evaluate((h) => { location.hash = h }, gedeeld)
+  await k.waitForURL(/modus=kamperen#tocht=/)
+  await k.locator('#kampvak').waitFor()
+  await vlak.locator('#links-inhoud').filter({ hasText: 'Linkstart' }).waitFor({ timeout: 30000 })
   assert.deepEqual(kf, [], 'geen paginafouten')
-  stap('Kamperen naast Rondje en A naar B: heen en terug zonder iets kwijt te raken, terug in de geschiedenis, het logo, oude links')
+  stap('Kamperen naast Rondje en A naar B: heen en terug zonder iets kwijt te raken, terug in de geschiedenis, het logo, oude links, een gedeelde tochtlink in dezelfde tab')
   await kc.close()
 }
 
@@ -1138,9 +1147,11 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
     await wc.setOffline(false)
     await v.waitForFunction(() => /Weer verbonden/.test(document.getElementById('wacht').textContent), null, elke)
     assert.doesNotMatch(await v.locator('#wacht').textContent(), /Dit duurt lang/, 'weer verbonden zegt niet dat het lang duurt')
+    // eerst Opnieuw proberen, dan pas de graaf loslaten: andersom kan de route al klaar zijn (en de knop weg)
+    // voordat de klik aankomt
+    await v.locator('#wacht .opnieuwknop').click()
     await wc.unroute(/\/graaf(-nl)?\//)
     for (const r of vast) await r.continue().catch(() => {})
-    await v.locator('#wacht .opnieuwknop').click()
     await v.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })
     assert.equal(await v.locator('#fout').textContent(), '', 'na Opnieuw proberen: een route')
     assert.ok(await v.locator('#wacht').isHidden(), 'na Opnieuw proberen: geen wachtmelding')

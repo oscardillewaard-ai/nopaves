@@ -3440,6 +3440,9 @@ function startNieuweUi() {
     else if (TEKENMODI.has(soort)) kiesMeer(soort)
   })
   // de planner opent op de kaartuitsnede van de app (je was in Delft: dan ook daar, niet heel Nederland)
+  // naar de planner: het paneel staat niet meer in de geschiedenis (anders gaat history.back() bij het
+  // omlaag zetten van het paneel straks terug naar de planner)
+  Modus.bijWissel(() => { sheetInGeschiedenis = false })
   Modus.bijKaart(() => { const c = kaart.getCenter(); return kaart.getZoom() >= 9 ? [c.lat, c.lng, kaart.getZoom()] : null })
   Modus.start()
   el('startregel').addEventListener('click', (e) => {

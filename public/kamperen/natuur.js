@@ -133,15 +133,36 @@ export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_
     for (const v of delen) if (v) for (const e of v) if ((e.type === 'park' && NATUURGEBIED.has(e.klasse)) || e.type === 'natuurvlak' || e.type === 'bebouwd') vlakken.push({ ...e, bb: omhulling(e.ringen) })
   }
   const raakt = (p, v) => !(p[0] < v.bb[0] || p[0] > v.bb[2] || p[1] < v.bb[1] || p[1] > v.bb[3]) && inVlak(p, v.ringen)
+  // snel genoeg voor duizenden lijnen (de planner vraagt het voor elk paar plekken): de vlakken per vak van
+  // ±2 km, en het antwoord per hokje van ±100 m onthouden
+  const VAK = 0.02
+  const vakken = new Map()
+  const vakSleutel = (la, lo) => `${Math.floor(la / VAK)},${Math.floor(lo / VAK)}`
+  for (const v of vlakken) {
+    for (let la = Math.floor(v.bb[0] / VAK); la <= Math.floor(v.bb[2] / VAK); la++) {
+      for (let lo = Math.floor(v.bb[1] / VAK); lo <= Math.floor(v.bb[3] / VAK); lo++) {
+        const k = `${la},${lo}`
+        if (!vakken.has(k)) vakken.set(k, [])
+        vakken.get(k).push(v)
+      }
+    }
+  }
+  const hokjes = new Map()
   return {
     soort(p) {
-      let bebouwd = false
-      for (const v of vlakken) {
+      const h = `${Math.round(p[0] * 1000)},${Math.round(p[1] * 700)}`
+      if (hokjes.has(h)) return hokjes.get(h)
+      let uit = null
+      for (const v of vakken.get(vakSleutel(p[0], p[1])) || []) {
         if (!raakt(p, v)) continue
-        if (v.type !== 'bebouwd') return 'natuur'
-        bebouwd = true
+        if (v.type !== 'bebouwd') {
+          uit = 'natuur'
+          break
+        }
+        uit = 'bebouwd'
       }
-      return bebouwd ? 'bebouwd' : null
+      hokjes.set(h, uit)
+      return uit
     },
   }
 }

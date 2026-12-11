@@ -7,6 +7,8 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import fs from 'node:fs'
+import { uitDataset } from '../public/kamperen/slaapplekken.js'
+import { nieuweTocht, naarLink } from '../public/kamperen/model.js'
 
 const [map = 'test-uitvoer/kamperen', soort = 'desktop'] = process.argv.slice(2)
 fs.mkdirSync(map, { recursive: true })
@@ -312,9 +314,11 @@ const dagenKlaar = (p) => p.waitForFunction(() => {
   await dagenKlaar(pz)
   assert.equal(await pz.locator('.dagknop').count(), 1, 'zelf: eerst één dag van start naar eind')
   assert.match(await pz.locator('#links-inhoud').textContent(), /Nog geen nacht/, 'uitleg hoe je een nacht toevoegt')
+  await pz.screenshot({ path: path.join(map, `kamperen_zelf_${soort}.png`) })
   if (mobiel && await pz.locator('[data-actie="sluit-details"]').isVisible()) await pz.click('[data-actie="sluit-details"]')
   await pz.click('.dagknop[data-i="0"]')
   await pz.waitForSelector('#rechts-inhoud [data-actie="splits"]')
+  await pz.screenshot({ path: path.join(map, `kamperen_dagacties_${soort}.png`) })
   await pz.click('#rechts-inhoud [data-actie="splits"]')
   assert.match(await pz.locator('#toast').textContent(), /Nacht bij|Geen slaapplek/)
   const gesplitst = /Nacht bij/.test(await pz.locator('#toast').textContent())
@@ -335,9 +339,63 @@ const dagenKlaar = (p) => p.waitForFunction(() => {
     else await pz.click('.werkbalk [data-actie="herhaal"]')
     await pz.waitForFunction(() => document.querySelectorAll('.dagknop').length === 1)
     assert.match(await pz.locator('#toast').textContent(), /Opnieuw gedaan/)
+    // met het toetsenbord: Ctrl+Z en Ctrl+Shift+Z
+    await pz.keyboard.press('Control+z')
+    await pz.waitForFunction(() => document.querySelectorAll('.dagknop').length === 2)
+    await pz.keyboard.press('Control+Shift+z')
+    await pz.waitForFunction(() => document.querySelectorAll('.dagknop').length === 1)
+    await pz.keyboard.press('Control+z')
+    await pz.waitForFunction(() => document.querySelectorAll('.dagknop').length === 2)
+    await dagenKlaar(pz)
+    stap('zelf plannen: Ctrl+Z en Ctrl+Shift+Z')
   }
   stap(gesplitst ? 'zelf plannen: één dag, splitsen bij het midden, samenvoegen, ongedaan en opnieuw doen' : 'zelf plannen: één dag; geen plek bij het midden (eerlijk gemeld)')
   await pz.context().close()
+}
+
+// ---- Ronde 2 (R2): een nacht eerder of later, en de nachten weer op volgorde (via een link met twee nachten) ----
+{
+  const plekken = JSON.parse(fs.readFileSync(new URL('../public/data/kampeerplekken.geojson', import.meta.url))).features.map(uitDataset)
+  const id = (naam) => plekken.find((p) => p.naam === naam).id
+  const tocht = nieuweTocht({
+    start: { naam: 'Rotterdam Centraal', coords: [51.9249, 4.4690] },
+    eind: { naam: "'s-Gravenzande", coords: [51.9990, 4.1650] },
+    nachten: 2,
+    etappes: [{ slaapplek: id('De Grutto') }, { slaapplek: id('Het Zonneveld') }, { slaapplek: null }],
+  })
+  const tv = await ctx.newPage()
+  await tv.goto(`${basis}?modus=kamperen#${naarLink(tocht)}`)
+  await tv.frameLocator('#kampvak').locator('#links-inhoud').waitFor({ timeout: 30000 })
+  const pv = inVlak(tv)
+  await pv.waitForFunction(() => document.querySelectorAll('.dagknop').length === 3, null, { timeout: 60000 })
+  await dagenKlaar(pv)
+  const nachtNamen = () => pv.evaluate(() => [...document.querySelectorAll('li.dag .nacht b')].map((b) => b.textContent.replace(/^Nacht \d+[^:]*: /, '').trim()))
+  assert.deepEqual(await nachtNamen(), ['De Grutto', 'Het Zonneveld'])
+  const dag = async (i) => {
+    if (mobiel && await pv.locator('[data-actie="sluit-details"]').isVisible()) await pv.click('[data-actie="sluit-details"]')
+    await pv.click(`.dagknop[data-i="${i}"]`)
+  }
+  await dag(0)
+  await pv.waitForSelector('#rechts-inhoud [data-actie="nacht-later"]')
+  assert.equal(await pv.locator('#rechts-inhoud [data-actie="nacht-eerder"]').count(), 0, 'nacht 1 kan niet eerder')
+  await pv.click('#rechts-inhoud [data-actie="nacht-later"]')
+  await dagenKlaar(pv)
+  assert.deepEqual(await nachtNamen(), ['Het Zonneveld', 'De Grutto'], 'een nacht later: de nachten wisselen')
+  await dag(1)
+  await pv.waitForSelector('#rechts-inhoud [data-actie="nacht-eerder"]')
+  await pv.click('#rechts-inhoud [data-actie="nacht-eerder"]')
+  await dagenKlaar(pv)
+  assert.deepEqual(await nachtNamen(), ['De Grutto', 'Het Zonneveld'], 'een nacht eerder: weer terug')
+  await dag(0)
+  await pv.click('#rechts-inhoud [data-actie="nacht-later"]')
+  await dagenKlaar(pv)
+  await dag(0)
+  await pv.waitForSelector('#rechts-inhoud [data-actie="op-volgorde"]')
+  await pv.click('#rechts-inhoud [data-actie="op-volgorde"]')
+  await dagenKlaar(pv)
+  assert.deepEqual(await nachtNamen(), ['De Grutto', 'Het Zonneveld'], 'nachten op volgorde: de volgorde langs de route')
+  stap('een nacht later, een nacht eerder en de nachten weer op volgorde')
+  await tv.close()
 }
 
 const pl = await nieuwePagina()

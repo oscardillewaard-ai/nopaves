@@ -222,7 +222,7 @@ zo bewerkt.
   "Nacht toevoegen tussen X en Y?" (hooguit twee tegelijk). Waarom 1,35: dat is ook de foutgrens "te lang" van de
   kwaliteitsmaat; de 6 km voorkomt meldingen bij korte doelen.
 - **Samenvoegen met de dag erna** (was "Nacht N weghalen"); bij A naar B mag ook de laatste nacht weg.
-- **Volgorde**: *Nacht N een nacht eerder/later* en *Nachten op volgorde* (`besteVolgorde`: tot 7 nachten alle
+- **Volgorde**: *<slaapplek> een nacht eerder/later* en *Nachten in de kortste volgorde* (vanaf 2 nachten; `besteVolgorde`: tot 7 nachten alle
   volgordes, daarboven langs de lijn plus 2-opt, hemelsbreed). Knoppen in plaats van slepen in de lijst: slepen op
   een telefoon in een blad dat zelf sleept werkt slecht en is niet met het toetsenbord te doen. Een nachtpin op de
   kaart slepen (andere plek in de buurt) bestond al.
@@ -230,7 +230,32 @@ zo bewerkt.
   waar de werkbalk vol is).
 - **Kwaliteit per dag**: de ernstigste melding van het kwaliteitsrapport staat bovenaan *Let op* in de dag.
 - **Tests**: 5 unit-tests (`tests/test_kamperen_zelf.mjs`), Playwright: zelf beginnen, splitsen, samenvoegen,
-  ongedaan en opnieuw doen.
+  ongedaan en opnieuw doen (knop en Ctrl+Z / Ctrl+Shift+Z), een nacht later, eerder en weer op volgorde (via een
+  link met twee nachten tussen Rotterdam en 's-Gravenzande).
+
+### Code-review (vóór de PR)
+
+`/code-review` op de hele branch gaf 10 punten; alle 10 verwerkt:
+
+- Routecache: een route die onder een afgebroken berekening liep, werd hergebruikt en faalde dan als "Geen route"
+  (bijvoorbeeld na Ongedaan tijdens het rekenen). Nu niet meer hergebruikt; ook voor de dagrondjes.
+- Paneel op de telefoon: na Kamperen en terug kon het omlaag zetten van het paneel de planner weer openen
+  (geschiedenis). De app vergeet zijn paneelstap nu bij het wisselen.
+- Een gedeelde tochtlink in een tab waar de app al open staat, deed niets (de planner zit in een eigen vlak). Nu
+  krijgt de planner hem en komt naar voren (met Playwright-test).
+- Opnieuw doen na Ongedaan tijdens het rekenen gaf dagen zonder route; die worden nu alsnog uitgerekend.
+- Na het verschuiven van nachten hield de dag erna een oud gesleept punt en oude varianten; nu gewist.
+- De natuurschatting langs de rechte lijn liep voor elk paar plekken alle vlakken langs; nu een index per vak van
+  ±2 km en een geheugen per hokje van ±100 m (geen bevroren tab bij veel campings).
+- Ov-haltes: de Overpass-vraag gebruikte `out tags`, en dat geeft volgens de documentatie geen coördinaten (dan geen
+  afstand). Nu `out body`. **Niet live gecontroleerd**: Overpass was vanuit hier onbereikbaar; de test gebruikt een
+  nagebootst antwoord. Haltes zonder naam vallen niet meer samen.
+- "km van de route" bij voorstellen kwam van de rechte lijn; weggelaten bij voorstellen op de kaart.
+- Knop *Opnieuw doen* in de melding is nu 44 px hoog (`--doel`).
+- Ontbrekende knoptests toegevoegd (zie hierboven).
+
+Daarnaast: de bestaande test "verbinding weg en terug" op de telefoon was wankel (ook op main: de route kon klaar
+zijn vóór de klik op *Opnieuw proberen*); de test klikt nu terwijl de graaf nog wordt tegengehouden.
 
 ### Keuzes en aannames (Ronde 2)
 

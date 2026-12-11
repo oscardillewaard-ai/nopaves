@@ -362,6 +362,6 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
 .ovlijst small { color: var(--inkt-2); }
 
 /* Ronde 2 (R2): zelf plannen; Opnieuw doen in de melding na Ongedaan */
-.toastknop { margin-left: var(--r-2); min-height: 32px; padding: 2px 8px; border: var(--lijn) solid currentColor; border-radius: var(--hoek); background: transparent; color: inherit; font: inherit; font-weight: 600; }
+.toastknop { margin-left: var(--r-2); min-height: var(--doel); padding: 2px var(--r-2); border: var(--lijn) solid currentColor; border-radius: var(--hoek); background: transparent; color: inherit; font: inherit; font-weight: 600; }
 .zelf { margin: var(--r-2) 0 0; text-align: center; }
 .melding.gat .tekstknop { margin-top: 4px; text-align: left; }

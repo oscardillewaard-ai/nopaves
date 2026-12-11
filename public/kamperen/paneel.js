@@ -259,7 +259,7 @@ export function voorstellenHtml(st) {
   if (!v.voorstellen.length) {
     return `${kop}<h2 class="kop">Geen voorstel gevonden</h2>
     <div class="melding fout" role="alert">${ico('let-op')}<div>${v.meldingen.map((m) => `<p>${esc(m)}</p>`).join('')}</div></div>
-    <p class="uitleg">${t.modus === 'lus' ? `Een rondje van ongeveer ${kmTekst(v.lengteKm)}; binnen bereik van je start liggen ${v.kandidaten.length} slaapplekken die door je filters komen.` : `De basisroute is ${kmTekst(v.lengteKm - (v.veerKm || 0))}${v.veerKm > 0.05 ? ` lopen, plus ${kmTekst(v.veerKm)} met de boot of pont` : ''}; binnen ${nl(v.zoekKm ?? t.corridorKm, 0)} km ervan liggen ${v.kandidaten.length} slaapplekken die door je filters komen.`}</p>
+    <p class="uitleg">${t.modus === 'lus' ? `Een rondje van ongeveer ${kmTekst(v.lengteKm)}; binnen bereik van je start liggen ${v.kandidaten.length} slaapplekken die door je filters komen.` : `De basisroute is ${kmTekst(v.lengteKm - (v.veerKm || 0))}${v.veerKm > 0.05 ? ` lopen, plus ${kmTekst(v.veerKm)} met de boot of pont` : ''}; ${v.opKaart ? 'tussen start en eind' : `binnen ${nl(v.zoekKm ?? t.corridorKm, 0)} km ervan`} liggen ${v.kandidaten.length} slaapplekken die door je filters komen.`}</p>
     <button type="button" class="hoofdknop" data-actie="naar-opzet">Instellingen aanpassen</button>`
   }
   const items = v.voorstellen.map((p, i) => {
@@ -269,7 +269,7 @@ export function voorstellenHtml(st) {
     return `<li class="voorstel" data-i="${i}" aria-current="${i === st.keuze}">
       <button type="button" class="voorstel-kies" data-actie="kies-voorstel" data-i="${i}" aria-pressed="${i === st.keuze}">
         <span class="voorstel-kop"><span class="letter">${LETTERS[i]}</span><b>${p.etappes.length} dagen</b><span>ongeveer ${kmTekst(km)}</span></span></button>
-      <ol class="nachtlijst">${nachten.map((e) => `<li><span>Nacht ${e.dag}</span><span>${esc(e.slaapplek.naam)} <small class="zacht">${esc(SOORT_KORT[e.slaapplek.categorie] || e.slaapplek.categorie)}${e.dwarsKm > 0.3 ? `, ${nl(e.dwarsKm, 1)} km ${t.modus === 'lus' ? 'van het ideale punt' : 'van de route'}` : ''}</small></span> ${statusPil(e.status, e.slaapplek.openBron)}</li>`).join('')}</ol>
+      <ol class="nachtlijst">${nachten.map((e) => `<li><span>Nacht ${e.dag}</span><span>${esc(e.slaapplek.naam)} <small class="zacht">${esc(SOORT_KORT[e.slaapplek.categorie] || e.slaapplek.categorie)}${e.dwarsKm > 0.3 && !v.opKaart ? `, ${nl(e.dwarsKm, 1)} km ${t.modus === 'lus' ? 'van het ideale punt' : 'van de route'}` : ''}</small></span> ${statusPil(e.status, e.slaapplek.openBron)}</li>`).join('')}</ol>
       <div class="staafjes" aria-hidden="true">${p.etappes.map((e) => `<i style="height:${Math.max(8, Math.round((100 * e.kmGeschat) / max))}%" title="Dag ${e.dag}: ${nl(e.kmGeschat)} km"></i>`).join('')}</div>
       <div class="staafjes-as">${p.etappes.map((e) => `<span>${nl(e.kmGeschat)} km</span>`).join('')}</div>
       <p class="sr">Per dag: ${p.etappes.map((e) => `dag ${e.dag} ${nl(e.kmGeschat)} km`).join(', ')}.</p>
@@ -495,9 +495,9 @@ export function dagDetailsHtml(st, i) {
   if (e.slaapplek && !e.rust && !e.rondje && t.modus === 'ab') {
     const nachtIdx = st.etappes.map((x, k) => (x.slaapplek && !x.rust && !x.rondje ? k : -1)).filter((k) => k >= 0)
     const pos = nachtIdx.indexOf(i)
-    if (pos > 0) acties.push(`<button type="button" class="knop" data-actie="nacht-eerder" data-i="${i}">Nacht ${nachtNr} een nacht eerder</button>`)
-    if (pos >= 0 && pos < nachtIdx.length - 1) acties.push(`<button type="button" class="knop" data-actie="nacht-later" data-i="${i}">Nacht ${nachtNr} een nacht later</button>`)
-    if (nachtIdx.length > 2) acties.push(`<button type="button" class="knop" data-actie="op-volgorde">Nachten op volgorde</button>`)
+    if (pos > 0) acties.push(`<button type="button" class="knop" data-actie="nacht-eerder" data-i="${i}">${esc(e.slaapplek.naam)} een nacht eerder</button>`)
+    if (pos >= 0 && pos < nachtIdx.length - 1) acties.push(`<button type="button" class="knop" data-actie="nacht-later" data-i="${i}">${esc(e.slaapplek.naam)} een nacht later</button>`)
+    if (nachtIdx.length > 1) acties.push(`<button type="button" class="knop" data-actie="op-volgorde">Nachten in de kortste volgorde</button>`)
   }
   if (e.route && !e.rust && !e.rondje && t.modus === 'ab' && loopKm(e.route) >= 8) acties.push(`<button type="button" class="knop" data-actie="splits" data-i="${i}">Dag ${i + 1} splitsen</button>`)
   if (e.via && t.modus === 'ab') acties.push(`<button type="button" class="knop" data-actie="weg-via" data-i="${i}">Tussenpunt weghalen</button>`)

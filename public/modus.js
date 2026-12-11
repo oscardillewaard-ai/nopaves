@@ -12,6 +12,12 @@ let vak = null
 let kampHash = ''
 let naarAppHandler = () => {}
 let kaartStand = () => null
+let bijWisselHandler = () => {}
+
+/** Voor de app: wordt aangeroepen vlak voordat de planner opent (de app ruimt dan zijn eigen geschiedenis op). */
+export function bijWissel(fn) {
+  bijWisselHandler = fn
+}
 
 /** De kaartuitsnede van de app ([lat, lon, zoom]): de planner opent daar als er nog geen tocht is. */
 export function bijKaart(fn) {
@@ -58,6 +64,7 @@ function maakVak() {
 
 /** Naar de kampeerplanner. */
 export function naarKamperen({ geschiedenis = true } = {}) {
+  bijWisselHandler()
   html.dataset.modus = 'kamperen'
   const app = document.querySelector('.app')
   if (app) app.inert = true
@@ -94,6 +101,19 @@ addEventListener('popstate', (e) => {
   const opUrl = new URLSearchParams(location.search).get('modus') === 'kamperen'
   if (m === 'kamperen' || (!m && opUrl && !isKamperen())) naarKamperen({ geschiedenis: false })
   else if ((m === 'app' || !opUrl) && isKamperen()) naarApp(null, { geschiedenis: false })
+})
+
+// een gedeelde tochtlink openen terwijl de app al open staat (alleen de hash verandert): de planner krijgt de
+// nieuwe tocht en komt naar voren. Routelinks (#p=...) handelt de app zelf af.
+addEventListener('hashchange', () => {
+  const h = location.hash.replace(/^#/, '')
+  if (!/(?:^|&)tocht=/.test(h) || h === kampHash) return
+  kampHash = h
+  if (vak) {
+    try { vak.contentWindow.location.hash = h } catch { vak.src = vak.src.replace(/#.*$/, '') + '#' + h }
+  }
+  if (!isKamperen()) naarKamperen({ geschiedenis: false })
+  history.replaceState({ nopavesModus: 'kamperen' }, '', kampUrl())
 })
 
 /** Bij het laden: ?modus=kamperen (of de oude ?kamperen=1) opent meteen de planner, met de tocht uit de link. */
