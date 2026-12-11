@@ -1,4 +1,4 @@
-// Toegankelijkheidscontrole met axe-core (WCAG 2.1 AA) op de plankaart en het resultaat, per richting.
+// Toegankelijkheidscontrole met axe-core (WCAG 2.1 AA) op de plankaart en het resultaat, per thema.
 //   AXE=/pad/naar/axe.min.js node tools/ontwerp/a11y.mjs [query, bv. ontwerp=a]
 // axe-core zit niet in de repo; installeer het los (npm install axe-core) en wijs het aan met AXE.
 import { chromium } from 'playwright'
@@ -10,11 +10,12 @@ const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypas
 const browser = await chromium.launch({ proxy, executablePath: process.env.CHROMIUM_PAD || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const basis = (process.env.NOPAVES_URL || 'http://localhost:8765/nopaves/') + (query ? `?${query}` : '')
 const uit = {}
-for (const thema of ['licht', 'donker']) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: thema === 'donker' ? 'dark' : 'light' })
+// Paadjes: alle zes thema's (of THEMAS=veldboek,tent)
+for (const thema of (process.env.THEMAS || 'veldboek,bos,heide,duin,tent,zon').split(',')) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: ['bos', 'tent'].includes(thema) ? 'dark' : 'light' })
   const page = await ctx.newPage()
   await page.goto(basis)
-  await page.evaluate((t) => { localStorage.setItem('onverhard.intro', '1'); localStorage.setItem('onverhard.thema', t) }, thema)
+  await page.evaluate((t) => { localStorage.setItem('onverhard.intro', '1'); localStorage.setItem('paadjes.thema', t) }, thema)
   const controle = async (naam) => {
     await page.addScriptTag({ content: axe })
     const r = await page.evaluate(async () => {

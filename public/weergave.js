@@ -113,7 +113,7 @@ export function snelknoppen(L, kaart, positie = 'topleft') {
  */
 export function vulKeuzes(themaVak, kaartVak) {
   const uitleg = {
-    auto: 'volgt je toestel: licht, donker of hoog contrast', veldboek: 'licht en rustig', bos: 'donker, voor de avond', heide: 'licht, paars',
+    auto: 'volgt je toestel: licht, donker of hoog contrast', veldboek: 'licht en rustig', bos: 'donker, voor de avond', heide: 'licht, heidepaars',
     duin: 'licht, zand en zee', tent: 'rood licht, je nachtzicht blijft', zon: 'hoog contrast, voor fel licht',
   }
   themaVak.innerHTML = ['auto', ...THEMAS].map((k) => `<button type="button" class="themaknop" data-keuze="${k}" aria-pressed="false">

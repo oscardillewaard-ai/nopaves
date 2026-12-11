@@ -4,13 +4,61 @@ Leidraad: [MERK-PAADJES.md](MERK-PAADJES.md). Dit bestand is het werkboek: per s
 keuzes en aannames, en onderaan "Voor Oscar". "Ga verder" = lees dit bestand en ga door bij de
 eerste open stap.
 
-## Samenvatting (nog niet af)
+## Samenvatting (oplevering spoor B, 11 dec)
 
-Stand 11 dec, 16:25: **spoor A is klaar** (inventaris, workflowvoorstel, zes thema's als tokens met
-gemeten contrast, logo en iconen, modules voor overzetten en themakeuze). **Volgende stap: spoor B**,
-zodra ronde 2 van de kampeerplanner op `main` staat: `git merge origin/main`, dan thema's en
-workflowpunten 2 t/m 6 in de interface, de nieuwe naam, testen en de skill. De echte samenvatting
-(screenshots per thema, contrasttabel, wat nog niet goed is) komt hier bij de oplevering.
+**Nopav.es heet nu Paadjes**, met zes thema's, een nieuw logo en een rustigere route door de app. Alles staat op
+branch `claude/project-thread-y84alw`, bovenop ronde 2 van de kampeerplanner. Nog niet live: dat gebeurt pas als
+ronde 2, Paadjes en de kant-en-klare tochten alle drie klaar zijn (Oscar, 11 dec).
+
+**Wat er veranderd is**
+- **Naam en logo**: titel, manifest, woordmerk "paadj.es" (de punt in de accentkleur van het thema), score
+  ("Paadjes-score"), GPX, reisgids. Logo: één kronkelend paadje, crème op bosgroen ([logo/paadjes/](logo/paadjes/README.md)).
+- **Zes thema's**: Veldboek, Bos, Heide, Duin, Tent (rood nachtlicht) en Zon (fel zonlicht). Kiezen in Voorkeuren;
+  Tent en Zon ook met één tik op de kaart. Automatisch: Bos bij donkere modus, Zon bij "meer contrast".
+  "Kaart donker: automatisch, altijd, nooit" is een aparte keuze.
+- **Niets kwijt**: routes, instellingen, je tocht, checklist, teller en offline tochten gaan één keer mee naar de
+  nieuwe namen (`paadjes.*`, `paadjes-tochten`); de oude blijven staan. Oude links (`?router=nopave`, `eigen`)
+  werken. Wie Nopav.es al gebruikte, ziet één keer "Nopav.es heet nu Paadjes", met een knop Thema kiezen.
+- **Route door de app** (workflowpunten 2 t/m 6): A naar B met een eigen regel voor het eind, Mijn routes in de kop,
+  Meer alleen voor plannen, de kaart begint waar je keek, en na het plannen één knop Aanpassen.
+- **Routelijnen**: elke ondergrond een eigen dikte en streep, en per lijn de rand die erbij past (licht om donker,
+  donker om licht), zodat de route op elke kaart en voor kleurenblinden te volgen is.
+- **Skills**: `paadjes-huisstijl` (nieuw, verplicht bij elk scherm) en `paadjes-routecheck` (was nopaves-routecheck).
+
+**Schermen met een route, alle zes thema's** (Veldboek, Bos, Heide, Duin, Tent, Zon)
+
+![Telefoon, zes thema's](paadjes/themas/telefoon-zes-themas.jpg)
+
+![Pc, zes thema's (boven Veldboek, Bos, Heide; onder Duin, Tent, Zon)](paadjes/themas/pc-zes-themas.jpg)
+
+**Gemeten contrast** (`node tools/ontwerp/themacontrast.mjs`; tekst >= 4,5, vorm en lijnen >= 3, ΔE >= 12; de
+rand hoeft niet zelf 3:1 te halen als de lijn dat al doet: `kiesRand` in `kaarttokens.js`)
+
+| Thema | Tekst (laagste) | Focus | Route onverhard (laagste tegen kaart) | Route verhard | Rand tegen kaart | Lijn tegen rand (onverhard) | ΔE klassen (slechtste simulatie) | Haalt alles |
+|---|---|---|---|---|---|---|---|---|
+| veldboek (kaart licht) | 5,25 (omweg-tekst op omweg) | 5,16 | 3,01 (water) | 5,97 (water) | 1,19 (farm) | 5,06 | 14,0 (protanopie) | ja |
+| bos (kaart donker) | 5,25 (waarschuwing op vlak) | 6,42 | 5,44 (grass) | 6,91 (grass) | 1,10 (bg) | 7,85 | 13,3 (deuteranopie) | ja |
+| heide (kaart licht) | 5,82 (waarschuwing op pagina) | 6,71 | 6,28 (water) | 3,00 (water) | 1,19 (farm) | 10,55 | 18,5 (deuteranopie) | ja |
+| duin (kaart licht) | 5,42 (inkt-3 op pagina) | 5,08 | 4,40 (water) | 5,28 (water) | 1,19 (farm) | 7,39 | 18,3 (deuteranopie) | ja |
+| tent (kaart nacht) | 4,79 (inkt-3 op vlak) | 9,10 | 6,03 (water) | 3,10 (water) | 1,00 (bg) | 6,78 | 1,7 (protanopie) | ja |
+| zon (kaart helder) | 7,33 (score-laag-tekst op score-laag) | 7,91 | 5,47 (water) | 8,82 (water) | 1,00 (bg) | 9,39 | 20,8 (deuteranopie) | ja |
+
+**Getest** (11 dec, gecontroleerd): unit 201/201, lint schoon, Playwright telefoon (52 stappen) en pc (51) groen,
+kampeer-UI (42) en wandeling groen, visuele beelden vernieuwd (16/16), axe-core WCAG 2.1 AA in alle zes thema's
+op plankaart en resultaat: geen overtredingen. Daarbij drie fouten gevonden en opgelost (zie "Spoor B").
+
+**Wat nog niet goed is**
+- **Zon**: de basistekst wordt 17 px en 600, maar vaste kleine maten (13 tot 15 px, zo'n 45 regels in
+  `styles.css`) groeien niet mee. De leidraad vraagt minimaal 16 px. Vervolg: die regels op `em` of een token zetten.
+- **Krappe contrasten**: Veldboek onverhard tegen water 3,01 en Heide gesloten tegen water 3,00 (eis 3).
+- **Tent**: de vijf klassen zijn in kleur niet uit elkaar (ΔE 1,7); onderscheid alleen via dikte, streep en
+  helderheid. Bewust (leidraad), maar in het echt in het donker nog niet geprobeerd.
+- **Mijn routes** staat in de kop als pictogram (bladwijzer) met naam voor schermlezers; de tekst past niet in
+  het smalle paneel. Aanname: vindbaar genoeg. Op de pc loopt de ondertitel bij een resultaat over twee regels.
+- Bestond al: de knop km/min is 31 px breed (eis 44).
+- De aankondiging staat alleen op de hoofdpagina, niet als je meteen `kamperen.html` opent.
+
+**Wat Oscar moet doen**: zie [Voor Oscar](#voor-oscar) onderaan (merkcheck, domein, samenvoegen).
 
 ## Werkwijze naast ronde 2
 
@@ -40,15 +88,15 @@ Daarom in twee sporen:
 
 | Stap | Status | Notities |
 |---|---|---|
-| W Workflow door de app | voorstel klaar; Oscar koos (15:01) "punten 2 t/m 6 meebouwen" in spoor B | [paadjes/WORKFLOW.md](paadjes/WORKFLOW.md) |
+| W Workflow door de app | klaar: punten 2 t/m 6 gebouwd (Oscar koos 15:01 "meebouwen") | [paadjes/WORKFLOW.md](paadjes/WORKFLOW.md) |
 | 0 Leidraad in de repo | klaar | stond er nog niet; uit de upload gezet als docs/MERK-PAADJES.md |
 | 1 Inventaris | klaar | hieronder |
-| 2 Tokens en thema's | deels klaar (spoor A): kleuren en kaarten; de keuze in de interface volgt in spoor B | zie hieronder |
-| 3 Contrast meten | klaar (op de tokens; tegen echte schermen in stap 6) | `tools/ontwerp/themacontrast.mjs`, test `tests/test_themas.mjs` |
-| 4 Logo | klaar | [logo/paadjes/README.md](logo/paadjes/README.md); iconen staan in `public/icons/` (zelfde namen). De service worker moet nog een nieuwe cacheversie krijgen (spoor B, sw.js) |
-| 5 Nieuwe naam doorvoeren | deels klaar (spoor A): `public/opslag.js` (sleutels en offline tochten kopiëren, oud blijft staan) en `public/thema.js` (zes thema's, kaart donker, oude keuze telt mee), met test `tests/test_paadjes_opslag.mjs`; koppelen en teksten in spoor B | |
-| 6 Testen | open (spoor B) | |
-| 7 Projectskill paadjes-huisstijl | open (spoor B) | |
+| 2 Tokens en thema's | klaar | kleuren en kaarten (spoor A), keuze in Voorkeuren, snelknoppen, Kaart donker (spoor B) |
+| 3 Contrast meten | klaar | `tools/ontwerp/themacontrast.mjs`, test `tests/test_themas.mjs`; tegen echte schermen: axe in zes thema's |
+| 4 Logo | klaar | [logo/paadjes/README.md](logo/paadjes/README.md); iconen in `public/icons/`, service worker `paadjes-app-v1` |
+| 5 Nieuwe naam doorvoeren | klaar | zie "Spoor B"; doorverwijzing voorbereid in [paadjes/DOORVERWIJZING.md](paadjes/DOORVERWIJZING.md) |
+| 6 Testen | klaar | zie de samenvatting; routecheck: zie "Spoor B" |
+| 7 Projectskill paadjes-huisstijl | klaar | `.claude/skills/paadjes-huisstijl/SKILL.md` (met de hand geschreven volgens de skill-creator-opbouw, zonder evals) |
 
 ## 1. Inventaris (11 dec, `main` = f218f12)
 
@@ -209,10 +257,44 @@ Keuzes en afwijkingen van de leidraad, met de reden:
 7. Krap: Veldboek onverhard tegen water 3,01 en Heide verhard tegen water 3,00 (eis 3). Haalt het, maar
    zonder marge; kijk ernaar in de schermafbeeldingen van stap 6.
 
+## Spoor B (11 dec, bovenop ronde 2)
+
+Oscar (16:54): "Ik denk dat je dat zelf wel kan" → spoor B niet wachten op `main`, maar bovenop de branch van
+ronde 2 (`claude/project-thread-mgm2df`, gemerged in `bdc403e`). Zodra ronde 2 op `main` staat: `git merge origin/main`.
+
+Keuzes, met de reden:
+1. **Opslag één keer overzetten** (`public/overstap.js`, eerste import van `app.js` en `kamperen/ui.js`). Daarna
+   nooit meer: wat je in Paadjes weggooit, komt niet terug uit de oude sleutel. Oude sleutels blijven staan.
+2. **De datacache houdt `nopaves-data-v1`**: kaartdata komt vanzelf opnieuw; kopiëren kost op een telefoon tijd en
+   bandbreedte, zonder winst voor de gebruiker. De app-schil heet `paadjes-app-v1` en ruimt `nopaves-app-*` op.
+3. **De router heet intern nog `nopave`**; alleen wat je ziet en `?router=paadjes` zijn nieuw. Minder risico op
+   een fout in de rekenkern, en oude links blijven vanzelf werken.
+4. **Aankondiging alleen voor bestaande gebruikers** (er stond iets onder de oude namen), één keer, met "Thema
+   kiezen" erbij: een nieuwe gebruiker heeft niets aan "heet nu".
+5. **Na het plannen klapt het planblok in** (workflowpunt 5); de oude tests openen het nu met Aanpassen.
+6. **Met toestemming voor je locatie begint de kaart bij je locatie**, anders waar je de vorige keer keek.
+
+Gevonden en opgelost tijdens het testen:
+- De service worker miste `themas.css`, `thema.js` en `weergave.js`: offline was de app half. Opgelost, plus een
+  test die de imports volgt (`tests/test_sw_schil.mjs`).
+- De punt van het woordmerk kreeg de vorm van een kaartpin (klasse `.punt` bestond al). Nu `.wmpunt`.
+- Op de pc stonden de snelknoppen Tent en Zon over het zwevende paneel, en de kop paste niet. Opgelost.
+- De ondergrondstrook kleurde niet mee bij een themawissel. Nu via de tokens.
+
+Reviews (de skills `ui-review`, `ui-polish`, `ux-copy` en `accessibility-review` met de hand gevolgd, op de
+schermafbeeldingen hierboven en met axe-core): de punten hierboven zijn opgelost; wat overblijft staat onder "Wat
+nog niet goed is". Heide heet in de keuze nu "licht, heidepaars".
+
+Routecheck (`paadjes-routecheck`): de rekenkern is niet veranderd (alleen teksten in `bronnen.js`). Voor- en na-meting lopen; resultaat volgt hier.
+
 ## Voor Oscar
 
-- **Merkcheck** "Paadjes" bij BOIP en EUIPO (klassen 9, 39, 41, 42), en of Olifantenpaadjes een
-  probleem is. Niet door mij gedaan.
-- **Domein** kiezen en registreren (paadjes.nl, paadjes.app of paadj.es), en of de repo of het
-  adres verandert. Tot die keuze blijft alles op `/nopaves/`; ik bereid alleen de doorverwijzing voor.
-- **Samenvoegen:** eerst de PR van ronde 2, dan pas die van Paadjes.
+- **Merkcheck** "Paadjes" bij BOIP en EUIPO (klassen 9, 39, 41, 42), en of Olifantenpaadjes een probleem is.
+  Niet door mij gedaan.
+- **Domein**: kiezen en registreren (paadjes.nl, paadjes.app of paadj.es), en of de repo of het adres verandert.
+  Let op: een eigen domein is een andere *origin*, en dan ziet de nieuwe plek je opgeslagen routes niet zonder
+  overdracht. Advies en wat er klaarstaat: [paadjes/DOORVERWIJZING.md](paadjes/DOORVERWIJZING.md). Tot die keuze
+  blijft alles op `/nopaves/`.
+- **Samenvoegen**: eerst ronde 2, dan Paadjes, dan de kant-en-klare tochten, en pas als alle drie klaar zijn
+  (jouw regel). De PR van Paadjes wacht daarop.
+- **Even proberen**: kies Tent een keer echt in het donker en Zon in de zon; dat kan een test niet.
