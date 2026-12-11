@@ -8,8 +8,14 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 // Ronde 2 (R3): Station staat onder Meer ("Naar een station"); Kamperen is de derde knop van de soortkeuze
 async function naarStation(p) {
+  await aanpassen(p)
   if (await p.locator('[data-meer="station"]').isHidden()) await p.locator('[data-soort="meer"]').click()
   await p.locator('[data-meer="station"]').click()
+}
+
+// Paadjes (workflow punt 5): na een resultaat is het planblok dicht; Aanpassen klapt het open
+async function aanpassen(p) {
+  if (await p.locator('#plankaart').isHidden() && await p.locator('#aanpassenKnop').isVisible()) await p.locator('#aanpassenKnop').click()
 }
 
 
@@ -240,7 +246,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   const [download] = await Promise.all([sp.waitForEvent('download'), sp.locator('#gpx').click()])
   assert.match(download.suggestedFilename(), /^Paadjes-.*\.gpx$/)
   const gpx = (await import('node:fs')).readFileSync(await download.path(), 'utf8')
-  assert.match(gpx, /<name>Nopav\.es → /)
+  assert.match(gpx, /<name>Paadjes → /)
   assert.deepEqual(sf, [], 'geen paginafouten')
   stap(`stationsmodus: ${titels.length} routes (${namen.join(', ')}) in ${sec} s, ${tegels12} tegels z12, ${tegels14} tegels z14, stations: ${stationsInfo.map((s) => s.naam).join(', ')}`)
   await sp.screenshot({ path: path.join(map, `nopaves_station_${soort}.png`) })
@@ -470,12 +476,14 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await q.waitForSelector('#plankaart:not([hidden])')
   assert.equal(await q.locator('[data-meer="station"]').getAttribute('aria-pressed'), 'true', 'laatste soort onthouden')
   assert.equal(await q.locator('[data-soort="meer"]').getAttribute('aria-pressed'), 'true', 'Station staat onder Meer')
+  await aanpassen(q)
   await q.locator('[data-soort="route"]').click()
   assert.ok(await q.locator('#afstandregel').isHidden(), 'geen afstand bij A naar B')
   assert.equal((await q.locator('#planKnop .planlabel').textContent()).trim(), 'Plan route')
   // de uitgeschakelde hoofdknop zegt waarom (als tekst, dus ook voor een schermlezer)
   assert.ok(await q.locator('#planKnop').isDisabled(), 'A naar B met alleen een start: nog niet plannen')
   assert.equal((await q.locator('#planKnop .planreden').textContent()).trim(), 'Kies nu het eind')
+  await aanpassen(q)
   await q.locator('[data-soort="rondje"]').click()
   stap('segmentknop: Station en A naar B, laatste keuze onthouden')
 
@@ -588,21 +596,25 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.equal(await q.evaluate(() => JSON.parse(localStorage.getItem('paadjes.routes'))[0].naam), 'Mijn testrondje', 'ongedaan maken zet hem terug')
   // Tekenen onder Meer houdt het eigen stappenplan
   await q.locator('#mijnKnop').click()
+  await aanpassen(q)
   await q.locator('[data-soort="meer"]').click()
   await q.locator('[data-meer="tekenen"]').click()
   assert.ok(await q.locator('#stapper').isVisible(), 'Tekenen: eigen stappenplan')
   assert.ok(await q.locator('#tekenpaneel').isVisible())
+  await aanpassen(q)
   await q.locator('[data-soort="rondje"]').click()
   assert.ok(await q.locator('#stapper').isHidden())
   stap('Nieuw, ↶ alleen als er iets te herstellen is, Mijn routes in de kop, Tekenen onder Meer, verwijderen met Ongedaan maken')
 
   // A naar B: twee tikken op de kaart, dan de knop
+  await aanpassen(q)
   await q.locator('[data-soort="route"]').click()
   await q.evaluate(() => { const k = window.onverhard.kaart; k.fire('click', { latlng: L.latLng(52.0116, 4.3571) }) })
   await q.waitForTimeout(500)
   await q.evaluate(() => { const k = window.onverhard.kaart; k.fire('click', { latlng: L.latLng(52.0, 4.37) }) })
   assert.equal(await q.locator('#planKnop').isDisabled(), false, 'A naar B: met twee punten kun je plannen')
   assert.match(await q.locator('#startregel').textContent(), /Start:/)
+  await aanpassen(q)
   await q.locator('[data-soort="rondje"]').click()
   stap('A naar B: start en eind op de kaart, dan Plan route')
 
@@ -656,6 +668,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   m.on('pageerror', (e) => mf.push('PAGEERROR ' + e.message))
   m.on('dialog', (d) => { mf.push('BROWSERVENSTER ' + d.message()); d.dismiss() })
   await m.goto(basis)
+  await aanpassen(m)
   await m.locator('[data-soort="rondje"]').click()
   assert.ok(await m.locator('#kmEenheid').isDisabled(), 'zonder tempo geen minuten')
   await m.locator('#voorkeurregel').click()
@@ -717,6 +730,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
     return coords.filter(pip).length / coords.length
   })
   assert.ok(binnenDeel >= 0.9, `de route ligt (bijna) helemaal in het gebied: ${(100 * binnenDeel).toFixed(0)}%`)
+  await aanpassen(m)
   await m.locator('#binnenWeg').click()
   assert.ok(await m.locator('#binnenchip').isHidden(), '[x] haalt het gebied weg')
   // geen beschermd gebied: geen menu-item
@@ -743,6 +757,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   // de werking met kaarttegels en BGT (buiten de regio Delft, of met ?graaf=tegels); binnen de regio is
   // de vooraf bewerkte graaf de standaard (zie het graafblok verderop)
   await v.goto(`${basis}?graaf=tegels`)
+  await aanpassen(v)
   await v.locator('[data-soort="rondje"]').click()
   await v.locator('#snelkeuzes [data-waarde="10"]').click()
   // stap 2: een start tikken haalt de tegels alvast op
@@ -796,6 +811,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.ok(Date.now() - tStop < 3000, 'Stop werkt meteen')
   assert.match(await v.locator('#fout').textContent(), /Gestopt/)
   // daarna gewoon weer plannen (een nieuwe worker)
+  await aanpassen(v)
   await v.locator('[data-soort="rondje"]').click()
   await v.locator('#planKnop').click()
   await v.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || (document.getElementById('fout').textContent && !/Gestopt/.test(document.getElementById('fout').textContent)), null, { timeout: 300000 })
@@ -805,7 +821,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await cs.close()
 }
 
-// ---- Snelheid stap 6: A naar B met de Nopave-router (?router=nopave), versleepbaar ----
+// ---- Snelheid stap 6: A naar B met de Paadjes-router (?router=paadjes, de nieuwe naam), versleepbaar ----
 {
   const opties = mobiel ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }
   const c6 = await browser.newContext(opties)
@@ -814,7 +830,8 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   e.on('pageerror', (x) => ef.push('PAGEERROR ' + x.message))
   let brouter = 0
   e.on('request', (r) => { if (/brouter\.de/.test(r.url())) brouter += 1 })
-  await e.goto(`${basis}?router=nopave`)
+  await e.goto(`${basis}?router=paadjes`)
+  await aanpassen(e)
   await e.locator('[data-soort="route"]').click()
   await e.evaluate(() => window.onverhard.kaart.fire('click', { latlng: L.latLng(52.0116, 4.3571) }))
   await e.waitForTimeout(450)
@@ -823,7 +840,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await e.waitForFunction(() => (!document.getElementById('resultaat').hidden && !window.onverhard.bezig()) || !!document.getElementById('fout').textContent, null, { timeout: 300000 })
   assert.equal(await e.locator('#fout').textContent(), '')
   const info = await e.evaluate(() => ({ router: window.onverhard.uitslag().router, knopen: !!window.onverhard.uitslag().opties[0].knopen, km: window.onverhard.krijgPlan().opties[0].km }))
-  assert.equal(info.router, 'nopave', 'A naar B met de Nopave-router')
+  assert.equal(info.router, 'nopave', 'A naar B met de Paadjes-router (?router=paadjes)')
   assert.equal(brouter, 0, 'geen BRouter-verzoeken')
   assert.ok(info.knopen, 'de route ligt op het netwerk van de Nopave-router (versleepbaar)')
   // verslepen: een punt halverwege de route 80 px opzij trekken (alleen met een muis)
@@ -867,6 +884,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
     let brouter = 0
     r.on('request', (q) => { if (/brouter\.de/.test(q.url())) brouter += 1 })
     await r.goto(`${basis}${query}`)
+    await aanpassen(r)
     await r.locator('[data-soort="route"]').click()
     await r.evaluate(([la, lo]) => window.onverhard.kaart.fire('click', { latlng: L.latLng(la, lo) }), a)
     await r.waitForTimeout(450)
@@ -910,6 +928,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   // rondje: start tikken haalt de blokken alvast op; plannen zonder BGT en AHN. Zonder parameter: de
   // vooraf bewerkte graaf is de standaard binnen de regio.
   await v.goto(basis)
+  await aanpassen(v)
   await v.locator('[data-soort="rondje"]').click()
   await v.locator('#snelkeuzes [data-waarde="10"]').click()
   await v.evaluate(() => window.onverhard.kaart.fire('click', { latlng: L.latLng(52.0116, 4.3571) }))
@@ -938,6 +957,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.ok(nSt >= 2, `routes naar stations: ${nSt}`)
   stap(`graaf standaard station: ${nSt} routes, 0 BGT/AHN-verzoeken (${b.bgt}/${b.ahn})`)
   // buiten de regio: gewoon de huidige werking
+  await aanpassen(v)
   await v.locator('[data-soort="rondje"]').click()
   await v.locator('#snelkeuzes [data-waarde="5"]').click()
   await v.evaluate(() => window.onverhard.kaart.fire('click', { latlng: L.latLng(52.0907, 5.1214) }))
@@ -962,6 +982,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   v.on('pageerror', (x) => vf.push('PAGEERROR ' + x.message))
   v.on('request', (r) => { if (/brouter\.de/.test(r.url())) brouter += 1 })
   await v.goto(`${basis}?router=eigen`)
+  await aanpassen(v)
   await v.locator('[data-soort="route"]').click()
   await v.evaluate(() => window.onverhard.kaart.fire('click', { latlng: L.latLng(52.0116, 4.3571) }))
   await v.waitForTimeout(450)
@@ -1154,9 +1175,11 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.ok(await w.locator('#startregel [data-start="zoek"]', { hasText: 'Zoek' }).isVisible(), 'Zoek met tekst')
   // Meer is alleen plannen; Mijn routes en GPX openen staan in de kop
   assert.equal(await w.locator('#meerlijst [data-meer="mijn"], #meerlijst [data-meer="gpx"]').count(), 0, 'Mijn routes en GPX niet meer onder Meer')
+  await aanpassen(w)
   await w.locator('[data-soort="meer"]').click()
   assert.ok(await w.locator('#meerlijst').isVisible())
   assert.ok(await w.locator('#planKnop').isHidden(), 'Meer open: geen Plan-knop van de vorige soort eronder')
+  await aanpassen(w)
   await w.locator('[data-soort="meer"]').click()
   assert.ok(await w.locator('#planKnop').isVisible(), 'Meer dicht: de Plan-knop is terug')
   await w.locator('#mijnKnop').click()
@@ -1176,6 +1199,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await w2.close()
   // A naar B: start en eind in twee regels; het eind zoeken kan pas na de start
   await wc.grantPermissions(['geolocation'])
+  await aanpassen(w)
   await w.locator('[data-soort="route"]').click()
   assert.ok(await w.locator('#eindregel').isVisible(), 'eindregel bij A naar B')
   assert.ok(await w.locator('#eindregel [data-eind="zoek"]').isDisabled(), 'eind zoeken: eerst een start')
@@ -1193,6 +1217,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.match(await w.locator('#startregel').textContent(), new RegExp(`Start: ${eind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), 'Keer om: het eind wordt de start')
   assert.match(await w.locator('#eindregel').textContent(), /Eind: Mijn locatie/)
   // na het plannen: één knop Aanpassen, het planblok klapt pas open als je erom vraagt
+  await aanpassen(w)
   await w.locator('[data-soort="rondje"]').click()
   await w.locator('#planKnop').click()
   await w.waitForFunction(() => (!document.getElementById('resultaat').hidden && !(window.onverhard.bezig && window.onverhard.bezig())) || !document.getElementById('fout').hidden, null, { timeout: 300000 })
