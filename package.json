@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.3.0",
   "type": "module",
-  "description": "Nopav.es: hardlooproutes over onverharde paden in Nederland, volledig in de browser.",
+  "description": "Paadjes: hardlooproutes over zandpad, bospad, heide en duin in Nederland, volledig in de browser.",
   "scripts": {
     "serve": "python3 tools/serve.py",
     "test": "npm run test:unit && npm run lint",
