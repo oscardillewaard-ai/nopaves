@@ -8,7 +8,7 @@ ze goedkeurt.
 
 Begint een sessie met "ga verder": lees dit bestand en ga verder bij de eerste stap in de status die niet `klaar` is.
 Werkbranch: `claude/project-thread-9690u7` (de omgeving dwingt hem af; PR-titel `feat: kant-en-klare tochten`).
-Ronde 2 (`claude/project-thread-mgm2df`, PR 42) is in deze branch gemerged; Oscar liet ons op 11 dec doorgaan zonder op de
+Ronde 2 (PR 42) staat op main en is in deze branch gemerged; Oscar liet ons op 11 dec doorgaan zonder op de
 merge te wachten. Wijzigingen aan `app.js` en `index.html`: geen (Paadjes bouwt daarop). Volgorde van online zetten
 (Oscar, 11 dec): eerst ronde 2, dan Paadjes, dan deze tochten als laatste.
 
@@ -36,7 +36,7 @@ node tools/tochten/schrijf.mjs /tmp/tochten t20261211-1 [--zonder id,id]        
 | T5 Generator `tools/tochten/maak.mjs` | klaar | sturen naar het park, kandidaten, keuring, verslag per gebied |
 | T6 Proefset 3 gebieden | klaar | Dwingelderveld, Van Gogh, Veluwe; beelden bekeken, Hoge Veluwe-melding erbij |
 | T7 Hele set | klaar (ronde 1) | 20 tochten in 9 gebieden, alle beelden bekeken; zie "Resultaat ronde 1" |
-| T8 In de app | klaar, PR open | Playwright via de knoppen (desktop en mobiel), schermen, reviews |
+| T8 In de app | klaar, PR #45 open | Playwright via de knoppen (desktop en mobiel), schermen, ui-review, code-review verwerkt; wacht op Paadjes (mergevolgorde) en akkoord Oscar |
 | T9 Hertoetsen bij een nieuwe graaf | open | test die elke tocht opnieuw rekent en keurt (CI); nu alleen de data-test in `tests/test_kamperen_kant.mjs` |
 | T10 Ronde 2 van de set | open | Hollandse Duinen langs de kust, dagrondjes, combitochten; zie "Wat nog kan" |
 
