@@ -22,7 +22,7 @@ svg:has(> use) { width: 20px; height: 20px; fill: none; stroke: currentColor; st
              background: var(--vlak); border-bottom: var(--lijn) solid var(--lijn-kleur); }
 .merk { font: var(--kop-gewicht) 26px/1 var(--kop); letter-spacing: -.035em; text-decoration: none; color: var(--inkt); white-space: nowrap;
         display: inline-flex; align-items: center; min-height: var(--doel); }
-.merk .punt { color: var(--route); }
+.merk .wmpunt { color: var(--route); }
 .kamp-titel { font: var(--kop-gewicht-2) 17px/1.2 var(--kop); color: var(--inkt-2); padding-left: var(--r-4); border-left: var(--scheiding); }
 .werkbalk { margin-left: auto; display: flex; gap: var(--r-1); }
 .ico { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: var(--doel); min-height: var(--doel); padding: 0 10px;
