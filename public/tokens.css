@@ -124,6 +124,8 @@
   --gesloten: #3D4250;
   --onbekend: #ABA69A;
   --twijfel: #A8321F;
+  --waarschuwing: #A8321F;   /* icoon en tekst bij een waarschuwing, altijd samen met een icoon */
+  --kaart-variant: licht;    /* licht, donker, nacht (Tent) of helder (Zon); zie kaarttokens.js */
 
   /* korrels als plaatje, over de klassekleur heen (legenda en strook) */
   --k-onverhard: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Cg fill='%2326291F' fill-opacity='.55'%3E%3Ccircle cx='2' cy='2' r='.9'/%3E%3Ccircle cx='7.5' cy='1.5' r='.7'/%3E%3Ccircle cx='5' cy='6.5' r='1'/%3E%3Ccircle cx='10' cy='8.5' r='.7'/%3E%3Ccircle cx='1.5' cy='9' r='.8'/%3E%3C/g%3E%3C/svg%3E");
@@ -155,7 +157,7 @@
     --hoogtelijn: #E5C48F; --omweg: #C6E36A; --omweg-tekst: #0F2418;
     --punt-rand: #163A28; --water-vlak: #1E4550; --station-vlak: #1D4532;
     --tekenschaduw: #000000; --korrel-inkt: #0F2418; --korrel-licht: #0F2418;
-    --onverhard: #4FBF9A; --half: #E8B54A; --open: #B65A96; --gesloten: #BDC2CC; --onbekend: #6E7568; --twijfel: #FF9A88;
+    --onverhard: #4FBF9A; --half: #E8B54A; --open: #B65A96; --gesloten: #BDC2CC; --onbekend: #6E7568; --twijfel: #FF9A88; --waarschuwing: #FF9A88; --kaart-variant: donker;
     --lagen-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EEF3EA' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 8l10 5 10-5-10-5Z'/%3E%3Cpath d='m2 12 10 5 10-5'/%3E%3Cpath d='m2 16 10 5 10-5'/%3E%3C/svg%3E");
     --osm-filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.85) saturate(.6) sepia(.2);
   }
@@ -177,7 +179,7 @@
   --hoogtelijn: #E5C48F; --omweg: #C6E36A; --omweg-tekst: #0F2418;
   --punt-rand: #163A28; --water-vlak: #1E4550; --station-vlak: #1D4532;
   --tekenschaduw: #000000; --korrel-inkt: #0F2418; --korrel-licht: #0F2418;
-  --onverhard: #4FBF9A; --half: #E8B54A; --open: #B65A96; --gesloten: #BDC2CC; --onbekend: #6E7568; --twijfel: #FF9A88;
+  --onverhard: #4FBF9A; --half: #E8B54A; --open: #B65A96; --gesloten: #BDC2CC; --onbekend: #6E7568; --twijfel: #FF9A88; --waarschuwing: #FF9A88; --kaart-variant: donker;
   --lagen-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EEF3EA' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 8l10 5 10-5-10-5Z'/%3E%3Cpath d='m2 12 10 5 10-5'/%3E%3Cpath d='m2 16 10 5 10-5'/%3E%3C/svg%3E");
   --osm-filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.85) saturate(.6) sepia(.2);
 }

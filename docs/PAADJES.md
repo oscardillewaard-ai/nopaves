@@ -38,11 +38,11 @@ Daarom in twee sporen:
 
 | Stap | Status | Notities |
 |---|---|---|
-| W Workflow door de app | klaar (voorstel) | [paadjes/WORKFLOW.md](paadjes/WORKFLOW.md); punten 2–6 eventueel in spoor B |
+| W Workflow door de app | voorstel klaar; Oscar koos (15:01) "punten 2 t/m 6 meebouwen" in spoor B | [paadjes/WORKFLOW.md](paadjes/WORKFLOW.md) |
 | 0 Leidraad in de repo | klaar | stond er nog niet; uit de upload gezet als docs/MERK-PAADJES.md |
 | 1 Inventaris | klaar | hieronder |
-| 2 Tokens en thema's | open (spoor B, deels A) | |
-| 3 Contrast meten | open (spoor A) | |
+| 2 Tokens en thema's | deels klaar (spoor A): kleuren en kaarten; de keuze in de interface volgt in spoor B | zie hieronder |
+| 3 Contrast meten | klaar (op de tokens; tegen echte schermen in stap 6) | `tools/ontwerp/themacontrast.mjs`, test `tests/test_themas.mjs` |
 | 4 Logo | open (spoor A) | |
 | 5 Nieuwe naam doorvoeren | open (spoor B) | |
 | 6 Testen | open (spoor B) | |
@@ -160,6 +160,52 @@ Opvallend schoon. Buiten `tokens.css` en `kaarttokens.js`:
 5. **Tokennamen.** De leidraad staat bestaande namen toe als ze hetzelfde betekenen. Voorstel:
    bestaande namen houden (`--papier`, `--vlak`, `--inkt`, …) en alleen toevoegen wat ontbreekt
    (`--kaart-filter`, `--kaart-doorzicht`, `--waarschuwing` als die er nog niet is).
+
+## 2 en 3. Thema's en contrast (spoor A, 11 dec)
+
+Wat er staat:
+- `public/themas.css`: Heide, Duin, Tent en Zon als dezelfde tokens als in tokens.css. Veldboek en Bos
+  blijven in tokens.css (`:root` en `[data-theme="dark"]`). Nog niet gekoppeld aan de pagina: dat doet
+  spoor B (themakeuze in de instellingen, snelknop, `data-thema`).
+- `public/kaarttokens.js`: twee nieuwe kaarten, `nacht` (Tent: rood op zwart, als eigen kaartstijl) en
+  `helder` (Zon: wit, zwarte letters, geen korrel). De vaste lijnregels staan daar, los van de thema's:
+  onverhard doorgetrokken en dikst (6,5 px), half 5,5 px, open gestreept 7-5 (4,5 px), **gesloten nu ook
+  gestreept** 8-6 (4 px, was doorgetrokken 2,8 px), onbekend gestippeld; rand 2 px (was 1,5); Zon 1,2× zo dik.
+- `kiesRand()` in kaarttokens.js: de rand (casing) wordt per lijn gekozen: licht om een donkere lijn,
+  donker om een lichte, maar alleen een rand waarmee de lijn zichtbaar blijft (de lijn zelf of zijn rand
+  >= 3:1 tegen elk kaartvlak). Zo klopt het ook bij "Kaart donker: altijd" met een licht thema.
+- Nieuwe tokens: `--waarschuwing`, `--kaart-variant`.
+
+Gemeten (`node tools/ontwerp/themacontrast.mjs`; kaartvlakken: grond, bos, gras, heide, zand, akker,
+water, wonen, gebouw). Lichte thema's ook gemeten op de donkere kaart en omgekeerd:
+
+| Thema | Tekst (laagste) | Focus | Route onverhard (laagste tegen kaart) | Route verhard | Rand tegen kaart | Lijn tegen rand (onverhard) | ΔE klassen (slechtste simulatie) | Haalt alles |
+|---|---|---|---|---|---|---|---|---|
+| veldboek (kaart licht) | 5,25 (omweg-tekst op omweg) | 5,16 | 3,01 (water) | 5,97 (water) | 1,19 (farm) | 5,06 | 14,0 (protanopie) | ja |
+| bos (kaart donker) | 5,25 (waarschuwing op vlak) | 6,42 | 5,44 (grass) | 6,91 (grass) | 1,10 (bg) | 7,85 | 13,3 (deuteranopie) | ja |
+| heide (kaart licht) | 5,82 (waarschuwing op pagina) | 6,71 | 6,28 (water) | 3,00 (water) | 1,19 (farm) | 10,55 | 18,5 (deuteranopie) | ja |
+| duin (kaart licht) | 5,42 (inkt-3 op pagina) | 5,08 | 4,40 (water) | 5,28 (water) | 1,19 (farm) | 7,39 | 18,3 (deuteranopie) | ja |
+| tent (kaart nacht) | 4,79 (inkt-3 op vlak) | 9,10 | 6,03 (water) | 3,10 (water) | 1,00 (bg) | 6,78 | 1,7 (protanopie) | ja |
+| zon (kaart helder) | 7,33 (score-laag-tekst op score-laag) | 7,91 | 5,47 (water) | 8,82 (water) | 1,00 (bg) | 9,39 | 20,8 (deuteranopie) | ja |
+
+Keuzes en afwijkingen van de leidraad, met de reden:
+1. **Veldboek en Bos houden hun huidige kleuren** (papier `#E9EBE1`, niet crème `#F5F0E0`). De leidraad
+   noemt Veldboek "de bestaande identiteit"; de huidige waarden zijn al gemeten tegen de kaart en bij
+   kleurenblindheid, en CLAUDE.md verbiedt "crème met terracotta". Alleen de lijnregels zijn nieuw.
+2. **Verhard is niet oranje (`#D55E00`) in Heide en Duin.** Gemeten: half verhard (goud) en verhard
+   (oranje) zijn bij deuteranopie niet uit elkaar te houden (ΔE 0,8; eis 12). Verhard is nu een
+   neutrale grijstint, gestreept. Oranje blijft alleen nergens: zo is er geen tweede accent.
+3. **Vijf klassen in plaats van twee.** De leidraad kent onverhard en verhard; de app laat vijf zien.
+   De vaste regel (verhard altijd gestreept) is toegepast op beide verharde klassen.
+4. **Open verharding (klinkers) is in Heide, Duin en Zon hetzelfde blauw** (`#1A8FC8`): gezocht op het
+   grootste kleinste verschil bij alle drie de simulaties, en één kleur voor dezelfde betekenis.
+5. **Tent en Zon hebben een eigen kaart** in plaats van een CSS-filter over de tegels: dan zijn de
+   contrasten exact te meten, blijven labels leesbaar en kost het geen filter op de telefoon. Daarom
+   geldt "Kaart donker" alleen voor Veldboek, Bos, Heide en Duin (aanname: in Tent en Zon wil je die kaart altijd).
+6. **Tent: de vijf klassen zijn in kleur niet uit elkaar** (ΔE 1,7), zoals de leidraad al zegt; het
+   onderscheid zit in helderheid, dikte en streepjes. Bewuste uitzondering in de test.
+7. Krap: Veldboek onverhard tegen water 3,01 en Heide verhard tegen water 3,00 (eis 3). Haalt het, maar
+   zonder marge; kijk ernaar in de schermafbeeldingen van stap 6.
 
 ## Voor Oscar
 

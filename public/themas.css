@@ -1,0 +1,96 @@
+/* De thema's van Paadjes (leidraad: docs/MERK-PAADJES.md, hoofdstuk 2).
+   Veldboek (licht, standaard) staat in tokens.css onder :root, Bos (donker) onder [data-theme="dark"].
+   Hier de vier andere: Heide, Duin, Tent en Zon. Elk vult dezelfde namen als tokens.css; wat hier niet
+   staat, komt uit Veldboek. Lijnstijl (dikte, streepjes, rand) zit niet hier maar in kaarttokens.js:
+   die is in elk thema gelijk.
+
+   Extra namen (ook in tokens.css):
+   --waarschuwing      icoon en tekst bij een waarschuwing (altijd samen met een icoon)
+   --kaart-variant     welke kaart: licht, donker, nacht (Tent) of helder (Zon). De rand (casing) om
+                       de routelijn hoort bij de kaart, niet bij het thema: kaarttokens.js, routeRand.
+   Gemeten met: node tools/ontwerp/themacontrast.mjs (WCAG 2.1 en kleurenblindheid). */
+
+/* ---- Heide: augustus op de Veluwe, paars accent ---- */
+:root[data-thema="heide"] {
+  color-scheme: light;
+  --kaart-variant: licht;
+  --lijn-kleur: #5E4E62;
+  --pagina: #F2EEF0; --vlak: #FAF8F9; --vlak-2: #E9E2E7; --knop: #E3DAE0; --knop-hover: #D8CDD5; --rand: #C9BEC6;
+  --inkt: #2A1F2E; --inkt-2: #52455A; --inkt-3: #5E5166;
+  --balk: #5A2A6E; --balk-tekst: #FAF8F9; --balk-tekst-2: #E6D6EC;
+  --score-vlak: #5A2A6E; --score-cijfer: #FAF8F9; --score-tekst: #E6D6EC;
+  --route: #5A2A6E; --route-inkt: #FAF8F9; --accent: #5A2A6E; --accent-tekst: #FAF8F9;
+  --heide: #1F5E3A; --nadruk-ring: rgb(31 94 58 / .3); --greep-streep: #94869A; --rouw: #FAF8F9;
+  --zand: #EADCB8;
+  --fout-vlak: #F6DEDA; --fout-rand: #B5533F; --fout-inkt: #6B1F12;
+  --let-op-vlak: #F3E8C6; --let-op-rand: #A8841F;
+  --goed: #2F6B3E; --score-laag: #6B1F12; --score-laag-tekst: #FAF8F9; --score-laag-cijfer: #F4C7BC;
+  --omweg: #3E6B1E; --omweg-tekst: #FAF8F9; --punt-rand: #FAF8F9; --station-vlak: #FAF8F9; --tekenschaduw: #FAF8F9;
+  --onverhard: #5A2A6E; --half: #C98A12; --open: #1A8FC8; --gesloten: #6B6F78; --onbekend: #B8B0B8;
+  --twijfel: #A8321E; --waarschuwing: #A8321E;
+}
+
+/* ---- Duin: helmgras, zand en Noordzeeblauw ---- */
+:root[data-thema="duin"] {
+  color-scheme: light;
+  --kaart-variant: licht;
+  --lijn-kleur: #46565E;
+  --pagina: #F0E8D0; --vlak: #FAF6EA; --vlak-2: #E7DDC2; --knop: #E2D7B9; --knop-hover: #D8CBA8; --rand: #C9BC98;
+  --inkt: #22333A; --inkt-2: #45555D; --inkt-3: #4F5F67;
+  --balk: #005A8C; --balk-tekst: #FAF6EA; --balk-tekst-2: #CFE2EE;
+  --score-vlak: #005A8C; --score-cijfer: #FAF6EA; --score-tekst: #CFE2EE;
+  --route: #005A8C; --route-inkt: #FAF6EA; --accent: #005A8C; --accent-tekst: #FAF6EA;
+  --heide: #8E4A73; --nadruk-ring: rgb(142 74 115 / .3); --greep-streep: #9A8F72; --rouw: #FAF6EA;
+  --fout-vlak: #F4DCD0; --fout-rand: #B5533F; --fout-inkt: #6B1F12;
+  --let-op-vlak: #F1E4B8; --let-op-rand: #A8841F;
+  --goed: #2F6B3E; --score-laag: #6B1F12; --score-laag-tekst: #FAF6EA; --score-laag-cijfer: #F4C7BC;
+  --omweg: #3E6B1E; --omweg-tekst: #FAF6EA; --punt-rand: #FAF6EA; --station-vlak: #FAF6EA; --tekenschaduw: #FAF6EA;
+  --onverhard: #005A8C; --half: #C98A12; --open: #1A8FC8; --gesloten: #4A4A4A; --onbekend: #B4AD9F;
+  --twijfel: #A8321E; --waarschuwing: #A8321E;
+}
+
+/* ---- Tent: nachtrood, kaartlezen zonder je nachtzicht kwijt te raken ---- */
+:root[data-thema="tent"] {
+  color-scheme: dark;
+  --kaart-variant: nacht;
+  --lijn-kleur: #B03A28; --schaduw-zwevend: none; --schaduw-markering: none;
+  --pagina: #000000; --vlak: #0E0302; --vlak-2: #170504; --knop: #210806; --knop-hover: #2C0A08; --rand: #4A1410;
+  --inkt: #FF5A3A; --inkt-2: #E8513A; --inkt-3: #D84A32;
+  --balk: #FF5A3A; --balk-tekst: #000000; --balk-tekst-2: #2A0806;
+  --score-vlak: #170504; --score-cijfer: #FF5A3A; --score-tekst: #E8513A;
+  --route: #FF5A3A; --route-inkt: #000000; --accent: #FF5A3A; --accent-tekst: #000000;
+  --heide: #FF8A6A; --nadruk-ring: rgb(255 90 58 / .35); --greep-streep: #6A1E14; --sluier: rgb(0 0 0 / .7); --rouw: #000000;
+  --zand: #2A0806; --asfalt: #B03A28; --asfalt-korrel: #4A1410;
+  --fout-vlak: #2A0806; --fout-rand: #FF5A3A; --fout-inkt: #FF7A5A;
+  --let-op-vlak: #241004; --let-op-rand: #FFA040;
+  --goed: #FF5A3A; --score-laag: #FF7A5A; --score-laag-tekst: #000000; --score-laag-cijfer: #FF7A5A;
+  --hoogtelijn: #D84A32; --omweg: #FF8A6A; --omweg-tekst: #000000;
+  --punt-rand: #000000; --water-vlak: #240806; --station-halte: #B03A28; --station-vlak: #0E0302;
+  --tekenkleur: #FF8A6A; --tekenschaduw: #000000; --sleepstip: #FF8A6A; --korrel-inkt: #000000; --korrel-licht: #000000;
+  --onverhard: #FF5A3A; --half: #D84A32; --open: #C4422E; --gesloten: #B03A28; --onbekend: #A8402E;
+  --twijfel: #FFA040; --waarschuwing: #FFA040;
+  --osm-filter: grayscale(1) invert(1) sepia(1) saturate(4) hue-rotate(-30deg) brightness(.45);
+}
+
+/* ---- Zon: hoog contrast, voor fel zonlicht ---- */
+:root[data-thema="zon"] {
+  color-scheme: light;
+  --kaart-variant: helder;
+  --tekst-maat: 17px;
+  --lijn: 2px; --lijn-kleur: #000000; --schaduw-zwevend: 0 0 0 2px #000000;
+  --pagina: #FFFFFF; --vlak: #FFFFFF; --vlak-2: #F0F0F0; --knop: #E6E6E6; --knop-hover: #D4D4D4; --rand: #767676;
+  --inkt: #000000; --inkt-2: #1F1F1F; --inkt-3: #333333;
+  --balk: #000000; --balk-tekst: #FFFFFF; --balk-tekst-2: #E6E6E6;
+  --score-vlak: #000000; --score-cijfer: #FFFFFF; --score-tekst: #E6E6E6;
+  --route: #000000; --route-inkt: #FFFFFF; --accent: #000000; --accent-tekst: #FFFFFF;
+  --heide: #0050A0; --nadruk-ring: rgb(0 80 160 / .4); --greep-streep: #000000; --rouw: #FFFFFF;
+  --fout-vlak: #FFE5E8; --fout-rand: #B00020; --fout-inkt: #7A0016;
+  --let-op-vlak: #FFF1C2; --let-op-rand: #7A5A00;
+  --goed: #1B5E20; --score-laag: #B00020; --score-laag-tekst: #FFFFFF; --score-laag-cijfer: #FFFFFF;
+  --hoogtelijn: #5A3E18; --omweg: #1B5E20; --omweg-tekst: #FFFFFF;
+  --punt-rand: #FFFFFF; --station-halte: #333333; --station-vlak: #FFFFFF; --tekenkleur: #0050A0; --tekenschaduw: #FFFFFF;
+  --sleepstip: #0050A0; --korrel-inkt: #000000; --korrel-licht: #FFFFFF;
+  --onverhard: #6A1B9A; --half: #B36B00; --open: #1A8FC8; --gesloten: #262626; --onbekend: #B0B0B0;
+  --twijfel: #B00020; --waarschuwing: #B00020;
+  --osm-filter: grayscale(.3) contrast(1.15);
+}
