@@ -8,6 +8,7 @@ import * as Meting from './meting.js'
 import { kaartStijl, koppelKorrels, kanWebgl, KAART_BRON } from './kaartstijl.js'
 import { routeTokens } from './kaarttokens.js'
 import * as Gebieden from './gebieden.js'
+import * as Modus from './modus.js'
 import { voorafOphalen, zetGraafSoort, haalTegels, bekijkRoute, haalOpeningstijden, importeerGpx, pasRouteAan, routeNaarStation, zoekOmwegen, maakPlan, luchtfotoUrl, details, zoekPlaats } from './bronnen.js'
 
 /* global L */
@@ -3009,6 +3010,7 @@ el('hulp').addEventListener('click', (e) => {
 // afstand, één regel voorkeuren en de hoofdknop. Tekenen, In gebied, Elke straat en GPX openen staan
 // onder "Meer" en houden hun eigen stappenplan. De oude interface blijft bereikbaar met ?ui=oud.
 const VAST = new Set(['rondje', 'station', 'route'])
+const ZICHTBAAR = new Set(['rondje', 'route']) // op het spoor; de rest (station, tekenen, ...) onder Meer
 const SOORT_SLEUTEL = 'nopaves.soort'
 const PLANTEKST = { rondje: 'Plan rondje', station: 'Zoek routes naar stations', route: 'Plan route' }
 let binnen = null // {naam, ring: [[lat, lon], ...], bron}: Rondjes in dit gebied (UX fase 3)
@@ -3129,11 +3131,13 @@ function werkPlankaart() {
   main.classList.toggle('vast', vast)
   main.classList.toggle('meermodus', !vast)
   el('plankaart').hidden = false
+  // Ronde 2 (R3): Rondje | A naar B | Kamperen | Meer; Station staat onder Meer
+  const opSpoor = ZICHTBAAR.has(staat.modus)
   for (const b of el('soortkeuze').children) {
     const s = b.dataset.soort
-    b.setAttribute('aria-pressed', String(s === 'meer' ? !vast : s === staat.modus))
+    b.setAttribute('aria-pressed', String(s === 'meer' ? !opSpoor : s === staat.modus))
   }
-  const meerOpen = !vast || el('soortkeuze').querySelector('[data-soort="meer"]').getAttribute('aria-expanded') === 'true'
+  const meerOpen = !opSpoor || el('soortkeuze').querySelector('[data-soort="meer"]').getAttribute('aria-expanded') === 'true'
   el('meerlijst').hidden = !meerOpen
   for (const b of el('meerlijst').querySelectorAll('[data-meer]')) b.setAttribute('aria-pressed', String(b.dataset.meer === staat.modus))
   el('pkregels').hidden = !vast
@@ -3182,6 +3186,7 @@ function toonOpKaart(p, zoom) {
 }
 
 function kiesSoort(s) {
+  if (s === 'kamperen') return Modus.naarKamperen()
   if (stopper) return
   const meer = el('soortkeuze').querySelector('[data-soort="meer"]')
   if (s === 'meer') {
@@ -3420,12 +3425,21 @@ function startNieuweUi() {
     const b = e.target.closest('[data-soort]')
     if (b) kiesSoort(b.dataset.soort)
   })
-  // naar de kampeerplanner met dezelfde vlaggen (?graaf=, ?router=); de tocht zelf staat daar in de link
-  el('kampeerLink').href = 'kamperen.html' + location.search
   el('meerlijst').addEventListener('click', (e) => {
     const b = e.target.closest('[data-meer]')
-    if (b) kiesMeer(b.dataset.meer)
+    if (!b) return
+    if (b.dataset.meer === 'station') return kiesSoort('station')
+    kiesMeer(b.dataset.meer)
   })
+  // de kampeerplanner vraagt om een soort van de app (zijn eigen soortkeuze): daarheen, met wat er al stond
+  Modus.bijNaarApp((soort) => {
+    if (soort === 'meer') {
+      const meer = el('soortkeuze').querySelector('[data-soort="meer"]')
+      if (meer.getAttribute('aria-expanded') !== 'true') kiesSoort('meer')
+    } else if (VAST.has(soort)) kiesSoort(soort)
+    else if (TEKENMODI.has(soort)) kiesMeer(soort)
+  })
+  Modus.start()
   el('startregel').addEventListener('click', (e) => {
     const b = e.target.closest('[data-start]')
     if (!b) return
@@ -3584,6 +3598,7 @@ tekenBewaard()
 if (tekenModus() && tekening()) kaart.fitBounds(L.latLngBounds(tekening()).pad(0.2))
 toonStap(staat.punten.length || tekening() ? (plaatsKlaar ? 3 : 2) : 1, false)
 if (UI_NIEUW) startNieuweUi()
+else Modus.start() // ook met ?ui=oud opent ?modus=kamperen de planner
 if (staat.punten.length > 1) kaart.fitBounds(L.latLngBounds(staat.punten).pad(0.2))
 else if (staat.punten.length === 1) kaart.setView(staat.punten[0], 13)
 // een gedeelde link opent terwijl de app al open staat: opnieuw beginnen met die punten

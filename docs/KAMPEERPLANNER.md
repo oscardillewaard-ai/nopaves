@@ -19,7 +19,21 @@
 - **Een groene omweg maakt een dag nooit langer dan je doel**: Oscars dag van 26 km werd met +50% nog 39 km.
 - **Elke route krijgt een kwaliteitsrapport** (`kamperen/kwaliteit.js`): heen en weer, omwegfactor, lengte tegen je
   doel, verhard, straten, drukke wegen, stukken zonder toegang.
-- Nog niet gedaan: R3/R4 (één app), R2 (zelf kiezen), R5, R6 (skill). Zie de status hieronder.
+- **Eén app** (R3): bovenin staat nu *Rondje | A naar B | Kamperen | Meer*. Station staat onder Meer ("Naar een
+  station"). Wisselen is één tik en je raakt niets kwijt: de app en je tocht blijven allebei open.
+- **Ov of auto is een keuze** (R4, zoals Oscar vroeg): bij begin en eind kies je *Met het ov*, *Met de auto* of
+  *Maakt niet uit*. Met het ov zie je het station en de bushaltes in de buurt, met een link naar 9292 en NS; met de
+  auto de parkeerplaatsen. Het filter "station bij de slaapplek" en de knop over de kaart zijn weg; afbreken staat
+  rustig in het menu van een dag.
+- **Zelf plannen** (R2): "Liever zelf je slaapplekken kiezen" begint met één dag van start naar eind. Daarna voeg
+  je nachten toe (een plek op de kaart, *Extra nacht*, komt vanzelf op de goede plek in de volgorde), splits je een
+  dag (de planner zoekt een plek bij het midden), voeg je dagen samen, schuif je een nacht eerder of later, of zet
+  je ze in de kortste volgorde. Een dag die veel langer is dan je doel krijgt de vraag "Nacht toevoegen tussen X
+  en Y?". Ongedaan maken heeft nu ook Opnieuw doen.
+- **Bevoorrading** (R5): twee of meer dagen achter elkaar zonder winkel langs de route geeft een melding
+  ("Eerste winkel pas op dag 3", "Doe boodschappen op dag 1 voor 3 dagen").
+- Nog niet gedaan: knooppunten (R5, het netwerk naar Geofabrik en Overpass viel steeds weg), de testset opnieuw
+  draaien en de browsertijden (R6). Zie de status hieronder.
 
 ### Status
 
@@ -28,11 +42,11 @@
 | R1a Reproduceren en diagnose | klaar | testset in `tools/routecheck/` (12 tochten), oorzaken hieronder |
 | R1b Kwaliteitsmaat | klaar | `public/kamperen/kwaliteit.js`, 10 unit-tests (`tests/test_kamperen_kwaliteit.mjs`) |
 | R1c Repareren | klaar (eerste ronde) | nachten op de kaart (`reeks.js`), kalibreren met echte routes, groene omweg herschreven, uitstulpingen weg, aanvullen tot je dagafstand |
-| R3 Eén app | open | |
-| R4 Station en ov anders | open | ov of auto als keuze bij begin en eind (Oscar, 11 dec) |
-| R2 Zelf plannen | open | |
-| R5 Routegids | open | criteria al gebruikt in R1c; knooppunten nog uitzoeken |
-| R6 Testset en skill | bezig | testset en tabel staan; skill nog maken |
+| R3 Eén app | klaar | `public/modus.js`; de planner draait in een vlak over de app (zie R3 hieronder) |
+| R4 Station en ov anders | klaar | ov of auto als keuze bij begin en eind (Oscar, 11 dec); afbreken in het dagmenu |
+| R2 Zelf plannen | klaar | zelf beginnen, splitsen, samenvoegen, eerder/later, op volgorde, gat-hulp, opnieuw doen (zie R2 hieronder) |
+| R5 Routegids | bezig | criteria sturen de planner (R1c); bevoorrading klaar; knooppunten niet gecontroleerd (netwerk) |
+| R6 Testset en skill | bezig | testset, tabel en skill `nopaves-routecheck` staan; testset opnieuw draaien na R2 |
 
 ### Testset (R6) en hoe je hem draait
 
@@ -125,6 +139,57 @@ natuurmaat. Vraagt een nieuwe build (issue volgt).
 
 Snelheid (Node, één meting per tocht): voorstellen maken duurt nu 4–33 s in plaats van 1–29 s, omdat de dagen echt
 gerekend worden; uitwerken is daarna bijna gratis. In de browser nog meten (R6).
+
+### R3 en R4. Eén app, en ov of auto
+
+- **Hoe**: `index.html` heeft de soortkeuze *Rondje | A naar B | Kamperen | Meer*. Kamperen opent de planner
+  (`kamperen.html?ingebed=1`) in een vlak (iframe) over de hele app; de planner heeft bovenaan dezelfde soortkeuze.
+  Waarom een vlak en niet alles in één pagina: de planner heeft zijn eigen drie kolommen, kaart, sneltoetsen en
+  toestand. Samenvoegen in één DOM zou id's, stijlen en toetsen laten botsen en Rondje op de telefoon trager maken
+  (de planner laadt pas bij de eerste tik op Kamperen). Kop, werkbalk en paneel zijn dezelfde Veldboek-onderdelen.
+- **Links**: `?modus=kamperen#tocht=…` opent de planner met de tocht. De oude links blijven werken:
+  `kamperen.html…` en `?kamperen=1` sturen door, met de vlaggen en `#tocht=`. Terug in de browser wisselt terug.
+  De tocht staat ook in de opslag van de browser, zoals voorheen.
+- **Ov of auto** (`trip.komen`: `'ov'`, `'auto'` of leeg): met het ov het dichtstbijzijnde station (uit de graaf,
+  hemelsbreed) en hooguit drie bus- en tramhaltes binnen 1,2 km (live uit OpenStreetMap via Overpass), met links
+  naar 9292 en de NS-reisplanner (het station van het begin ingevuld). Geen eigen reisplanner. Met de auto de
+  parkeerplaatsen bij het begin (bestaande laag uit de graaf). Bij een rondtocht zonder keuze blijven de
+  parkeerplaatsen staan zoals voorheen. "Rondje vanaf de auto" heet nu "Rondtocht", omdat je er ook met het ov kunt
+  beginnen.
+- **Weg**: het filter "Station in de buurt van de slaapplek" (oude links zetten het niet meer stil aan), de rij
+  Station bij elke slaapplek en de knop "Station vanaf hier" over de kaart. Afbreken staat als tekstknop onder
+  *Aanpassen* in elke dag en zoekt nu ook bushaltes.
+- **Tests**: nieuwe Playwright-stappen via de knoppen (wisselen heen en terug zonder verlies, terug in de geschiedenis,
+  het logo, oude links; ov/auto; afbreken). De kampeertests lopen nu door het vlak van de app.
+- **Niet gecontroleerd**: Overpass was vanuit de testomgeving niet bereikbaar (tunnel viel weg), dus de bushaltes
+  zijn getest met een vaste, verzonnen set in de test. Het formaat van de NS-link (`#/?aankomst=…`) komt niet uit
+  officiële documentatie; werkt hij niet, dan opent gewoon de reisplanner. 9292 heeft geen openbare link met
+  van/naar, dus die link opent de startpagina.
+
+### R2. Zelf plannen
+
+Alles werkt op hetzelfde model als een voorstel (`trip.etappes`), dus een voorstel is een begin dat je daarna net
+zo bewerkt.
+
+- **Zelf beginnen**: onder de hoofdknop *Liever zelf je slaapplekken kiezen* (alleen A naar B). Eén dag van start
+  naar eind, met uitleg. Zonder dagdoel: de planner vult zo'n dag niet aan met een omweg.
+- **Nacht toevoegen**: tik een plek op de kaart, *Extra nacht*. Die komt op de plek in de reeks met de kleinste
+  omweg (bestaand, `plan.js` `bewerkOpties`), zoals een routeplanner tussenstops ordent.
+- **Dag splitsen** (`plan.js` `plekVoorGat`): een plek die door je filters komt, binnen 2,5 km van de route en
+  tussen 30% en 70% van de dag; kosten = km uit het midden + 2 × km van de lijn af (heen, en de volgende dag terug).
+- **Gat-hulp**: een dag boven 1,35 × je doel én minstens 6 km erboven (`teLang`) krijgt in het plan de vraag
+  "Nacht toevoegen tussen X en Y?" (hooguit twee tegelijk). Waarom 1,35: dat is ook de foutgrens "te lang" van de
+  kwaliteitsmaat; de 6 km voorkomt meldingen bij korte doelen.
+- **Samenvoegen met de dag erna** (was "Nacht N weghalen"); bij A naar B mag ook de laatste nacht weg.
+- **Volgorde**: *Nacht N een nacht eerder/later* en *Nachten op volgorde* (`besteVolgorde`: tot 7 nachten alle
+  volgordes, daarboven langs de lijn plus 2-opt, hemelsbreed). Knoppen in plaats van slepen in de lijst: slepen op
+  een telefoon in een blad dat zelf sleept werkt slecht en is niet met het toetsenbord te doen. Een nachtpin op de
+  kaart slepen (andere plek in de buurt) bestond al.
+- **Opnieuw doen**: Ctrl+Shift+Z of Ctrl+Y, een knop in de werkbalk (pc) en in de melding na Ongedaan (telefoon,
+  waar de werkbalk vol is).
+- **Kwaliteit per dag**: de ernstigste melding van het kwaliteitsrapport staat bovenaan *Let op* in de dag.
+- **Tests**: 5 unit-tests (`tests/test_kamperen_zelf.mjs`), Playwright: zelf beginnen, splitsen, samenvoegen,
+  ongedaan en opnieuw doen.
 
 ### Keuzes en aannames (Ronde 2)
 

@@ -871,6 +871,49 @@ export async function planRondjeLussen(start, km, br, bgt, aantalOpties, meld = 
   return { opties, waarschuwingen, doel, uitleg }
 }
 
+// ---------- Haltes bij een punt (kampeerplanner, Ronde 2: met het ov naar het begin en van het eind) ----------
+const halteCache = new Map()
+/**
+ * Bushaltes, tramhaltes en treinstations binnen 'straal' meter van een punt, uit OpenStreetMap (Overpass),
+ * dichtstbij eerst. Zelfde haltenaam (twee kanten van de weg) telt één keer. Geen dienstregeling: wanneer er
+ * iets rijdt, staat in de reisplanner van het ov.
+ * @returns {Promise<Array<{naam, soort: 'trein'|'bus'|'tram', coords, m}>>}
+ */
+export async function zoekHaltes([lat, lon], straal = 1200, signal) {
+  const sleutel = `${lat.toFixed(3)},${lon.toFixed(3)},${straal}`
+  if (halteCache.has(sleutel)) return halteCache.get(sleutel)
+  const r = `around:${Math.round(straal)},${lat.toFixed(5)},${lon.toFixed(5)}`
+  const vraagTekst = `[out:json][timeout:20];(node["highway"="bus_stop"](${r});node["public_transport"="platform"]["bus"="yes"](${r});` +
+    `node["railway"="tram_stop"](${r});node["railway"~"^(station|halt)$"]["station"!="subway"](${r}););out tags;`
+  const body = new URLSearchParams({ data: vraagTekst })
+  for (const url of OVERPASS) {
+    try {
+      const a = await vraag(OSM_BRON, url, { method: 'POST', body, signal, tijdslimiet: 25000 }, 1)
+      if (!a.ok) continue
+      const per = new Map()
+      for (const e of (await a.json()).elements || []) {
+        const t = e.tags || {}
+        const soort = t.railway === 'station' || t.railway === 'halt' ? 'trein' : t.railway === 'tram_stop' ? 'tram' : 'bus'
+        const naam = t.name || (soort === 'trein' ? 'Station' : 'Halte zonder naam')
+        const m = Math.round(afstandM([lat, lon], [e.lat, e.lon]))
+        const k = `${soort}|${naam}`
+        if (!per.has(k) || per.get(k).m > m) per.set(k, { naam, soort, coords: [e.lat, e.lon], m })
+      }
+      const lijst = [...per.values()].sort((x, y) => x.m - y.m)
+      halteCache.set(sleutel, lijst)
+      return lijst
+    } catch (fout) {
+      if (afgebroken(fout)) throw fout
+    }
+  }
+  throw new Error('Haltes uit OpenStreetMap zijn nu niet te laden')
+}
+function afstandM([a, b], [c, d]) {
+  const r = Math.PI / 180
+  const x = (d - b) * r * Math.cos(((a + c) / 2) * r)
+  return Math.hypot(x, (c - a) * r) * 6371000
+}
+
 // ---------- Eigen routeplanner (OpenStreetMap-paden, zelf rekenen) ----------
 const padenCache = new Map()
 

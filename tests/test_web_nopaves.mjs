@@ -5,6 +5,12 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import path from 'node:path'
+// Ronde 2 (R3): Station staat onder Meer ("Naar een station"); Kamperen is de derde knop van de soortkeuze
+async function naarStation(p) {
+  if (await p.locator('[data-meer="station"]').isHidden()) await p.locator('[data-soort="meer"]').click()
+  await p.locator('[data-meer="station"]').click()
+}
+
 
 const [map, soort = 'desktop'] = process.argv.slice(2)
 const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost' } : undefined
@@ -343,7 +349,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await nieuw.close()
 }
 
-// ---- de kampeerplanner via het menu Meer, en terug, met dezelfde vlag ----
+// ---- Ronde 2 (R3): Kamperen is een modus van de app; wisselen met één tik zonder iets kwijt te raken ----
 {
   const opties = mobiel ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }
   const kc = await browser.newContext(opties)
@@ -351,21 +357,47 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   const kf = []
   k.on('pageerror', (e) => kf.push('PAGEERROR ' + e.message))
   await k.goto(basis + '?graaf=tegels')
-  await k.locator('[data-soort="meer"]').click()
-  const link = k.getByRole('link', { name: 'Kampeertocht' })
-  assert.ok(await link.isVisible(), 'Kampeertocht staat in het menu Meer')
-  const hoog = await link.evaluate((a) => a.getBoundingClientRect().height)
+  const knop = k.locator('#soortkeuze [data-soort="kamperen"]')
+  assert.ok(await knop.isVisible(), 'Kamperen staat naast Rondje en A naar B')
+  const hoog = await knop.evaluate((a) => a.getBoundingClientRect().height)
   assert.ok(hoog >= 44, `aanraakdoel ${hoog} px`)
-  await link.click()
-  await k.waitForURL(/kamperen\.html\?graaf=tegels$/)
-  await k.locator('.merk').waitFor() // de kop "Kampeertocht" staat op de telefoon verborgen; de tabtitel niet
-  assert.match(await k.title(), /^Kampeertocht plannen/)
-  assert.equal(await k.locator('.merk').getAttribute('href'), './?graaf=tegels', 'terug houdt de vlag')
-  await k.locator('.merk').click()
+  // eerst iets in de app: A naar B, zodat we zien dat het blijft staan
+  await k.locator('#soortkeuze [data-soort="route"]').click()
+  await knop.click()
+  await k.waitForURL(/\?graaf=tegels&modus=kamperen/)
+  const vlak = k.frameLocator('#kampvak')
+  await vlak.locator('#telling b').waitFor({ timeout: 30000 })
+  assert.equal(await vlak.locator('#soortkeuze [data-soort="kamperen"]').getAttribute('aria-pressed'), 'true', 'in de planner staat Kamperen aan')
+  // een tocht beginnen: twee nachten erbij, dat moet blijven staan
+  await vlak.locator('[data-actie="stap"][data-veld="nachten"][data-d="1"]').click()
+  const nachten = await vlak.locator('#o-nachten').textContent()
+  await k.waitForURL(/modus=kamperen#tocht=/)
+  // terug naar A naar B met de soortkeuze in de planner
+  await vlak.locator('#soortkeuze [data-soort="route"]').click()
   await k.waitForURL(/\/nopaves\/\?graaf=tegels$/)
-  await k.locator('[data-soort="meer"]').waitFor()
+  assert.ok(await k.locator('#kampvak').isHidden(), 'de planner is weg')
+  assert.equal(await k.locator('#soortkeuze [data-soort="route"]').getAttribute('aria-pressed'), 'true', 'A naar B staat er nog')
+  // en weer naar Kamperen: de tocht staat er nog
+  await knop.click()
+  await k.waitForURL(/modus=kamperen#tocht=/)
+  assert.equal(await vlak.locator('#o-nachten').textContent(), nachten, 'de tocht is niet kwijt')
+  // terug in de geschiedenis van de browser: weer de app
+  await k.goBack()
+  await k.waitForURL(/\/nopaves\/\?graaf=tegels$/)
+  assert.ok(await k.locator('#kampvak').isHidden(), 'terug gaat naar de app')
+  // het logo in de planner brengt je naar Rondje
+  await knop.click()
+  await vlak.locator('.merk').click()
+  await k.waitForURL(/\/nopaves\/\?graaf=tegels$/)
+  assert.equal(await k.locator('#soortkeuze [data-soort="rondje"]').getAttribute('aria-pressed'), 'true', 'het logo: naar Rondje')
+  // oude links: kamperen.html en ?kamperen=1 openen de planner in de app, met de tocht
+  await k.goto(basis + 'kamperen.html?graaf=tegels#tocht=' + encodeURIComponent('{"v":1}'))
+  await k.waitForURL(/\?graaf=tegels&modus=kamperen#tocht=/)
+  await k.goto(basis + '?kamperen=1&graaf=tegels')
+  await k.waitForURL(/modus=kamperen/)
+  await vlak.locator('#telling b').waitFor({ timeout: 30000 })
   assert.deepEqual(kf, [], 'geen paginafouten')
-  stap('Meer → Kampeertocht opent de kampeerplanner met dezelfde vlag (?graaf=tegels), het logo brengt je terug')
+  stap('Kamperen naast Rondje en A naar B: heen en terug zonder iets kwijt te raken, terug in de geschiedenis, het logo, oude links')
   await kc.close()
 }
 
@@ -378,7 +410,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   const rf = []
   r.on('pageerror', (e) => rf.push('PAGEERROR ' + e.message))
   await r.goto(basis + '?stations=ringen&graaf=tegels')
-  await r.locator('[data-soort="station"]').click()
+  await naarStation(r)
   await r.locator('#snelkeuzes [data-waarde="15"]').click()
   await r.locator('#startregel [data-start="locatie"]').click()
   await r.waitForFunction(() => !document.getElementById('planKnop').disabled, null, { timeout: 15000 })
@@ -423,11 +455,12 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   stap('plankaart: Mijn locatie (toestemming was er al) met pin, geen stappenbalk, niet automatisch gepland')
 
   // soort onthouden
-  await q.locator('[data-soort="station"]').click()
+  await naarStation(q)
   assert.equal((await q.locator('#planKnop').textContent()).trim(), 'Zoek routes naar stations')
   await q.reload()
   await q.waitForSelector('#plankaart:not([hidden])')
-  assert.equal(await q.locator('[data-soort="station"]').getAttribute('aria-pressed'), 'true', 'laatste soort onthouden')
+  assert.equal(await q.locator('[data-meer="station"]').getAttribute('aria-pressed'), 'true', 'laatste soort onthouden')
+  assert.equal(await q.locator('[data-soort="meer"]').getAttribute('aria-pressed'), 'true', 'Station staat onder Meer')
   await q.locator('[data-soort="route"]').click()
   assert.ok(await q.locator('#afstandregel').isHidden(), 'geen afstand bij A naar B')
   assert.equal((await q.locator('#planKnop .planlabel').textContent()).trim(), 'Plan route')
@@ -584,7 +617,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   }
 
   // station met tempo: aankomsttijd
-  await q.locator('[data-soort="station"]').click()
+  await naarStation(q)
   await q.locator('#snelkeuzes [data-waarde="10"]').click()
   await q.locator('#planKnop').click()
   await q.waitForFunction(() => (!document.getElementById('resultaat').hidden && !(window.onverhard.bezig && window.onverhard.bezig())) || !document.getElementById('fout').hidden, null, { timeout: 300000 })
@@ -741,11 +774,12 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   // stap 4: rekenen in een worker; Stop breekt echt af
   const werkerGeladen = await v.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('rekenwerker.js')))
   assert.ok(werkerGeladen, 'de rekenwerker is gestart')
-  await v.locator('[data-soort="station"]').click()
+  await naarStation(v)
   await v.locator('#snelkeuzes [data-waarde="20"]').click()
   await v.locator('#planKnop').click()
   await v.waitForTimeout(1500)
-  if (mobiel) await v.locator('#piekbalk [data-proxy="stop"]').click()
+  // op de telefoon: in de piek staat Stop in de piekbalk; na Meer → Naar een station staat het blad half open
+  if (mobiel && await v.locator('#piekbalk [data-proxy="stop"]').isVisible()) await v.locator('#piekbalk [data-proxy="stop"]').click()
   else await v.locator('#stop').click()
   const tStop = Date.now()
   await v.waitForFunction(() => !window.onverhard.bezig(), null, { timeout: 5000 })
@@ -883,7 +917,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.ok(Number(await v.locator('#kern .score b').textContent()) === r1.score, 'score in de tegel')
   stap(`graaf standaard (zonder parameter) rondje: ${blokkenInCache} blokken vooraf opgehaald, score ${r1.score}, ${r1.km.toFixed(1)} km, hoogteprofiel, 0 BGT/AHN-verzoeken`)
   // station via de segmentknop
-  await v.locator('[data-soort="station"]').click()
+  await naarStation(v)
   await v.locator('#snelkeuzes [data-waarde="15"]').click()
   await v.locator('#planKnop').click()
   await klaar()

@@ -41,7 +41,7 @@ export function ring(start, totaalKm, richting, draai = 1, factor = LUS.factor) 
  * @returns {{ basis: null, lengteKm, kandidaten, voorstellen, meldingen }}
  */
 export function lusVoorstellen(trip, ctx) {
-  if (!trip.start) throw new Error('Kies waar je auto staat.')
+  if (!trip.start) throw new Error('Kies waar je begint.')
   const n = trip.nachten || 1
   const doelen = dagDoelen(n + 1, trip.dagKm, trip.vermoeidheid)
   const totaal = doelen.reduce((a, b) => a + b, 0)
@@ -113,7 +113,7 @@ export function lusVoorstellen(trip, ctx) {
   }
   const meldingen = voorstellen.length ? [] : [kandidaten.length
     ? `Geen ring van ${Math.round(totaal)} km met ${n === 1 ? 'een slaapplek' : `${n} slaapplekken`} die door je filters komen. Kies minder nachten, een andere afstand per dag of zet een filter uit.`
-    : `Geen slaapplek binnen ${Math.round((2 * rMax) / 1000)} km van je auto met deze filters.`]
+    : `Geen slaapplek binnen ${Math.round((2 * rMax) / 1000)} km van je start met deze filters.`]
   return { basis: null, lengteKm: totaal, kandidaten, voorstellen, meldingen }
 }
 

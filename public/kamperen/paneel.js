@@ -8,9 +8,11 @@ import { FILTERNAAM } from './slaapplekken.js'
 import { profielSvg } from './profielgrafiek.js'
 import { aandachtspunten } from './reisgids.js'
 import { telLink } from './boeking.js'
-import { dagTijden, dagWaarschuwingen } from './waarschuwing.js'
+import { dagTijden, dagWaarschuwingen, bevoorrading } from './waarschuwing.js'
 import { uitlegTijd, duur } from './tijd.js'
 import { loopKm, veerKm, onverhardLopen, vaarMinutenRoute, veerStukken } from './veer.js'
+import { teLang } from './plan.js'
+import { hoofdMelding } from './kwaliteit.js'
 
 const ico = (naam) => `<svg aria-hidden="true"><use href="#i-${naam}"/></svg>`
 const pct = (x) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : 'onbekend')
@@ -18,7 +20,7 @@ const LETTERS = 'ABCDEFGHIJ'
 const STATUS = { open: 'open', dicht: 'dicht', onbekend: 'open: onbekend' }
 export const statusOp = (plek, datum) => (plek && datum ? openOp(plek.open, datum) : 'onbekend')
 const statusPil = (st, bron) => `<span class="status ${st}" title="${st === 'onbekend' ? 'Geen openingsdata bekend' : `Volgens ${esc(bron || 'de bron')}`}">${STATUS[st]}</span>`
-const MODUS = [['ab', 'Van A naar B'], ['lus', 'Rondje vanaf de auto'], ['vast', 'Vaste camping']]
+const MODUS = [['ab', 'Van A naar B'], ['lus', 'Rondtocht'], ['vast', 'Vaste camping']]
 const VARIANTNAAM = { standaard: 'Zo onverhard mogelijk', kort: 'Zo kort mogelijk', groen: 'Groene omweg', anders: 'Andere route' }
 
 /** Naam van de tocht, voor koppen, GPX en de reisgids. */
@@ -31,7 +33,7 @@ export function tochtNaam(t) {
 
 /** Klaar om voorstellen te maken? Geeft null of de tekst die zegt wat er nog mist. */
 export function nogNodig(t) {
-  if (t.modus === 'lus') return t.start ? null : 'Kies eerst waar je auto staat.'
+  if (t.modus === 'lus') return t.start ? null : 'Kies eerst waar je begint.'
   if (t.modus === 'vast') return t.vast ? null : 'Kies eerst een camping.'
   return t.start && t.eind ? null : 'Kies eerst een start en een eind.'
 }
@@ -89,13 +91,14 @@ const keuzeLijst = (id, label, opties, waarde) => `<label class="veld"><span>${l
 function waarHtml(st) {
   const t = st.trip
   if (t.modus === 'lus') {
-    return `<section class="blok" aria-labelledby="k-waar"><h3 id="k-waar">Waar staat je auto?</h3>
+    return `<section class="blok" aria-labelledby="k-waar"><h3 id="k-waar">Waar begin en eindig je?</h3>
     ${plaatsVeld(st, 'start', 'Start en eind')}
-    ${t.start ? parkerenHtml(st) : '<p class="klein">Of klik met de rechtermuisknop op de kaart.</p>'}
+    ${t.start ? '' : '<p class="klein">Of klik met de rechtermuisknop op de kaart.</p>'}
+    ${komenHtml(st)}
     <div class="naast">${stapper('dagKm', 'Km per dag', t.dagKm, 4, 60, { stap: 2, eenheid: ' km' })}
     ${keuzeLijst('v-overlap', 'Hoogstens dubbel', [[0, 'Niets'], [0.05, '5%'], [0.1, '10%'], [0.2, '20%']], t.maxOverlap)}</div>
     ${keuzeLijst('v-omweg', 'Groene omweg', OMWEG, t.omweg)}
-    <p class="klein">De nachten liggen op een ring rond je auto, zodat je terugweg niet over je heenweg gaat.</p>
+    <p class="klein">De nachten liggen op een ring rond je start, zodat je terugweg niet over je heenweg gaat.</p>
   </section>`
   }
   if (t.modus === 'vast') {
@@ -108,8 +111,49 @@ function waarHtml(st) {
   return `<section class="blok" aria-labelledby="k-waar"><h3 id="k-waar">Van waar naar waar</h3>
     ${plaatsVeld(st, 'start', 'Start')}${plaatsVeld(st, 'eind', 'Eind')}
     ${t.start || t.eind ? '<button type="button" class="tekstknop" data-actie="wissel">Start en eind omwisselen</button>' : '<p class="klein">Of klik met de rechtermuisknop op de kaart.</p>'}
+    ${komenHtml(st)}
     ${keuzeLijst('v-omweg', 'Groene omweg', OMWEG, t.omweg)}
   </section>`
+}
+
+// Ronde 2 (R4): ov of auto is een keuze bij begin en eind. Met het ov: de haltes en het station in de buurt, en
+// een link naar de reisplanner (Nopav.es plant zelf geen ov). Met de auto: parkeerplaatsen bij het begin.
+const KOMEN = [['ov', 'Met het ov'], ['auto', 'Met de auto'], ['', 'Maakt niet uit']]
+function komenHtml(st) {
+  const t = st.trip
+  const k = t.komen || ''
+  const keuze = `<div class="veld"><span class="veldnaam" id="l-komen">${t.modus === 'ab' ? 'Hoe kom je er en weer weg?' : 'Hoe kom je er?'}</span>
+    <div class="boekkeuze" role="group" aria-labelledby="l-komen">${KOMEN.map(([v, n]) => `<button type="button" data-actie="komen" data-v="${v}" aria-pressed="${k === v}">${n}</button>`).join('')}</div></div>`
+  if (t.komen === 'auto' || (t.modus === 'lus' && !t.komen)) {
+    if (!t.start) return keuze
+    return keuze + parkerenHtml(st) + (t.modus === 'ab' ? '<p class="klein">Je auto staat bij het begin. Terug naar je auto ga je met het ov, of plan een rondtocht: dan eindig je weer bij de auto.</p>' : '')
+  }
+  if (t.komen === 'ov') return keuze + ovHtml(st, 'start', t.modus === 'ab' ? 'Bij het begin' : 'Bij start en eind') + (t.modus === 'ab' ? ovHtml(st, 'eind', 'Bij het eind') : '') + ovLinks(st)
+  return keuze
+}
+
+const SOORT_HALTE = { trein: 'station', bus: 'bushalte', tram: 'tramhalte' }
+function afstandTekst(m) {
+  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${nl(m / 1000, 1)} km`
+}
+function ovHtml(st, wat, label) {
+  const p = st.trip[wat]
+  if (!p) return ''
+  const o = st.ov && st.ov[wat]
+  const kop = `<span class="veldnaam" id="l-ov-${wat}">${label}</span>`
+  if (p.station) return `<div class="veld">${kop}<p class="klein">${ico('station')} Je ${wat === 'start' ? 'begint' : 'eindigt'} op station ${esc(p.naam)}.</p></div>`
+  if (!o) return `<div class="veld">${kop}<p class="klein" role="status">Haltes zoeken…</p></div>`
+  const lijst = [...(o.trein ? [o.trein] : []), ...o.haltes]
+  const items = lijst.map((h) => `<li>${ico(h.soort === 'trein' ? 'station' : 'halte')}<span>${esc(h.naam)}<small>${SOORT_HALTE[h.soort]}, ${afstandTekst(h.m)}${h.soort === 'trein' && h.m > 1500 ? ' hemelsbreed' : ''}</small></span></li>`).join('')
+  const geenBus = o.fout ? `<p class="klein">${esc(o.fout)}.</p>` : !o.haltes.length ? '<p class="klein">Geen bushalte binnen 1,2 km volgens OpenStreetMap.</p>' : ''
+  return `<div class="veld">${kop}${items ? `<ul class="ovlijst" aria-labelledby="l-ov-${wat}">${items}</ul>` : ''}${geenBus}</div>`
+}
+function ovLinks(st) {
+  const t = st.trip
+  const trein = (wat) => (t[wat] && t[wat].station ? t[wat].naam : st.ov && st.ov[wat] && st.ov[wat].trein && st.ov[wat].trein.naam) || null
+  const heen = trein('start')
+  const ns = heen ? `https://www.ns.nl/reisplanner/#/?aankomst=${encodeURIComponent(heen)}&aankomsttype=treinstation&type=aankomst` : 'https://www.ns.nl/reisplanner/'
+  return `<p class="klein">Wanneer er iets rijdt, zie je in de reisplanner van <a href="https://9292.nl/" target="_blank" rel="noopener">9292</a> of <a href="${esc(ns)}" target="_blank" rel="noopener">NS</a>. Haltes uit OpenStreetMap; de planner rekent zelf geen ov.</p>`
 }
 
 function parkerenHtml(st) {
@@ -174,13 +218,13 @@ export function opzetHtml(st) {
     ${schakel('f-open', 'Alleen open op mijn data', f.openOpDatum, { uitleg: t.startdatum ? 'Volgens de openingsdata van de plek zelf.' : 'Kies eerst een eerste dag.', uit: !t.startdatum })}
     ${schakel('f-onbekend', 'Plekken zonder openingsdata toch meenemen', f.onbekendToestaan, { uitleg: 'Van de meeste trekkersvelden is niet bekend wanneer ze open zijn. Bel of mail dan vooraf.' })}
     ${schakel('f-jaar', 'Alleen het hele jaar open', f.heleJaar)}
-    <label class="veld"><span>Station in de buurt van de slaapplek</span><select id="f-station">${[[null, 'Maakt niet uit'], [3, 'Binnen 3 km'], [5, 'Binnen 5 km'], [10, 'Binnen 10 km']].map(([v, n]) => `<option value="${v ?? ''}"${f.maxStationKm === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     <div id="telling">${tellingHtml(st)}</div>
     <p class="klein">De vorm op elke knop is die op de kaart. Wild kamperen mag niet in Nederland. Voor het Groene Boekje heb je een Natuurkampeerkaart nodig.</p>
   </section>
   ${st.fout ? `<div class="melding fout" role="alert">${ico('let-op')}<div><p>${esc(st.fout)}</p></div></div>` : ''}
   <button type="button" class="hoofdknop" data-actie="voorstellen"${nodig ? ' aria-disabled="true" aria-describedby="hint"' : ''}>${t.modus === 'vast' ? 'Rondjes plannen' : 'Voorstellen maken'}</button>
   ${nodig ? `<p class="klein" id="hint">${nodig}</p>` : ''}
+  ${t.modus === 'ab' && !nodig ? '<p class="zelf"><button type="button" class="tekstknop" data-actie="zelf">Liever zelf je slaapplekken kiezen</button></p>' : ''}
   ${toetsenHtml()}`
 }
 
@@ -215,7 +259,7 @@ export function voorstellenHtml(st) {
   if (!v.voorstellen.length) {
     return `${kop}<h2 class="kop">Geen voorstel gevonden</h2>
     <div class="melding fout" role="alert">${ico('let-op')}<div>${v.meldingen.map((m) => `<p>${esc(m)}</p>`).join('')}</div></div>
-    <p class="uitleg">${t.modus === 'lus' ? `Een rondje van ongeveer ${kmTekst(v.lengteKm)}; binnen bereik van je auto liggen ${v.kandidaten.length} slaapplekken die door je filters komen.` : `De basisroute is ${kmTekst(v.lengteKm - (v.veerKm || 0))}${v.veerKm > 0.05 ? ` lopen, plus ${kmTekst(v.veerKm)} met de boot of pont` : ''}; binnen ${nl(v.zoekKm ?? t.corridorKm, 0)} km ervan liggen ${v.kandidaten.length} slaapplekken die door je filters komen.`}</p>
+    <p class="uitleg">${t.modus === 'lus' ? `Een rondje van ongeveer ${kmTekst(v.lengteKm)}; binnen bereik van je start liggen ${v.kandidaten.length} slaapplekken die door je filters komen.` : `De basisroute is ${kmTekst(v.lengteKm - (v.veerKm || 0))}${v.veerKm > 0.05 ? ` lopen, plus ${kmTekst(v.veerKm)} met de boot of pont` : ''}; binnen ${nl(v.zoekKm ?? t.corridorKm, 0)} km ervan liggen ${v.kandidaten.length} slaapplekken die door je filters komen.`}</p>
     <button type="button" class="hoofdknop" data-actie="naar-opzet">Instellingen aanpassen</button>`
   }
   const items = v.voorstellen.map((p, i) => {
@@ -328,11 +372,27 @@ export function planHtml(st) {
   <p class="uitleg">${eerste ? `${bereikTekst(eerste, laatste)} · ` : ''}${et.length} ${et.length === 1 ? 'dag' : 'dagen'}, ${nachten} ${nachten === 1 ? 'nacht' : 'nachten'} · ${t.personen} ${t.personen === 1 ? 'persoon' : 'personen'}${t.hond ? ' en een hond' : ''}</p>
   ${totaalHtml(et)}
   ${dubbelHtml(st)}
+  ${zelfHtml(st)}
+  ${(() => { const b = bevoorrading(et); return b ? `<div class="melding">${ico('let-op')}<div><p>${esc(b.tekst)}</p></div></div>` : '' })()}
   <ol class="dagen">${dagen}</ol>
+  ${gatenHtml(st)}
   <div class="knoppen"><button type="button" class="knop" data-actie="boeken">${ico('boek')}Boeken</button><button type="button" class="knop" data-actie="checklist">${ico('lijst')}Checklist</button>
   <button type="button" class="knop" data-actie="gpx-alles">${ico('gpx')}GPX</button><button type="button" class="knop" data-actie="reisgids">${ico('gids')}Reisgids</button></div>
   ${offlineHtml(st)}
   ${toetsenHtml()}`
+}
+
+// Ronde 2 (R2): zelf plannen. Zonder nachten: hoe je er een toevoegt. Een dag die veel langer is dan je doel:
+// de vraag of er een nacht tussen moet (de planner zoekt dan een plek bij het midden van die dag).
+const dagDoel = (st, e) => e.doel || st.trip.dagKm
+function zelfHtml(st) {
+  if (st.trip.modus !== 'ab' || st.etappes.some((e) => e.slaapplek)) return ''
+  return `<div class="melding">${ico('tent')}<div><p>Nog geen nacht in je tocht. Tik een slaapplek op de kaart en kies <i>Extra nacht</i>: de planner zet hem op de goede plek in de volgorde. Of laat de planner een nacht zoeken bij het midden van de dag.</p></div></div>`
+}
+function gatenHtml(st) {
+  const gaten = st.etappes.map((e, i) => ({ e, i })).filter(({ e }) => !e.rust && !e.rondje && e.route && teLang(loopKm(e.route), dagDoel(st, e))).slice(0, 2)
+  return gaten.map(({ e, i }) => `<div class="melding gat">${ico('let-op')}<div><p>Dag ${i + 1} is ${kmTekst(loopKm(e.route))}, veel meer dan je ongeveer ${kmTekst(dagDoel(st, e))} per dag.</p>
+    <button type="button" class="tekstknop" data-actie="splits" data-i="${i}">Nacht toevoegen tussen ${esc(e.van ? e.van.naam : 'start')} en ${esc(e.naar ? e.naar.naam : 'eind')}</button></div></div>`).join('')
 }
 
 // ---------- rechts: details ----------
@@ -367,7 +427,6 @@ function plekGegevens(p, nachtDatums = []) {
     ${opData ? rij('Op je nachten', opData) : ''}
     ${p.trekkersveld === 'ja' ? rij('Trekkersveld', 'ja') : ''}
     ${p.natuurkampeerkaart || p.categorie === 'Groene Boekje' ? rij('Natuurkampeerkaart', '<b>verplicht</b>') : ''}
-    ${rij('Station', p.station ? `${esc(p.station)}${Number.isFinite(p.stationKm) ? `, ${kmTekst(p.stationKm)} hemelsbreed` : ''}` : 'onbekend')}
     ${rij('Hond', p.hond === 'ja' ? 'welkom' : p.hond === 'nee' ? 'niet welkom' : 'onbekend: vraag het na')}
     ${p.gbPagina ? rij('Groene Boekje', `pagina ${esc(p.gbPagina)}`) : ''}
     ${rij('Bron', `${p.bron === 'osm' ? 'OpenStreetMap (ODbL)' : 'eigen dataset'}${p.osmLink ? ` · <a href="${esc(p.osmLink)}" target="_blank" rel="noopener">OSM</a>` : ''}`)}
@@ -409,7 +468,8 @@ export function dagDetailsHtml(st, i) {
     if (r.hoogte) delen.push(`<div class="profielvak">${profielSvg(r.hoogte, { breedte: 360, hoogte: 132, label: `Hoogteprofiel dag ${i + 1}`, stukken: r.stukken.map((s) => ({ van: s.van, tot: s.tot, klasse: s.veer ? 'boot' : String(s.klasse || 'onbekend').split(' ')[0] })), markeringen: veerStukken(r.stukken).map(([v]) => ({ d: v * 1000, label: 'boot' })) })}</div>`)
     delen.push(`<h3>Tijden</h3><p>Vertrek ${tijden.vertrek}${tijden.aankomst ? ` · aankomst rond ${tijden.aankomst}` : ''}${tijden.zonOnder ? ` · zon onder ${tijden.zonOnder}` : ''}</p>
       <p class="klein">${esc(uitlegTijd({ km: r.km, stijgen: r.stijgen || 0, veerKm: boot, vaarMin: vaarMinutenRoute(r) }, t.tempo))}</p>`)
-    const w = [...dagWaarschuwingen(e, t).map((x) => x.tekst), ...aandachtspunten({ ...e, waarschuwingen: [] }, e.datum)]
+    const kw = r.kwaliteit && hoofdMelding(r.kwaliteit)
+    const w = [...(kw ? [kw.tekst] : []), ...dagWaarschuwingen(e, t).map((x) => x.tekst), ...aandachtspunten({ ...e, waarschuwingen: [] }, e.datum)]
     if (w.length) delen.push(`<h3>Let op</h3>${w.map((x) => `<div class="melding">${ico('let-op')}<div><p>${esc(x)}</p></div></div>`).join('')}`)
     const variant = t.etappes[i].variant
     const knoppen = e.rondje
@@ -430,10 +490,20 @@ export function dagDetailsHtml(st, i) {
   if (e.slaapplek && !e.rust && !e.rondje) acties.push(`<button type="button" class="knop" data-actie="andere-plek" data-i="${i}" aria-expanded="${!!(st.details && st.details.anders)}">Andere slaapplek</button>`)
   if (e.slaapplek && !e.rust) acties.push(`<button type="button" class="knop" data-actie="rustdag" data-i="${i}">Rustdag erna</button>`)
   if (e.rust) acties.push(`<button type="button" class="knop" data-actie="weg-rustdag" data-i="${i}">Rustdag weghalen</button>`)
-  if (e.slaapplek && !e.rust && !e.rondje && st.etappes.filter((x) => x.slaapplek && !x.rust).length > 1) acties.push(`<button type="button" class="knop" data-actie="weg-nacht" data-i="${i}">Nacht ${nachtNr} weghalen</button>`)
+  if (e.slaapplek && !e.rust && !e.rondje && (t.modus === 'ab' || st.etappes.filter((x) => x.slaapplek && !x.rust).length > 1)) acties.push(`<button type="button" class="knop" data-actie="weg-nacht" data-i="${i}" aria-label="Nacht ${nachtNr} weghalen: dag ${i + 1} en de dag erna worden één dag">Samenvoegen met de dag erna</button>`)
+  if (e.slaapplek && !e.rust && !e.rondje && t.modus === 'ab') {
+    const nachtIdx = st.etappes.map((x, k) => (x.slaapplek && !x.rust && !x.rondje ? k : -1)).filter((k) => k >= 0)
+    const pos = nachtIdx.indexOf(i)
+    if (pos > 0) acties.push(`<button type="button" class="knop" data-actie="nacht-eerder" data-i="${i}">Nacht ${nachtNr} een nacht eerder</button>`)
+    if (pos >= 0 && pos < nachtIdx.length - 1) acties.push(`<button type="button" class="knop" data-actie="nacht-later" data-i="${i}">Nacht ${nachtNr} een nacht later</button>`)
+    if (nachtIdx.length > 2) acties.push(`<button type="button" class="knop" data-actie="op-volgorde">Nachten op volgorde</button>`)
+  }
+  if (e.route && !e.rust && !e.rondje && t.modus === 'ab' && loopKm(e.route) >= 8) acties.push(`<button type="button" class="knop" data-actie="splits" data-i="${i}">Dag ${i + 1} splitsen</button>`)
   if (e.via && t.modus === 'ab') acties.push(`<button type="button" class="knop" data-actie="weg-via" data-i="${i}">Tussenpunt weghalen</button>`)
   if (e.route) acties.push(`<button type="button" class="knop" data-actie="gpx-dag" data-i="${i}">${ico('gpx')}GPX van dag ${i + 1}</button>`)
   if (acties.length) delen.push(`<h3>Aanpassen</h3><div class="knoppen">${acties.join('')}</div>`)
+  // Ronde 2 (R4): onderweg stoppen staat hier, rustig, in plaats van als knop over de kaart
+  if (e.route && !e.rust) delen.push(`<p class="klein"><button type="button" class="tekstknop" data-actie="nood">Afbreken: naar een station of bushalte</button></p>`)
   if (st.details && st.details.anders) delen.push(alternatievenHtml(st, i))
   return delen.join('')
 }
@@ -534,9 +604,9 @@ export function stationsHtml(lijst, bron) {
   if (!lijst.length) return '<p class="leeg">Geen station gevonden.</p>'
   const richting = (g) => ['noord', 'noordoost', 'oost', 'zuidoost', 'zuid', 'zuidwest', 'west', 'noordwest'][Math.round((((g % 360) + 360) % 360) / 45) % 8]
   return `<p class="uitleg">${bron === 'gps' ? 'Vanaf je huidige plek (GPS). Je locatie blijft op je toestel en wordt niet bewaard.' : 'Vanaf het midden van de kaart.'} Afstanden hemelsbreed.</p>
-  <ul class="alternatieven">${lijst.map((s, i) => `<li><div><b>${esc(s.naam)}</b><small>${kmTekst(s.km)} naar het ${richting(s.peiling)}</small></div>
+  <ul class="alternatieven">${lijst.map((s, i) => `<li><div><b>${esc(s.naam)}</b><small>${s.soort && s.soort !== 'trein' ? `${SOORT_HALTE[s.soort]}, ` : 'station, '}${kmTekst(s.km)} naar het ${richting(s.peiling)}</small></div>
   <button type="button" class="knop" data-actie="route-station" data-i="${i}">Route</button></li>`).join('')}</ul>
-  <p class="klein">Bij nood: bel 112.</p>`
+  <p class="klein">Wanneer er iets rijdt: <a href="https://9292.nl/" target="_blank" rel="noopener">9292</a>. Bij nood: bel 112.</p>`
 }
 
 /** Rechts: slaapplekken bij een punt (rechtsklik 'overnachting hier zoeken'). */

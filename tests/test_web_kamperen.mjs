@@ -17,22 +17,45 @@ const ctx = await browser.newContext({
   ...(mobiel ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }),
   acceptDownloads: true,
 })
-const page = await ctx.newPage()
+// Overpass (bushaltes) is vanuit de testomgeving niet altijd bereikbaar: een vaste, verzonnen set haltes rond het
+// gevraagde punt, zodat de test laat zien wat de planner ermee doet (niet of Overpass werkt)
+await ctx.route(/overpass/, (r) => {
+  const m = /around:(\d+),([\d.-]+),([\d.-]+)/.exec(decodeURIComponent(r.request().postData() || ''))
+  const [lat, lon] = m ? [+m[2], +m[3]] : [52, 4.36]
+  const elements = [
+    { type: 'node', id: 1, lat: lat + 0.002, lon, tags: { highway: 'bus_stop', name: 'Testhalte Noord' } },
+    { type: 'node', id: 2, lat: lat + 0.0021, lon: lon + 0.0002, tags: { highway: 'bus_stop', name: 'Testhalte Noord' } },
+    { type: 'node', id: 3, lat, lon: lon - 0.006, tags: { railway: 'tram_stop', name: 'Testtram' } },
+  ]
+  return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ elements }) })
+})
+const tab = await ctx.newPage()
 const fouten = []
-page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fouten.push(m.text()))
-page.on('pageerror', (e) => fouten.push('PAGEERROR ' + e.message))
+tab.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fouten.push(m.text()))
+tab.on('pageerror', (e) => fouten.push('PAGEERROR ' + e.message))
+// Ronde 2 (R3): de planner is een modus van de app en staat in een vlak (iframe #kampvak). 'page' is dat vlak;
+// toetsenbord, muis, downloads en schermafbeeldingen horen bij het tabblad.
+const inVlak = (t) => new Proxy(t, {
+  get(doel, k) {
+    if (['keyboard', 'mouse', 'screenshot', 'waitForEvent', 'on', 'goto', 'context', 'close', 'url', 'waitForTimeout'].includes(k)) return typeof doel[k] === 'function' ? doel[k].bind(doel) : doel[k]
+    const f = doel.frames().find((x) => /kamperen\.html/.test(x.url())) || doel.mainFrame()
+    return typeof f[k] === 'function' ? f[k].bind(f) : f[k]
+  },
+})
+const page = inVlak(tab)
 const basis = process.env.ONVERHARD_URL || 'http://localhost:8765/nopaves/'
 const stap = (tekst) => console.log(`✓ ${soort} kamperen: ${tekst}`)
 const foto = (naam) => page.screenshot({ path: path.join(map, `kamperen_${naam}_${soort}.png`) })
 
 // ---- de vlag in de gewone app brengt je naar de planner ----
-await page.goto(`${basis}?kamperen=1&graaf=vooraf`)
-await page.waitForURL(/kamperen\.html\?graaf=vooraf/, { timeout: 15000 })
-await page.waitForSelector('#telling b', { timeout: 30000 })
+await tab.goto(`${basis}?kamperen=1&graaf=vooraf`)
+await tab.waitForURL(/\?graaf=vooraf&modus=kamperen/, { timeout: 15000 })
+await tab.waitForSelector('#kampvak', { state: 'visible', timeout: 15000 })
+await tab.frameLocator('#kampvak').locator('#telling b').waitFor({ timeout: 30000 })
 assert.match(await page.locator('#telling').textContent(), /van 468 slaapplekken/, 'de dataset is geladen (468 plekken)')
 assert.match(await page.locator('.leaflet-control-attribution').textContent(), /Staatsbosbeheer/, 'bronvermelding openingsdata')
 assert.match(await page.locator('.leaflet-control-attribution').textContent(), /OSM/, 'bronvermelding OpenStreetMap')
-stap('?kamperen=1 opent de planner; 468 slaapplekken en de bronvermelding')
+stap('?kamperen=1 opent de planner als modus van de app; 468 slaapplekken en de bronvermelding')
 
 // ---- lege toestand: de hoofdknop vraagt om start en eind ----
 // aria-disabled: voor Playwright 'niet actief', maar te klikken (met uitleg), zoals een gebruiker het ziet
@@ -53,6 +76,22 @@ await page.fill('#v-datum', '2027-06-05')
 await page.locator('#v-datum').dispatchEvent('change')
 await page.click('[data-actie="stap"][data-veld="nachten"][data-d="-1"]')
 assert.equal(await page.locator('#o-nachten').textContent(), '1', 'één nacht')
+// Ronde 2 (R4): ov of auto is een keuze bij begin en eind
+await page.click('[data-actie="komen"][data-v="ov"]')
+assert.equal(await page.locator('[data-actie="komen"][data-v="ov"]').getAttribute('aria-pressed'), 'true')
+await page.waitForFunction(() => /Bij het eind/.test(document.getElementById('links-inhoud').textContent) && !/Haltes zoeken/.test(document.getElementById('links-inhoud').textContent), null, { timeout: 40000 })
+const ovTekst = await page.locator('#links-inhoud').textContent()
+assert.match(ovTekst, /Bij het begin/, 'haltes bij het begin')
+assert.match(ovTekst, /Testhalte Noordbushalte, 2\d0 m/, 'de dichtstbijzijnde bushalte, één keer (twee kanten van de weg tellen als één)')
+assert.equal((ovTekst.match(/Testhalte Noord/g) || []).length, 2, 'één keer bij het begin en één keer bij het eind')
+assert.match(ovTekst, /Testtramtramhalte/, 'ook tramhaltes')
+assert.equal(await page.locator('#links-inhoud a[href="https://9292.nl/"]').count(), 1, 'link naar de reisplanner')
+await page.click('[data-actie="komen"][data-v="auto"]')
+await page.waitForFunction(() => /Parkeer/.test(document.getElementById('links-inhoud').textContent), null, { timeout: 20000 })
+assert.ok(!/Bij het eind/.test(await page.locator('#links-inhoud').textContent()), 'met de auto: geen haltes')
+await page.click('[data-actie="komen"][data-v=""]')
+assert.ok(!/Parkeer|Bij het begin/.test(await page.locator('#links-inhoud').textContent()), 'maakt niet uit: geen lijsten')
+stap('ov of auto bij begin en eind: bus- en tramhaltes bij begin en eind met link naar 9292, parkeren met de auto')
 // filter aan en uit: de telling verandert
 const voor = await page.locator('#telling b').textContent()
 await page.click('[data-actie="soort"][data-soort="Trekkersveld"]')
@@ -96,6 +135,18 @@ assert.match(await page.locator('#rechts-titel').textContent(), /^Dag 1:/)
 assert.ok(await page.locator('#rechts-inhoud .profiel, #rechts-inhoud .leeg').count() >= 1, 'hoogteprofiel (of eerlijk: geen profiel)')
 await foto('dag1')
 stap('details van dag 1: cijfers, strook en profiel')
+
+// Ronde 2 (R4): afbreken staat rustig in het menu van een dag, niet meer als knop over de kaart
+assert.equal(await page.locator('.kaartvak [data-actie="nood"]').count(), 0, 'geen noodknop over de kaart')
+await page.click('#rechts-inhoud [data-actie="nood"]')
+await page.waitForFunction(() => /Naar een station of bushalte/.test(document.getElementById('rechts-titel').textContent) && !/zoeken|bepalen/.test(document.getElementById('rechts-inhoud').textContent), null, { timeout: 40000 })
+const noodTekst = await page.locator('#rechts-inhoud').textContent()
+assert.match(noodTekst, /112/, 'bij nood: 112')
+assert.match(noodTekst, /Testhalte Noordbushalte/, 'de bushalte in de buurt')
+stap(`afbreken vanuit dag 1: ${await page.locator('#rechts-inhoud [data-actie="route-station"]').count()} haltes of stations in de buurt`)
+if (mobiel && await page.locator('[data-actie="sluit-details"]').isVisible()) await page.click('[data-actie="sluit-details"]')
+await page.click('.dagknop[data-i="0"]')
+await page.waitForSelector('#rechts-inhoud [data-actie="boekstatus"]')
 
 // boekstatus
 await page.click('#rechts-inhoud [data-actie="boekstatus"][data-s="aangevraagd"]')
@@ -146,8 +197,10 @@ if (!mobiel) {
 // de link brengt dezelfde tocht terug
 const url = page.url()
 assert.match(url, /#tocht=/)
-const p2 = await ctx.newPage()
-await p2.goto(url)
+const p2t = await ctx.newPage()
+await p2t.goto(url)
+await p2t.frameLocator('#kampvak').locator('#links-inhoud').waitFor({ timeout: 30000 })
+const p2 = inVlak(p2t)
 await p2.waitForFunction(() => document.querySelectorAll('.dagknop').length === 2, null, { timeout: 120000 })
 assert.match(await p2.locator('.kop').textContent(), /→/)
 await p2.close()
@@ -201,11 +254,13 @@ const pOff = await ctx.newPage()
 let gerouteerd = 0
 await pOff.route(/\.npg\.gz|brouter|actueel\.json|api\.pdok\.nl\/lv\/bgt/, (r) => { gerouteerd++; return r.abort() })
 await pOff.goto(page.url())
-await pOff.waitForFunction(() => {
+const vOff = inVlak(pOff)
+await pOff.frameLocator('#kampvak').locator('.dagknop').first().waitFor({ timeout: 60000 })
+await vOff.waitForFunction(() => {
   const d = [...document.querySelectorAll('.dagknop')]
   return d.length === 2 && d.every((x) => /km/.test(x.querySelector('.dagkm').textContent))
 }, null, { timeout: 60000 })
-assert.match(await pOff.locator('#links-inhoud .offline').textContent(), /Offline klaar/)
+assert.match(await vOff.locator('#links-inhoud .offline').textContent(), /Offline klaar/)
 await pOff.close()
 stap(`offline klaargezet: de tocht opent met routes zonder router of graaf (${gerouteerd} verzoeken tegengehouden)`)
 
@@ -215,22 +270,65 @@ async function nieuwePagina() {
     ...(mobiel ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }),
     acceptDownloads: true,
   })
-  const p = await c.newPage()
-  p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fouten.push(m.text()))
-  p.on('pageerror', (e) => fouten.push('PAGEERROR ' + e.message))
-  await p.goto(`${basis}kamperen.html?graaf=vooraf`)
-  await p.waitForSelector('#telling b', { timeout: 30000 })
-  return p
+  const t = await c.newPage()
+  t.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fouten.push(m.text()))
+  t.on('pageerror', (e) => fouten.push('PAGEERROR ' + e.message))
+  // de oude losse pagina stuurt door naar de app met ?modus=kamperen
+  await t.goto(`${basis}kamperen.html?graaf=vooraf`)
+  await t.waitForURL(/modus=kamperen/, { timeout: 15000 })
+  await t.frameLocator('#kampvak').locator('#telling b').waitFor({ timeout: 30000 })
+  return inVlak(t)
 }
 const dagenKlaar = (p) => p.waitForFunction(() => {
   const d = [...document.querySelectorAll('.dagknop')]
   return d.length >= 1 && d.every((x) => /km/.test(x.querySelector('.dagkm').textContent) || /Geen route/.test(x.textContent))
 }, null, { timeout: 240000 })
+// ---- Ronde 2 (R2): zelf plannen, zonder voorstel ----
+{
+  const pz = await nieuwePagina()
+  for (const [wat, tekst] of [['start', 'Delft'], ['eind', 'Maassluis']]) {
+    await pz.fill(`#z-${wat}`, tekst)
+    await pz.waitForSelector(`#r-${wat} li`, { timeout: 20000 })
+    await pz.locator(`#r-${wat} li`).first().click()
+    await pz.waitForSelector(`.plaats [data-actie="wis-plaats"][data-wat="${wat}"]`)
+  }
+  await pz.click('[data-actie="zelf"]')
+  await dagenKlaar(pz)
+  assert.equal(await pz.locator('.dagknop').count(), 1, 'zelf: eerst één dag van start naar eind')
+  assert.match(await pz.locator('#links-inhoud').textContent(), /Nog geen nacht/, 'uitleg hoe je een nacht toevoegt')
+  if (mobiel && await pz.locator('[data-actie="sluit-details"]').isVisible()) await pz.click('[data-actie="sluit-details"]')
+  await pz.click('.dagknop[data-i="0"]')
+  await pz.waitForSelector('#rechts-inhoud [data-actie="splits"]')
+  await pz.click('#rechts-inhoud [data-actie="splits"]')
+  assert.match(await pz.locator('#toast').textContent(), /Nacht bij|Geen slaapplek/)
+  const gesplitst = /Nacht bij/.test(await pz.locator('#toast').textContent())
+  if (gesplitst) {
+    await dagenKlaar(pz)
+    assert.equal(await pz.locator('.dagknop').count(), 2, 'gesplitst: twee dagen')
+    // samenvoegen met de dag erna
+    if (mobiel && await pz.locator('[data-actie="sluit-details"]').isVisible()) await pz.click('[data-actie="sluit-details"]')
+    await pz.click('.dagknop[data-i="0"]')
+    await pz.waitForSelector('#rechts-inhoud [data-actie="weg-nacht"]')
+    await pz.click('#rechts-inhoud [data-actie="weg-nacht"]')
+    await dagenKlaar(pz)
+    assert.equal(await pz.locator('.dagknop').count(), 1, 'samengevoegd: weer één dag')
+    // ongedaan en opnieuw doen
+    await pz.click('.werkbalk [data-actie="ongedaan"]')
+    await pz.waitForFunction(() => document.querySelectorAll('.dagknop').length === 2)
+    if (mobiel) await pz.click('#toast [data-actie="herhaal"]') // op de telefoon: in de melding
+    else await pz.click('.werkbalk [data-actie="herhaal"]')
+    await pz.waitForFunction(() => document.querySelectorAll('.dagknop').length === 1)
+    assert.match(await pz.locator('#toast').textContent(), /Opnieuw gedaan/)
+  }
+  stap(gesplitst ? 'zelf plannen: één dag, splitsen bij het midden, samenvoegen, ongedaan en opnieuw doen' : 'zelf plannen: één dag; geen plek bij het midden (eerlijk gemeld)')
+  await pz.context().close()
+}
+
 const pl = await nieuwePagina()
 await pl.click('[data-actie="modus"][data-modus="lus"]')
-assert.match(await pl.locator('#k-waar').textContent(), /auto/, 'lus: vraagt waar de auto staat')
+assert.match(await pl.locator('#k-waar').textContent(), /begin en eindig/, 'lus: vraagt waar je begint en eindigt')
 await pl.click('[data-actie="voorstellen"]', { force: true })
-assert.match(await pl.locator('#toast').textContent(), /auto/, 'uitleg als de auto ontbreekt')
+assert.match(await pl.locator('#toast').textContent(), /begint/, 'uitleg als de start ontbreekt')
 await pl.fill('#z-start', 'Delft')
 await pl.waitForSelector('#r-start li', { timeout: 20000 })
 await pl.locator('#r-start li').first().click()

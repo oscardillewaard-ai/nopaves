@@ -30,6 +30,7 @@ export function nieuweTocht(over = {}) {
     hond: false,
     tent: true,
     vervoer: 'te voet', // of 'per fiets'
+    komen: null, // Ronde 2: hoe je bij het begin komt en van het eind weg: 'ov', 'auto' of null (maakt niet uit)
     filters: { soorten: ['Groene Boekje', 'Trekkersveld'], openOpDatum: true, heleJaar: false, maxStationKm: null, hond: false, onbekendToestaan: true },
     tempo: { minPerKm: 12, klimPer100m: 8, pauzePer2u: 10, vertrek: '09:30' },
     vermoeidheid: 0.05, // elke dag 5% korter
@@ -68,11 +69,12 @@ export function normaliseer(t) {
     hond: !!t.hond,
     tent: t.tent !== false,
     vervoer: t.vervoer === 'per fiets' ? 'per fiets' : 'te voet',
+    komen: t.komen === 'ov' || t.komen === 'auto' ? t.komen : null,
     filters: {
       soorten: Array.isArray(f.soorten) ? f.soorten.filter((s) => SOORTEN.includes(s)) : ['Groene Boekje', 'Trekkersveld'],
       openOpDatum: f.openOpDatum !== false,
       heleJaar: !!f.heleJaar,
-      maxStationKm: f.maxStationKm == null || f.maxStationKm === '' ? null : getal(f.maxStationKm, 0.5, 50, null),
+      maxStationKm: null, // Ronde 2 (R4): dit filter is weg uit de planner; oude links zetten het niet meer stil aan
       hond: !!f.hond,
       onbekendToestaan: f.onbekendToestaan !== false,
     },

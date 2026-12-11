@@ -776,3 +776,8 @@ details.details { margin-top: 10px; }
 .kern p.laadregel > span:nth-child(2) { flex: 1 1 auto; }
 .kern p.laadregel .piekloop { animation: none; }
 .kern i.voorlopig { font-style: normal; background: var(--let-op-vlak); color: var(--inkt); padding: 0 4px; border: 1px solid var(--let-op-rand); }
+
+/* Ronde 2 (R3): de kampeerplanner als modus van de app (modus.js), in een eigen vlak over de hele app */
+#kampvak { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 3000; display: none; background: var(--pagina); }
+html[data-modus="kamperen"] #kampvak { display: block; }
+html[data-modus="kamperen"] .app, html[data-modus="kamperen"] .overslaan { visibility: hidden; }
