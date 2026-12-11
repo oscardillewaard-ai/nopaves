@@ -12,6 +12,8 @@ Ronde 2 (PR 42) staat op main en is in deze branch gemerged; Oscar liet ons op 1
 merge te wachten. Wijzigingen aan `app.js` en `index.html`: geen (Paadjes bouwt daarop). Volgorde van online zetten
 (Oscar, 11 dec): eerst ronde 2, dan Paadjes, dan deze tochten als laatste.
 
+Paadjes (PR 44) staat ook op main en is erin gemerged; de schermen volgen alle zes thema's via de tokens.
+
 De set opnieuw maken (graaf `public/graaf-nl/` lokaal nodig, zie "Keuzes en aannames"):
 
 ```bash
