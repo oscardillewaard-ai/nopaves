@@ -365,3 +365,12 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
 .toastknop { margin-left: var(--r-2); min-height: var(--doel); padding: 2px var(--r-2); border: var(--lijn) solid currentColor; border-radius: var(--hoek); background: transparent; color: inherit; font: inherit; font-weight: 600; }
 .zelf { margin: var(--r-2) 0 0; text-align: center; }
 .melding.gat .tekstknop { margin-top: 4px; text-align: left; }
+
+/* snelknoppen Tent en Zon op de kaart (weergave.js; dezelfde regels als in styles.css) */
+.snelthema { display: flex; flex-direction: column; gap: 6px; }
+.snelthema .snelknop { width: var(--doel); height: var(--doel); display: grid; place-items: center; padding: 0; border: 0;
+                       border-radius: var(--hoek); background: var(--vlak); color: var(--inkt); box-shadow: var(--schaduw-zwevend); cursor: pointer; }
+.snelthema .snelknop[aria-pressed="true"] { background: var(--route); color: var(--route-inkt); }
+.snelthema .snelknop:focus-visible { outline: 2px solid var(--heide); outline-offset: 2px; }
+.snelthema .ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-thema="zon"] body { font-weight: 600; }

@@ -6,7 +6,8 @@ import { maakSheet } from './sheet.js'
 import * as Teller from './teller.js'
 import * as Meting from './meting.js'
 import { kaartStijl, koppelKorrels, kanWebgl, KAART_BRON } from './kaartstijl.js'
-import { routeTokens } from './kaarttokens.js'
+import { routeTokens, kaartTokens, kiesRand } from './kaarttokens.js'
+import * as Weergave from './weergave.js'
 import * as Gebieden from './gebieden.js'
 import * as Modus from './modus.js'
 import { voorafOphalen, zetGraafSoort, haalTegels, bekijkRoute, haalOpeningstijden, importeerGpx, pasRouteAan, routeNaarStation, zoekOmwegen, maakPlan, luchtfotoUrl, details, zoekPlaats } from './bronnen.js'
@@ -37,7 +38,6 @@ const GRAAF = (() => {
   return q === 'vooraf' ? 'vooraf' : q === 'nl' ? 'nl' : q === 'tegels' ? null : STANDAARD_GRAAF
 })()
 zetGraafSoort(GRAAF === 'nl' ? 'nl' : 'regio')
-const THEMA = 'onverhard.thema'
 const MIN_TWIJFEL = 30 // twijfelstukken korter dan dit (m) worden niet apart genoemd
 const MAX_FOTOS = 12
 const FOTO_M = 120 // zijde van een luchtfoto-uitsnede in meters
@@ -60,13 +60,12 @@ const BRONNAAM = { eind: 'Eindoordeel', bgt: 'Officiële kaart', osm: 'OpenStree
 
 let KLEUR = {}
 let RT = null // routetokens (kaarttokens.js) van het huidige thema
-/** Donker thema? Zoals de css het bepaalt: data-theme, en zonder (geen opslag) de systeeminstelling. */
-function isDonker() {
-  const t = document.documentElement.dataset.theme
-  return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-}
+let KT = null // kaarttokens (kaarttokens.js) van de kaart die nu staat
+/** Welke kaart er nu staat (licht, donker, nacht of helder): het thema en "Kaart donker" (weergave.js). */
+const kaartNu = () => Weergave.kaartNu()
 function leesKleuren() {
-  RT = routeTokens(isDonker())
+  RT = routeTokens(kaartNu())
+  KT = kaartTokens(kaartNu())
   const stijl = getComputedStyle(document.documentElement)
   const v = (naam) => stijl.getPropertyValue(naam).trim()
   KLEUR = {
@@ -116,11 +115,12 @@ const klasseNaam = (klasse) => String(klasse).split(' ')[0]
  */
 function lijnStijl(klasse) {
   const k = RT.klassen[klasseNaam(klasse)] || {}
-  return { color: KLEUR[klasse], weight: k.dikte || RT.lijn.dikte, dashArray: k.streep || null, lineCap: k.kap || RT.lijn.kap }
+  return { color: KLEUR[klasse], weight: (k.dikte || RT.lijn.dikte) * (KT.lijnSchaal || 1), dashArray: k.streep || null, lineCap: k.kap || RT.lijn.kap }
 }
 /** De rand onder één stuk route: even dik als de lijn plus een rand aan elke kant. */
 function randStijl(klasse) {
-  return { color: RT.rand.kleur, weight: lijnStijl(klasse).weight + 2 * RT.rand.breedte, opacity: RT.rand.doorzicht, lineCap: 'round', lineJoin: 'round' }
+  // licht om een donkere lijn, donker om een lichte, zolang de lijn zichtbaar blijft (kaarttokens.js, kiesRand)
+  return { color: kiesRand(KLEUR[klasse] || KLEUR[K.ONBEKEND], KT), weight: lijnStijl(klasse).weight + 2 * RT.rand.breedte, opacity: RT.rand.doorzicht, lineCap: 'round', lineJoin: 'round' }
 }
 function korrelStijl(klasse) {
   const k = RT.korrel[klasseNaam(klasse)]
@@ -260,42 +260,33 @@ function deelLink() {
 }
 
 // ---------- Thema ----------
-const THEMA_TEKST = { auto: ['◐', 'automatisch'], licht: ['☀', 'licht'], donker: ['☾', 'donker'] }
-function themaKeuze() {
-  try {
-    return localStorage.getItem(THEMA) || 'auto'
-  } catch {
-    return 'auto'
-  }
-}
-function zetThema(keuze) {
-  try {
-    localStorage.setItem(THEMA, keuze)
-  } catch {
-    // zonder opslag geldt de keuze tot je de pagina sluit
-  }
-  const donker = keuze === 'donker' || (keuze === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
-  document.documentElement.dataset.theme = donker ? 'dark' : 'light'
-  el('thema').textContent = THEMA_TEKST[keuze][0]
-  el('thema').setAttribute('aria-label', `Thema: ${THEMA_TEKST[keuze][1]} (tik om te wisselen)`)
-  el('thema').title = `Thema: ${THEMA_TEKST[keuze][1]}`
+// Zes thema's en "Kaart donker" (weergave.js, thema.js). De keuze staat in de voorkeuren; Tent en Zon hebben een
+// snelknop op de kaart. Hier: wat er op de kaart en in de route moet veranderen als het thema verandert.
+let kaartStijlNu = null // welke kaart er nu als stijl op de vectorkaart staat
+function bijThema() {
   leesKleuren()
-  if (korrelLaag && donker !== kaartDonker) {
-    kaartDonker = donker
-    if (kaart.hasLayer(korrelLaag)) korrelLaag.getMaplibreMap().setStyle(kaartStijl(donker))
-    else korrelLaag.options.style = kaartStijl(donker) // bij de volgende keer dat de laag aan gaat
+  const k = kaartNu()
+  if (korrelLaag && k !== kaartStijlNu) {
+    kaartStijlNu = k
+    if (kaart.hasLayer(korrelLaag)) korrelLaag.getMaplibreMap().setStyle(kaartStijl(k))
+    else korrelLaag.options.style = kaartStijl(k) // bij de volgende keer dat de laag aan gaat
   }
   if (plan) herteken()
   // wat buiten de route getekend is, krijgt ook de kleuren van het nieuwe thema
   tekenTekening()
   if (uitslag) tekenOmwegen()
+  const knop = el('thema')
+  if (knop) {
+    const s = Weergave.stand()
+    knop.setAttribute('aria-label', `Thema: ${s.keuze === 'auto' ? 'automatisch' : s.thema} (tik om te wisselen)`)
+    knop.title = `Thema: ${s.keuze === 'auto' ? 'automatisch' : s.thema}`
+  }
 }
+document.addEventListener('paadjes:thema', bijThema)
+// de oude interface (?ui=oud) heeft een themaknop in de kop: die gaat rond langs automatisch, Veldboek en Bos
 el('thema').addEventListener('click', () => {
-  const volgorde = ['auto', 'licht', 'donker']
-  zetThema(volgorde[(volgorde.indexOf(themaKeuze()) + 1) % volgorde.length])
-})
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  if (themaKeuze() === 'auto') zetThema('auto')
+  const volgorde = ['auto', 'veldboek', 'bos']
+  Weergave.kies(volgorde[(volgorde.indexOf(Weergave.stand().keuze) + 1) % volgorde.length])
 })
 
 // ---------- Kaart ----------
@@ -309,11 +300,10 @@ L.control.zoom({ position: 'bottomright', zoomInTitle: 'Inzoomen', zoomOutTitle:
 kaart.attributionControl.setPrefix('<a href="https://leafletjs.com" title="Kaartbibliotheek Leaflet">Leaflet</a>')
 // De kaart van Nopav.es (vectortegels met MapLibre, stijl in kaartstijl.js). Zonder WebGL, of als de tegels niet laden, blijft de
 // gewone OpenStreetMap-kaart over.
-const donkerNu = isDonker
 let korrelLaag = null
-let kaartDonker = donkerNu() // welke stijl er nu op de kaart staat
+kaartStijlNu = kaartNu()
 if (kanWebgl() && window.maplibregl && L.maplibreGL) {
-  korrelLaag = L.maplibreGL({ style: kaartStijl(donkerNu()), attribution: KAART_BRON, interactive: false, locale: { 'Map.Title': 'Kaart' } })
+  korrelLaag = L.maplibreGL({ style: kaartStijl(kaartStijlNu), attribution: KAART_BRON, interactive: false, locale: { 'Map.Title': 'Kaart' } })
   korrelLaag.on('add', () => {
     const gl = korrelLaag.getMaplibreMap()
     koppelKorrels(gl)
@@ -3507,7 +3497,6 @@ function startNieuweUi() {
   // voorkeuren
   el('voorkeurregel').addEventListener('click', () => {
     tekenTempo()
-    for (const b of el('themakeuze').children) b.setAttribute('aria-pressed', String(b.dataset.thema === themaKeuze()))
     el('voorkeuren').showModal()
   })
   el('voorkeurenDicht').addEventListener('click', () => el('voorkeuren').close())
@@ -3519,12 +3508,7 @@ function startNieuweUi() {
     vatSamen()
     el('voorkeurtekst').textContent = voorkeurSamenvatting()
   })
-  el('themakeuze').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-thema]')
-    if (!b) return
-    zetThema(b.dataset.thema)
-    for (const k of el('themakeuze').children) k.setAttribute('aria-pressed', String(k === b))
-  })
+  Weergave.vulKeuzes(el('themakeuze'), el('kaartdonker'))
   houdVast(el('tempoMin'), () => stapTempo(-5))
   houdVast(el('tempoPlus'), () => stapTempo(5))
   el('tempoWis').addEventListener('click', () => zetTempo(null))
@@ -3575,7 +3559,9 @@ function startNieuweUi() {
 
 // ---------- Start ----------
 const hash = laad()
-zetThema(themaKeuze())
+Weergave.luister()
+Weergave.snelknoppen(L, kaart, 'topleft')
+bijThema()
 el('km').value = staat.km
 el('law').value = String(staat.law)
 if (el('law').value !== String(staat.law)) {

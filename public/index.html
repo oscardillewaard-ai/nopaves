@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="vendor/leaflet.css" />
     <link rel="stylesheet" href="vendor/maplibre-gl.css" />
     <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="themas.css" />
     <link rel="stylesheet" href="styles.css" />
     <script>
       // Kamperen is een modus van de app (modus.js): ?modus=kamperen, en de oude link ?kamperen=1, opent meteen de
@@ -25,13 +26,19 @@
       { const q = new URLSearchParams(location.search); if ((q.get('modus') === 'kamperen' || q.get('kamperen') === '1')) document.documentElement.dataset.modus = 'kamperen' }
     </script>
     <script>
-      // thema meteen zetten, vóór de pagina zichtbaar wordt (geen witte flits)
+      // Thema meteen zetten, vóór de pagina zichtbaar wordt (geen flits). Dezelfde regels als thema.js
+      // (bepaalThema, kaartVariant); daarna houdt weergave.js het bij. Zonder opslag: automatisch.
       try {
-        const k = localStorage.getItem('onverhard.thema') || 'auto'
-        const donker = k === 'donker' || (k === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
-        document.documentElement.dataset.theme = donker ? 'dark' : 'light'
+        const T = ['veldboek', 'bos', 'heide', 'duin', 'tent', 'zon'], s = localStorage
+        let k = s.getItem('paadjes.thema')
+        if (k !== 'auto' && !T.includes(k)) { const o = s.getItem('onverhard.thema'); k = o === 'licht' ? 'veldboek' : o === 'donker' ? 'bos' : 'auto' }
+        const t = T.includes(k) ? k : matchMedia('(prefers-contrast: more)').matches ? 'zon' : matchMedia('(prefers-color-scheme: dark)').matches ? 'bos' : 'veldboek'
+        const kd = s.getItem('paadjes.kaartDonker'), h = document.documentElement
+        h.dataset.thema = t
+        h.dataset.theme = t === 'bos' || t === 'tent' ? 'dark' : 'light'
+        h.dataset.kaart = t === 'tent' ? 'nacht' : t === 'zon' ? 'helder' : kd === 'altijd' ? 'donker' : kd === 'nooit' ? 'licht' : t === 'bos' ? 'donker' : 'licht'
       } catch {
-        // geen opslag: de media-query in de css regelt het
+        // geen opslag: de media-query in tokens.css regelt licht en donker
       }
     </script>
     <title>Nopav.es</title>
@@ -391,12 +398,12 @@
           </div>
         </div>
         <div class="veld">
-          <span>Thema</span>
-          <div class="keuze klein" id="themakeuze" role="group" aria-label="Thema">
-            <button type="button" data-thema="auto" aria-pressed="true">Automatisch</button>
-            <button type="button" data-thema="licht" aria-pressed="false">Licht</button>
-            <button type="button" data-thema="donker" aria-pressed="false">Donker</button>
-          </div>
+          <span id="themaLabel">Thema</span>
+          <div class="themalijst" id="themakeuze" role="group" aria-labelledby="themaLabel"></div>
+        </div>
+        <div class="veld">
+          <span id="kaartDonkerLabel">Kaart donker</span>
+          <div class="keuze klein" id="kaartdonker" role="group" aria-labelledby="kaartDonkerLabel"></div>
         </div>
       </div>
     </dialog>

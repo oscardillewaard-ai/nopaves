@@ -504,9 +504,9 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.ok(await q.locator('#voorkeuren').isVisible())
   for (const id of ['ondergrond', 'strand', 'kaartje', 'heuvels', 'vorm', 'law', 'grondig', 'themakeuze', 'tempoWaarde']) assert.ok(await q.locator(`#voorkeuren #${id}`).count(), `voorkeur ${id} in het venster`)
   if (await q.locator('#strand').isChecked()) await q.locator('#voorkeuren label:has(#strand)').click()
-  await q.locator('#themakeuze [data-thema="donker"]').click()
+  await q.locator('#themakeuze [data-keuze="bos"]').click()
   assert.equal(await q.evaluate(() => document.documentElement.dataset.theme), 'dark')
-  await q.locator('#themakeuze [data-thema="licht"]').click()
+  await q.locator('#themakeuze [data-keuze="veldboek"]').click()
   await q.locator('#tempoPlus').click()
   assert.match(await q.locator('#tempoWaarde').textContent(), /6:00/)
   await q.locator('#tempoPlus').click()
@@ -1018,7 +1018,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
     const paden = [...document.querySelectorAll('.leaflet-overlay-pane path')].map((p) => ({ k: (p.getAttribute('stroke') || '').toLowerCase(), w: Number(p.getAttribute('stroke-width')) }))
     const dikte = (n) => paden.filter((p) => p.k === kleur(n)).map((p) => p.w)
     const tik = [...document.querySelectorAll('.leaflet-overlay-pane path.leaflet-interactive')].filter((p) => Number(p.getAttribute('stroke-width')) >= 18).length
-    return { onv: dikte('--onverhard'), ges: dikte('--gesloten'), half: dikte('--half'), rand: paden.filter((p) => p.k === '#26291f' || p.k === '#eef3ea').length, tik, n: paden.length }
+    return { onv: dikte('--onverhard'), ges: dikte('--gesloten'), half: dikte('--half'), rand: paden.filter((p) => ['#26291f', '#eef3ea', '#ffffff', '#0f1a14', '#000000'].includes(p.k)).length, tik, n: paden.length }
   })
   // ook dunne stukken (asfalt, onbekend) zijn te raken: elk stuk heeft een brede, onzichtbare tikzone
   assert.ok(lijnen.tik >= lijnen.onv.length + lijnen.ges.length, `elk stuk route heeft een tikzone (${lijnen.tik})`)
@@ -1028,6 +1028,68 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.deepEqual(of, [], 'geen paginafouten')
   await oc.close()
   stap('Veldboek: na Plan rondje staat de route per ondergrond op de kaart, onverhard dikker dan asfalt, met een rand en een tikzone per stuk')
+}
+
+// ---- Paadjes: zes thema's, "Kaart donker" en de snelknoppen Tent en Zon; alles via de knoppen ----
+{
+  const opties = mobiel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }
+  const tc = await browser.newContext({ ...opties, colorScheme: 'light' })
+  // een gebruiker van Nopav.es die donker had gekozen: dat blijft zo (Bos)
+  await tc.addInitScript(() => { if (!sessionStorage.getItem('gezet')) { localStorage.setItem('onverhard.thema', 'donker'); sessionStorage.setItem('gezet', '1') } })
+  const t = await tc.newPage()
+  const tf = []
+  t.on('pageerror', (e) => tf.push('PAGEERROR ' + e.message))
+  await t.goto(`${basis}#p=52.0116,4.3571&rondje=10`)
+  await t.waitForSelector('#planKnop:not([disabled])', { timeout: 20000 })
+  const ds = () => t.evaluate(() => ({ ...document.documentElement.dataset }))
+  let d = await ds()
+  assert.equal(d.thema, 'bos', 'de oude keuze "donker" wordt Bos')
+  assert.equal(d.kaart, 'donker')
+  // de keuzelijst in de voorkeuren: Automatisch en zes thema's
+  await t.locator('#voorkeurregel').click()
+  assert.equal(await t.locator('#themakeuze [data-keuze]').count(), 7, 'Automatisch en zes thema\'s')
+  for (const naam of ['Veldboek', 'Bos', 'Heide', 'Duin', 'Tent', 'Zon']) assert.ok(await t.locator(`#themakeuze button:has-text("${naam}")`).count(), naam)
+  await t.locator('#themakeuze [data-keuze="heide"]').click()
+  d = await ds()
+  assert.deepEqual([d.thema, d.theme, d.kaart], ['heide', 'light', 'licht'], 'Heide: licht thema, lichte kaart')
+  assert.equal(await t.locator('#themakeuze [data-keuze="heide"]').getAttribute('aria-pressed'), 'true')
+  assert.equal(await t.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--route').trim().toUpperCase()), '#5A2A6E', 'de kleuren van Heide')
+  // Kaart donker apart van het thema
+  await t.locator('#kaartdonker [data-kaartdonker="altijd"]').click()
+  assert.equal((await ds()).kaart, 'donker', 'Kaart donker: altijd')
+  await t.locator('#kaartdonker [data-kaartdonker="nooit"]').click()
+  assert.equal((await ds()).kaart, 'licht', 'Kaart donker: nooit')
+  await t.locator('#kaartdonker [data-kaartdonker="auto"]').click()
+  await t.locator('#voorkeurenDicht').click()
+  // snelknoppen op de kaart: één tik naar Tent, nog een tik terug naar Heide; Zon idem
+  await t.locator('.snelthema [data-snel="tent"]').click()
+  d = await ds()
+  assert.deepEqual([d.thema, d.kaart], ['tent', 'nacht'], 'snelknop Tent: rood thema en nachtkaart')
+  assert.equal(await t.locator('.snelthema [data-snel="tent"]').getAttribute('aria-pressed'), 'true')
+  await t.locator('.snelthema [data-snel="tent"]').click()
+  assert.equal((await ds()).thema, 'heide', 'nog een tik: terug naar wat je had')
+  await t.locator('.snelthema [data-snel="zon"]').click()
+  d = await ds()
+  assert.deepEqual([d.thema, d.kaart], ['zon', 'helder'], 'snelknop Zon: hoog contrast en heldere kaart')
+  // de keuze blijft bewaard na herladen
+  await t.reload()
+  await t.waitForSelector('#planKnop:not([disabled])', { timeout: 20000 })
+  assert.equal((await ds()).thema, 'zon', 'keuze bewaard')
+  await t.locator('.snelthema [data-snel="zon"]').click()
+  assert.equal((await ds()).thema, 'heide')
+  // automatisch volgt het systeem: donker → Bos, meer contrast → Zon
+  await t.locator('#voorkeurregel').click()
+  await t.locator('#themakeuze [data-keuze="auto"]').click()
+  await t.locator('#voorkeurenDicht').click()
+  await t.emulateMedia({ colorScheme: 'dark' })
+  await t.waitForFunction(() => document.documentElement.dataset.thema === 'bos')
+  await t.emulateMedia({ colorScheme: 'light', contrast: 'more' })
+  await t.waitForFunction(() => document.documentElement.dataset.thema === 'zon')
+  await t.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' })
+  await t.waitForFunction(() => document.documentElement.dataset.thema === 'veldboek')
+  assert.deepEqual(tf, [], 'geen paginafouten')
+  await tc.close()
+  stap('thema\'s: oude keuze wordt Bos, zes thema\'s in de voorkeuren, Kaart donker apart, snelknoppen Tent en Zon (heen en terug), bewaard, automatisch volgt donker en meer contrast')
 }
 
 // ---- meldingen, overslaanlink en kaartbediening; alles via de knoppen en het toetsenbord ----

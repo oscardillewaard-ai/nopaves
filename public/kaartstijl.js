@@ -90,7 +90,7 @@ const KORRELS = {
 }
 
 /** Teken een korrel in dit thema; doet niets (null) als de naam niet bestaat. */
-export function korrelBeeld(naam, donker, schaal = 2, t = kaartTokens(donker)) {
+export function korrelBeeld(naam, kaart, schaal = 2, t = kaartTokens(kaart)) {
   const def = KORRELS[naam]
   if (!def) return null
   const [maat, teken, doorzicht, kleur] = def
@@ -109,8 +109,12 @@ export function korrelBeeld(naam, donker, schaal = 2, t = kaartTokens(donker)) {
 }
 export const KORRELNAMEN = Object.keys(KORRELS)
 
-/** Een MapLibre-stijl voor het licht of het donker. */
-export function kaartStijl(donker, t = kaartTokens(donker)) {
+/** Korte code per kaart in de naam van een korrelplaatje. */
+const CODE = { licht: 'l', donker: 'd', nacht: 'n', helder: 'h' }
+const VAN_CODE = { l: 'licht', d: 'donker', n: 'nacht', h: 'helder' }
+/** Een MapLibre-stijl voor een kaart: 'licht', 'donker', 'nacht' (Tent) of 'helder' (Zon); true/false = donker/licht. */
+export function kaartStijl(kaart, t = kaartTokens(kaart)) {
+  const v = typeof kaart === 'string' ? kaart : kaart ? 'donker' : 'licht'
   const naam = ['coalesce', ['get', 'name:nl'], ['get', 'name']]
   const dikte = (...stops) => ['interpolate', ['exponential', 1.4], ['zoom'], ...stops]
   const klasse = (...lijst) => ['in', ['get', 'class'], ['literal', lijst]]
@@ -118,7 +122,7 @@ export function kaartStijl(donker, t = kaartTokens(donker)) {
   const onverhard = ['==', ['get', 'surface'], 'unpaved']
   const verhard = ['==', ['get', 'surface'], 'paved']
   // vlak met korrel, of effen als de richting geen patronen heeft
-  const pat = (n) => `korrel-${n}-${donker ? 'd' : 'l'}`
+  const pat = (n) => `korrel-${n}-${CODE[v] || 'l'}`
   const vlak = (n) => (t.patronen ? { 'fill-pattern': pat(n) } : { 'fill-color': t[KORRELS[n][3]] })
   const tekst = { 'text-font': [t.font], 'text-field': naam }
   const halo = { 'text-color': t.ink, 'text-halo-color': t.halo, 'text-halo-width': 1.6, 'text-halo-blur': 0.4 }
@@ -190,7 +194,7 @@ export function kaartStijl(donker, t = kaartTokens(donker)) {
   ]
   return {
     version: 8,
-    name: `Nopav.es${donker ? ' donker' : ''}`,
+    name: `Paadjes ${v}`,
     glyphs: GLYPHS,
     sources: { ofm: { type: 'vector', url: TILEJSON, attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data van <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' } },
     layers: lagen,
@@ -200,9 +204,9 @@ export function kaartStijl(donker, t = kaartTokens(donker)) {
 /** Koppel de korrels aan een MapLibre-kaart: elk plaatje wordt gemaakt op het moment dat de stijl erom vraagt. */
 export function koppelKorrels(glMap) {
   glMap.on('styleimagemissing', (e) => {
-    const m = /^korrel-([a-z]+)-([ld])$/.exec(e.id)
+    const m = /^korrel-([a-z]+)-([ldnh])$/.exec(e.id)
     if (!m || glMap.hasImage(e.id)) return
-    const beeld = korrelBeeld(m[1], m[2] === 'd')
+    const beeld = korrelBeeld(m[1], VAN_CODE[m[2]])
     if (beeld) glMap.addImage(e.id, beeld.data, { pixelRatio: beeld.pixelRatio })
   })
 }

@@ -1,6 +1,7 @@
 // Kampeerplanner: de interface. Toestand, knoppen (data-actie), toetsenbord, kaart en opslag. Het rekenwerk
 // zit in de modules zonder DOM (planner.js, etappes.js, slaapplekken.js, ...); de HTML in paneel.js.
 
+import * as Weergave from '../weergave.js'
 import * as M from './model.js'
 import * as S from './slaapplekken.js'
 import * as P from './planner.js'
@@ -1449,15 +1450,13 @@ document.addEventListener('keydown', (e) => {
   }
 })
 
-// thema: de kaart en de routelijnen volgen de tokens
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  let keuze = 'auto'
-  try { keuze = localStorage.getItem('onverhard.thema') || 'auto' } catch { /* geen opslag */ }
-  if (keuze !== 'auto') return
-  document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+// thema: de kaart en de routelijnen volgen de tokens. weergave.js volgt de systeeminstellingen en een keuze in de
+// app eromheen (storage) en laat het weten met 'paadjes:thema'.
+document.addEventListener('paadjes:thema', () => {
   wisselThema()
   tekenKaart()
 })
+Weergave.luister()
 
 // een gedeelde link openen terwijl de pagina al open is
 addEventListener('hashchange', () => {

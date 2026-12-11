@@ -10,8 +10,15 @@
                        de routelijn hoort bij de kaart, niet bij het thema: kaarttokens.js, routeRand.
    Gemeten met: node tools/ontwerp/themacontrast.mjs (WCAG 2.1 en kleurenblindheid). */
 
+/* Staaltjes in de themakeuze (weergave.js): een element met data-staal krijgt de kleuren van dat thema. Voor Heide,
+   Duin, Tent en Zon doen de blokken hieronder dat; Veldboek en Bos staan in tokens.css, dus hier hun vier
+   staalkleuren (dezelfde waarden, gecontroleerd in tests/test_themas.mjs). */
+[data-staal="veldboek"] { --pagina: #E9EBE1; --inkt: #26291F; --route: #3E5A24; --onverhard: #2F7D4A; }
+[data-staal="bos"] { --pagina: #163A28; --inkt: #EEF3EA; --route: #C6E36A; --onverhard: #4FBF9A; }
+[data-staal="auto"] { --staal-links: #E9EBE1; --staal-rechts: #163A28; }
+
 /* ---- Heide: augustus op de Veluwe, paars accent ---- */
-:root[data-thema="heide"] {
+:root[data-thema="heide"], [data-staal="heide"] {
   color-scheme: light;
   --kaart-variant: licht;
   --lijn-kleur: #5E4E62;
@@ -31,7 +38,7 @@
 }
 
 /* ---- Duin: helmgras, zand en Noordzeeblauw ---- */
-:root[data-thema="duin"] {
+:root[data-thema="duin"], [data-staal="duin"] {
   color-scheme: light;
   --kaart-variant: licht;
   --lijn-kleur: #46565E;
@@ -50,7 +57,7 @@
 }
 
 /* ---- Tent: nachtrood, kaartlezen zonder je nachtzicht kwijt te raken ---- */
-:root[data-thema="tent"] {
+:root[data-thema="tent"], [data-staal="tent"] {
   color-scheme: dark;
   --kaart-variant: nacht;
   --lijn-kleur: #B03A28; --schaduw-zwevend: none; --schaduw-markering: none;
@@ -73,7 +80,7 @@
 }
 
 /* ---- Zon: hoog contrast, voor fel zonlicht ---- */
-:root[data-thema="zon"] {
+:root[data-thema="zon"], [data-staal="zon"] {
   color-scheme: light;
   --kaart-variant: helder;
   --tekst-maat: 17px;

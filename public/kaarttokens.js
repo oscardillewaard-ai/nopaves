@@ -41,7 +41,7 @@ export const KAART = {
     wetland: '#130403', water: '#260907', res: '#0D0201', comm: '#0F0302', ind: '#110302', campus: '#0D0201', pitch: '#150403',
     rail: '#5A1A12', railStreep: '#000000', building: '#1C0605', buildingLijn: '#2E0A07', ink: '#E04A30', ink2: '#B83E2A', halo: '#000000',
     wegRand: '#000000', wegRandDoorzicht: 0.9,
-    snel: '#5A1A12', hoofd: '#4A160F', klein: '#3A110B', fiets: '#2E0D08', onverhard: '#7A2418', pad: '#8A2A1C',
+    snel: '#4A160F', hoofd: '#3E130D', klein: '#300E09', fiets: '#280B07', onverhard: '#7A2418', pad: '#8A2A1C',
     waterLabel: '#C8442C', waterLijn: '#3E0F09', park: '#8A2A1C', natuurDoorzicht: 0.06, grens: '#B03A28',
     routeRand: ['#000000'], patronen: true, korrelInkt: [255, 90, 58], korrelSterkte: 0.12, ...NOTO,
   },
@@ -131,5 +131,27 @@ export function kiesRand(lijn, kaart) {
   return kandidaten.reduce((a, b) => (contrastTussen(b, lijn) > contrastTussen(a, lijn) ? b : a))
 }
 
-export const kaartTokens = (donker) => KAART[donker ? 'donker' : 'licht']
-export const routeTokens = (donker) => ROUTE[donker ? 'donker' : 'licht']
+// Tent (nacht) en Zon (helder): dezelfde opbouw als donker en licht, met hun eigen kleuren voor wat naast de route
+// op de kaart staat (alternatieven, tekening, omweg). De klassekleuren komen uit themas.css.
+ROUTE.nacht = {
+  ...ROUTE.donker, korrelInkt: '#000000', korrelLicht: '#000000',
+  alternatief: { ...ROUTE.donker.alternatief, rand: '#000000', kleur: '#7A2418' },
+  twijfel: { ...ROUTE.donker.twijfel, kleur: '#FFA040' },
+  tekening: { ...ROUTE.donker.tekening, kleur: '#FF8A6A', schaduw: '#000000' },
+  slepen: { lijn: '#FF5A3A', stip: '#FF8A6A' },
+  omweg: { ...ROUTE.donker.omweg, onder: '#000000', kleur: '#FF8A6A' },
+  afspeelstip: { rand: '#000000' },
+}
+ROUTE.helder = {
+  ...ROUTE.licht, korrelInkt: '#000000', korrelLicht: '#FFFFFF',
+  alternatief: { ...ROUTE.licht.alternatief, rand: '#FFFFFF', kleur: '#6B6B6B' },
+  twijfel: { ...ROUTE.licht.twijfel, kleur: '#B00020' },
+  tekening: { ...ROUTE.licht.tekening, kleur: '#0050A0', schaduw: '#FFFFFF' },
+  slepen: { lijn: '#000000', stip: '#0050A0' },
+  omweg: { ...ROUTE.licht.omweg, onder: '#FFFFFF', kleur: '#1B5E20' },
+}
+
+/** Welke kaart: 'licht', 'donker', 'nacht' of 'helder' (thema.js, kaartVariant); true/false = donker/licht (oud). */
+const variant = (v) => (typeof v === 'string' && KAART[v] ? v : v === true ? 'donker' : 'licht')
+export const kaartTokens = (v) => KAART[variant(v)]
+export const routeTokens = (v) => ROUTE[variant(v)]

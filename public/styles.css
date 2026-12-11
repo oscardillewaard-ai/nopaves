@@ -781,3 +781,31 @@ details.details { margin-top: 10px; }
 #kampvak { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 3000; display: none; background: var(--pagina); }
 html[data-modus="kamperen"] #kampvak { display: block; }
 html[data-modus="kamperen"] .app, html[data-modus="kamperen"] .overslaan { visibility: hidden; }
+
+/* ---- Thema's (weergave.js): de keuzelijst in de voorkeuren en de snelknoppen op de kaart ---- */
+.themalijst { display: grid; grid-template-columns: 1fr 1fr; gap: var(--r-2); }
+.themaknop { display: flex; align-items: center; gap: var(--r-2); min-height: var(--doel); padding: var(--r-2); text-align: left;
+             border: var(--lijn) solid var(--rand); border-radius: var(--hoek); background: var(--vlak); color: var(--inkt); font: var(--bediening); }
+.themaknop small { display: block; font: 400 13px/1.3 var(--tekst); color: var(--inkt-2); }
+.themaknop[aria-pressed="true"] { border-color: var(--route); box-shadow: inset 0 0 0 1.5px var(--route); }
+.themaknop:focus-visible { outline: 2px solid var(--heide); outline-offset: 2px; }
+.staal { flex: none; position: relative; width: 34px; height: 34px; border-radius: var(--hoek); background: var(--pagina);
+         border: 1px solid var(--inkt); overflow: hidden; }
+.staal i { position: absolute; left: 5px; right: 5px; top: 6px; height: 7px; border-radius: 2px; background: var(--route); }
+.staal b { position: absolute; left: 5px; right: 9px; bottom: 7px; height: 5px; border-radius: 3px; background: var(--onverhard); }
+.staal[data-staal="auto"] { background: var(--staal-links); }
+.staal[data-staal="auto"] i { inset: 0 0 0 50%; height: auto; border-radius: 0; background: var(--staal-rechts); }
+.staal[data-staal="auto"] b { display: none; }
+@media (max-width: 380px) { .themalijst { grid-template-columns: 1fr; } }
+.snelthema { display: flex; flex-direction: column; gap: 6px; }
+.snelthema .snelknop { width: var(--doel); height: var(--doel); display: grid; place-items: center; padding: 0; border: 0;
+                       border-radius: var(--hoek); background: var(--vlak); color: var(--inkt); box-shadow: var(--schaduw-zwevend); cursor: pointer; }
+.snelthema .snelknop[aria-pressed="true"] { background: var(--route); color: var(--route-inkt); }
+.snelthema .snelknop:focus-visible { outline: 2px solid var(--heide); outline-offset: 2px; }
+.snelthema .ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* Zon: grotere letters en zwaarder (leidraad: minimaal 16 px en gewicht 600) */
+:root[data-thema="zon"] body { font-weight: 600; }
+:root[data-thema="zon"] small { font-size: max(1em, 15px); }
+.kaartnoot { margin: 6px 0 0; font-size: 13px; color: var(--inkt-2); }
+/* Tent: ook de staaltjes in rood, zodat niets fel oplicht */
+:root[data-thema="tent"] .staal { filter: grayscale(1) sepia(1) saturate(4) hue-rotate(-30deg) brightness(.55); }
