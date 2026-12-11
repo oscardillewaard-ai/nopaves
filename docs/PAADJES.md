@@ -6,9 +6,11 @@ eerste open stap.
 
 ## Samenvatting (nog niet af)
 
-Stap 1 (inventaris) is klaar. De rest wacht deels op ronde 2 van de kampeerplanner, zie
-"Werkwijze naast ronde 2". De echte samenvatting (screenshots per thema, contrasttabel, wat nog
-niet goed is) komt hier bij de oplevering.
+Stand 11 dec, 16:25: **spoor A is klaar** (inventaris, workflowvoorstel, zes thema's als tokens met
+gemeten contrast, logo en iconen, modules voor overzetten en themakeuze). **Volgende stap: spoor B**,
+zodra ronde 2 van de kampeerplanner op `main` staat: `git merge origin/main`, dan thema's en
+workflowpunten 2 t/m 6 in de interface, de nieuwe naam, testen en de skill. De echte samenvatting
+(screenshots per thema, contrasttabel, wat nog niet goed is) komt hier bij de oplevering.
 
 ## Werkwijze naast ronde 2
 
