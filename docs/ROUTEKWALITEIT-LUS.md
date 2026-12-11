@@ -156,6 +156,25 @@ voegt nooit zelf samen.
 - Nooit: drempels of gewichten bijstellen om groen te worden, gevallen uit de set halen, of de controleset
   gebruiken om een oplossing te kiezen.
 
+### 3.6 De kant-en-klare tochten gaan mee
+
+Oscar (11 dec): wordt de router beter, dan moeten de kant-en-klare tochten per park (docs/TOCHTEN.md) mee. Elke week
+rekent `tools/routekwaliteit/tochten.mjs` elke opgeslagen tocht opnieuw met dezelfde slaapplekken en tussenpunten en
+vergelijkt de gidsscore met die van de keuring:
+
+| Advies | Wanneer | Wat er gebeurt |
+| --- | --- | --- |
+| vernieuwen | minstens 3 punten hoger, geen nieuwe fout | nieuwe lijnen in een PR met kaartbeelden |
+| slaapplek weg | een slaapplek staat niet meer in de data | tocht opnieuw maken met de generator, opnieuw keuren |
+| slechter | lager, of een nieuwe fout | niets vervangen; eerst de terugval van de router of de graaf oplossen |
+| houden | anders | niets |
+
+Na een samengevoegde routerverbetering genereert de wekelijkse ronde ook per gebied opnieuw, en vervangt een tocht
+als de beste nieuwe minstens 3 punten hoger scoort. Vervangen gaat altijd via een eigen PR en een nieuwe
+tochtversie, nooit stil. Daarvoor moet elk tochtbestand bij de keuring de gidsscore meekrijgen
+(`keuring.gidsscore`, `keuring.scoreVersie`); dat is afgestemd met het werk aan de tochten. Zolang er nog geen
+tochten zijn, meldt de stap dat en doet hij niets (gecontroleerd).
+
 ## 4. Onafhankelijk worden van BRouter
 
 ### 4.1 Waar de app nu nog van BRouter afhangt

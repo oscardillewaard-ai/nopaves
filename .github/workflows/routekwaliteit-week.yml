@@ -1,6 +1,7 @@
 # Wekelijkse meting van de routekwaliteit op main (docs/ROUTEKWALITEIT-LUS.md, fase C):
 #  - de vaste set (natura2000-v1 plus wat de verkenner eerder vond, sets/gevonden.json) in vier delen;
 #  - de verkenner: 80 nieuwe gevallen op nieuwe plekken met wisselende instellingen (seed = de datum);
+#  - de kant-en-klare tochten opnieuw keuren met de router van nu (tochten.mjs; vervangen gaat via een PR);
 #  - de trend en de vondsten op de databranch 'routekwaliteit-data' (alleen data, geen PR naar main).
 # De wekelijkse Claude-routine (fase D) leest de vondsten daar, kiest de grootste winst en maakt één verbeter-PR.
 # Niets hier verandert main of de site.
@@ -53,12 +54,17 @@ jobs:
           SEED="${{ github.event.inputs.seed }}"; SEED="${SEED:-$(date -u +%Y%m%d)}"
           node tools/routekwaliteit/verken.mjs "$SEED" 80 uit/verken-set.json
           node --max-old-space-size=6000 tools/routekwaliteit/draai.mjs uit/verken-set.json uit/verken ${{ matrix.deel }}/4
+      - name: Kant-en-klare tochten keuren (alleen deel 1; niets als er nog geen tochten zijn)
+        if: matrix.deel == 1
+        run: node --max-old-space-size=6000 tools/routekwaliteit/tochten.mjs uit/tochten-keuring.json
       - uses: actions/upload-artifact@v4
         with:
           name: week-${{ matrix.deel }}
           path: |
             uit/*/uitslag-*.jsonl
             uit/verken-set.json
+            uit/tochten-keuring.json
+          if-no-files-found: ignore
           retention-days: 90
 
   trend:
@@ -89,6 +95,7 @@ jobs:
           fi
           mkdir -p "data/runs/$DATUM"
           cp -r uit/vast uit/verken uit/verken-set.json "data/runs/$DATUM/"
+          [ -f uit/tochten-keuring.json ] && cp uit/tochten-keuring.json "data/runs/$DATUM/"
           [ -d uit/gevonden ] && cp -r uit/gevonden "data/runs/$DATUM/"
           {
             echo "## Routekwaliteit, week van $DATUM"; echo

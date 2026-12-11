@@ -56,6 +56,18 @@ BRouter.
    kaartbeelden van de gekozen gevallen voor en na, en wat er nog niet goed is. Het label `idee` op een issue voor
    alles wat je zag maar niet oploste.
 
+9. **Kant-en-klare tochten** (docs/TOCHTEN.md). Lees `runs/<datum>/tochten-keuring.json` (of draai
+   `tools/routekwaliteit/tochten.mjs`). Per advies:
+   - `vernieuwen` (de router van nu rekent dezelfde tocht minstens 3 punten beter, zonder nieuwe fout): nieuwe lijnen
+     schrijven met de generator van de tochten, kaartbeelden voor en na bekijken;
+   - `slaapplek weg`: die tocht opnieuw maken met de generator (`tools/tochten/maak.mjs`) en alleen opnemen als hij door
+     de keuring van docs/TOCHTEN.md komt;
+   - `slechter`: niets vervangen; dit is een terugval van de router of de graaf en gaat vóór alles in stap 3;
+   - na een samengevoegde routerverbetering ook per gebied opnieuw genereren en vervangen als de beste nieuwe tocht
+     minstens 3 punten hoger scoort.
+   Dit is een eigen PR (`chore: tochten opnieuw gekeurd`), los van de routerverbetering, met een nieuwe tochtversie
+   (`t…`) en de tabel oud/nieuw per tocht.
+
 ## Klaar
 
 Eén PR met een groene ratel en een duidelijke winst op de gekozen oorzaak, of een eerlijke melding dat er deze week

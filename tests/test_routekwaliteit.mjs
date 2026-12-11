@@ -95,3 +95,21 @@ test('promoveren: alleen echte vondsten, de grootste winst eerst', () => {
   const lijst = [u({ id: 'goed' }), u({ id: 'gat', natuurGat: 0.3 }), u({ id: 'br', router: 'brouter' }), u({ id: 'weg', fout: 'Geen route gevonden' })]
   assert.deepEqual(kiesVondsten(lijst, 5).map((x) => x.id), ['weg', 'gat', 'br'])
 })
+
+import { advies, tochtScore, laatsteVersie } from '../tools/routekwaliteit/tochten.mjs'
+
+test('tochten: vernieuwen pas bij echte winst, nooit bij een nieuwe fout of een lagere score', () => {
+  assert.equal(advies({ oud: 70, nieuw: 74 }), 'vernieuwen')
+  assert.equal(advies({ oud: 70, nieuw: 72 }), 'houden')
+  assert.equal(advies({ oud: 70, nieuw: 69 }), 'slechter')
+  assert.equal(advies({ oud: 70, nieuw: 80, oudeFouten: 0, nieuweFouten: 1 }), 'slechter')
+  assert.equal(advies({ oud: 70, nieuw: 80, plekWeg: true }), 'slaapplek weg')
+  assert.equal(advies({ oud: null, nieuw: 80 }), 'houden')
+})
+
+test('tochten: een slechte dag telt zwaar mee in de score van de tocht', () => {
+  assert.equal(tochtScore([90, 90, 90]), 90)
+  assert.equal(tochtScore([95, 95, 40]), 55)
+  assert.equal(tochtScore([]), null)
+  assert.equal(laatsteVersie('/bestaat/niet'), null)
+})
