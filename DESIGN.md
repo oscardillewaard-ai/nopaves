@@ -101,7 +101,7 @@ het paneel op de pc, kaartknoppen, popups, menu, toast, dialogen, de welkomstreg
   (Inzoomen, Uitzoomen, Kaartlagen). Kaartlagen: drinkwater staat aan, winkels en de rest met een tik erbij.
 - **Chips**: de routekeuze A, B, C (knopvlak; gekozen vol in mos met een omgekeerde badge), de badge met de score,
   "binnen dit gebied" (vlak met een heidestreep links en een kruisje), de omwegchip op de kaart.
-- **Woordmerk**: Literata 700, "paadj.es" in `--inkt` met de punt in `--route` (de accentkleur van het thema,
+- **Woordmerk**: Literata 700, "paadj.es" in `--inkt` met de punt in `--route` (`.wmpunt`; de accentkleur van het thema,
   >= 3:1 op de pagina). Bronbestanden en logo: docs/logo/paadjes/. 26 px op de telefoon, 32 px op de pc.
 - **Overslaanlink**: de eerste Tab, "Naar het planpaneel"; alleen te zien bij focus, zweeft linksboven.
 
