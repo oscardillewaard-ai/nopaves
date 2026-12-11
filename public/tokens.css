@@ -54,6 +54,7 @@
   --r-1: 4px; --r-2: 8px; --r-3: 12px; --r-4: 16px; --r-5: 24px; --r-6: 32px;
   --goot: 16px;
   --paneel-breed: 440px;   /* tussenmaat (701-860 px): paneel onder de kaart */
+  --keuze-ring: inset 0 0 0 1.5px var(--route); /* gekozen thema in de voorkeuren: een tweede lijn in de routekleur */
   --zweef-breed: 404px;    /* pc: het paneel zweeft links op de kaart */
   --zweef-marge: 12px;     /* afstand van het zwevende paneel tot de rand van de kaart */
 

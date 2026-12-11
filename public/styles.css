@@ -786,7 +786,7 @@ html[data-modus="kamperen"] .app, html[data-modus="kamperen"] .overslaan { visib
 .themaknop { display: flex; align-items: center; gap: var(--r-2); min-height: var(--doel); padding: var(--r-2); text-align: left;
              border: var(--lijn) solid var(--rand); border-radius: var(--hoek); background: var(--vlak); color: var(--inkt); font: var(--bediening); }
 .themaknop small { display: block; font: 400 13px/1.3 var(--tekst); color: var(--inkt-2); }
-.themaknop[aria-pressed="true"] { border-color: var(--route); box-shadow: inset 0 0 0 1.5px var(--route); }
+.themaknop[aria-pressed="true"] { border-color: var(--route); box-shadow: var(--keuze-ring); }
 .themaknop:focus-visible { outline: 2px solid var(--heide); outline-offset: 2px; }
 .staal { flex: none; position: relative; width: 34px; height: 34px; border-radius: var(--hoek); background: var(--pagina);
          border: 1px solid var(--inkt); overflow: hidden; }

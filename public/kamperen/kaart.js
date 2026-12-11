@@ -42,8 +42,15 @@ export function maakKaart(id) {
   kaart.createPane('voorstellen').style.zIndex = 390
   kaart.createPane('plekken').style.zIndex = 620
   kaart.createPane('pinnen').style.zIndex = 640
+  // alleen een nieuwe stijl als de kaartvariant echt verandert (Veldboek → Heide houdt de lichte kaart); staat de
+  // vectorkaart uit, dan krijgt hij de goede stijl als hij weer aan gaat
+  let variant = kaartNu()
   const wisselThema = () => {
-    if (vector && kaart.hasLayer(vector)) vector.getMaplibreMap().setStyle(kaartStijl(kaartNu()))
+    const nu = kaartNu()
+    if (!vector || nu === variant) return
+    variant = nu
+    if (kaart.hasLayer(vector)) vector.getMaplibreMap().setStyle(kaartStijl(nu))
+    else vector.options.style = kaartStijl(nu)
   }
   return { kaart, wisselThema }
 }

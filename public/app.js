@@ -2,6 +2,7 @@
 // De rekenkern staat in kern.js, de bronnen en de planner in bronnen.js.
 
 import { AANKONDIGING } from './overstap.js' // eerst: oude opslag naar de nieuwe namen (Nopav.es → Paadjes)
+import { lees as leesOpslag } from './opslag.js'
 import * as K from './kern.js'
 import { maakSheet } from './sheet.js'
 import * as Teller from './teller.js'
@@ -202,7 +203,7 @@ function leesPunten(tekst) {
 
 function laad() {
   try {
-    Object.assign(staat, JSON.parse(localStorage.getItem(SLEUTEL) || '{}'))
+    Object.assign(staat, JSON.parse(leesOpslag(localStorage, SLEUTEL) || '{}'))
   } catch {
     // kapotte opslag: begin leeg
   }
@@ -281,6 +282,7 @@ function bijThema() {
     const s = Weergave.stand()
     knop.setAttribute('aria-label', `Thema: ${s.keuze === 'auto' ? 'automatisch' : s.thema} (tik om te wisselen)`)
     knop.title = `Thema: ${s.keuze === 'auto' ? 'automatisch' : s.thema}`
+    knop.textContent = s.keuze === 'auto' ? '◐' : s.thema === 'bos' ? '●' : '○' // oude interface: wat er nu aan staat
   }
 }
 document.addEventListener('paadjes:thema', bijThema)
@@ -401,7 +403,7 @@ function tekenPunten() {
       if (i === 0) {
         Teller.log('start_moved', { m: Math.round(kaart.distance(staat.punten[0], [lat, lng])) })
         startNaam = 'op de kaart'
-      }
+      } else if (staat.modus === 'route' && i === staat.punten.length - 1) eindNaam = 'op de kaart'
       staat.punten[i] = [lat, lng]
       puntenGewijzigd()
     })
@@ -410,6 +412,9 @@ function tekenPunten() {
     knop.textContent = 'Verwijder dit punt'
     knop.addEventListener('click', () => {
       onthoud()
+      // de naam hoort bij het punt: weg met het punt (de nieuwe start of het nieuwe eind heet "op de kaart")
+      if (i === 0) startNaam = 'op de kaart'
+      else if (i === staat.punten.length - 1) eindNaam = 'op de kaart'
       staat.punten.splice(i, 1)
       puntenGewijzigd()
     })
@@ -884,6 +889,17 @@ function kiesTreffer(t) {
   if (UI_NIEUW && zoekDoel === 'eind' && staat.modus === 'route' && staat.punten.length) {
     toonOpKaart(t.punt, Math.max(kaart.getZoom(), 15))
     return zetEind(t.punt, t.naam)
+  }
+  // A naar B met al een start: Zoek in de startregel verplaatst de start (eind en tussenpunten blijven)
+  if (UI_NIEUW && zoekDoel === 'start' && staat.modus === 'route' && staat.punten.length) {
+    if (!inNederland(t.punt)) return toonFout('Dat punt ligt buiten Nederland. De officiële kaart en de luchtfoto dekken alleen Nederland.')
+    toonFout('')
+    onthoud()
+    staat.punten = [t.punt, ...staat.punten.slice(1)]
+    startBron = 'zoek'
+    startNaam = t.naam
+    puntenGewijzigd()
+    return toonOpKaart(t.punt, Math.max(kaart.getZoom(), 15))
   }
   if (UI_NIEUW) toonOpKaart(t.punt, Math.max(kaart.getZoom(), 15))
   else kaart.setView(t.punt, Math.max(kaart.getZoom(), 15))
@@ -2569,7 +2585,7 @@ document.addEventListener('keydown', (e) => {
 const BEWAARD = 'paadjes.routes'
 function bewaardeRoutes() {
   try {
-    return JSON.parse(localStorage.getItem(BEWAARD) || '[]')
+    return JSON.parse(leesOpslag(localStorage, BEWAARD) || '[]') // met de oude sleutel als terugval (opslag.js)
   } catch {
     return []
   }
@@ -3282,6 +3298,8 @@ function toonMijn(open = el('mijnplek').hidden) {
   plek.hidden = !open
   el('mijnKnop').setAttribute('aria-expanded', String(open))
   if (!open) return
+  // na het plannen is het planblok (waar Mijn routes in staat) dicht: klap het open
+  if (el('plankaart').hidden && UI_NIEUW) { aanpassenOpen = true; werkPlankaart() }
   const routes = el('mijnRoutes') // de lijst zelf verhuist mee (niet weggooien met innerHTML)
   plek.replaceChildren()
   plek.insertAdjacentHTML('beforeend', '<div class="mijnkop"><h2>Mijn routes</h2><button type="button" class="klein" id="mijnGpx">' + ico('map') + 'GPX openen</button></div>')

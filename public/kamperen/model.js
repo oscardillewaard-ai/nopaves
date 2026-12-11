@@ -7,6 +7,7 @@
 //            via? ([lat, lon][]: tussenpunten, bij een lus), rondje? (vaste camping), keuze? (welk rondje) }
 // Modus 'lus': eind = start (de auto). Modus 'vast': start = eind = de vaste camping ('vast' heeft ook het id).
 // Routes zelf staan niet in de link (te groot); die rekent de app opnieuw uit.
+import { lees as leesOpslag } from '../opslag.js'
 
 export const VERSIE = 1
 export const MODI = ['ab', 'lus', 'vast'] // A naar B in dagen, lus vanaf de auto, vaste camping met dagrondjes
@@ -171,7 +172,7 @@ export function bewaar(t, opslag) {
 
 export function laad(opslag) {
   try {
-    return migreer(JSON.parse(opslag.getItem(OPSLAG)))
+    return migreer(JSON.parse(leesOpslag(opslag, OPSLAG)))
   } catch {
     return null
   }

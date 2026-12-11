@@ -1,13 +1,15 @@
 // Lokale teller: wat je in de app doet, alleen in je eigen browser (localStorage), nooit verstuurd.
 // Een ringbuffer van hooguit MAX regels {t, ev, d}. Onder [?] "Mijn gebruik" zie je de tellingen,
 // kun je alles als JSON kopiëren of wissen. Alles in try/catch: zonder opslag werkt de app gewoon.
+import { lees as leesOpslag } from './opslag.js'
+
 export const SLEUTEL = 'paadjes.log'
 export const MAX = 500
 
 /** Alle regels (oudste eerst); [] als er niets is of de opslag niet werkt. */
 export function lees(opslag = globalThis.localStorage) {
   try {
-    const r = JSON.parse(opslag.getItem(SLEUTEL) || '[]')
+    const r = JSON.parse(leesOpslag(opslag, SLEUTEL) || '[]')
     return Array.isArray(r) ? r : []
   } catch {
     return []

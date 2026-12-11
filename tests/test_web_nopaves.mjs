@@ -1216,6 +1216,13 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await w.locator('#eindregel [data-eind="keerom"]').click()
   assert.match(await w.locator('#startregel').textContent(), new RegExp(`Start: ${eind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), 'Keer om: het eind wordt de start')
   assert.match(await w.locator('#eindregel').textContent(), /Eind: Mijn locatie/)
+  // Zoek in de startregel terwijl er al een start is: de start verhuist, het eind blijft
+  await w.locator('#startregel [data-start="zoek"]').click()
+  assert.ok(await w.locator('#zoekplek #zoek').isVisible(), 'het zoekveld staat onder de startregel')
+  await w.locator('#zoek').fill('Den Hoorn')
+  await w.locator('#zoekresultaten li button').first().click({ timeout: 20000 })
+  await w.waitForFunction(() => /Start: .*Hoorn/.test(document.getElementById('startregel').textContent))
+  assert.match(await w.locator('#eindregel').textContent(), /Eind: Mijn locatie/, 'zoeken bij de start laat het eind staan')
   // na het plannen: één knop Aanpassen, het planblok klapt pas open als je erom vraagt
   await aanpassen(w)
   await w.locator('[data-soort="rondje"]').click()
@@ -1229,6 +1236,11 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.ok(await w.locator('#plankaart').isVisible(), 'Aanpassen: planblok open')
   assert.equal(await w.locator('#aanpassenKnop').getAttribute('aria-expanded'), 'true')
   assert.match(await w.locator('#nieuw').textContent(), /^Nieuwe route$/, 'zelfde woord: Nieuwe route')
+  // Mijn routes in de kop werkt ook als het planblok na het plannen dicht is
+  await w.locator('#aanpassenKnop').click()
+  assert.ok(await w.locator('#plankaart').isHidden(), 'Aanpassen nog eens: planblok weer dicht')
+  await w.locator('#mijnKnop').click()
+  assert.ok(await w.locator('#mijnplek').isVisible(), 'Mijn routes open, ook na het plannen')
   assert.deepEqual(wf, [], 'geen paginafouten')
   await wc.close()
   stap('route door de app: startregel met tekst, Meer alleen plannen, Mijn routes en GPX in de kop, A naar B met eindregel (zoeken, Keer om), kaart onthouden, Aanpassen na het plannen')

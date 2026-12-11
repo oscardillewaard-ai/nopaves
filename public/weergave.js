@@ -59,7 +59,8 @@ export function wissel(snel) {
     try { terug = (o && o.getItem(VORIGE)) || 'auto' } catch { /* geen opslag */ }
     return kies(terug === snel ? 'auto' : terug)
   }
-  try { if (o) o.setItem(VORIGE, s.keuze) } catch { /* geen opslag */ }
+  // van Zon naar Tent (of andersom): onthoud niet de andere snelknop, maar wat je daarvoor had
+  try { if (o && s.keuze !== 'tent' && s.keuze !== 'zon') o.setItem(VORIGE, s.keuze) } catch { /* geen opslag */ }
   return kies(snel)
 }
 

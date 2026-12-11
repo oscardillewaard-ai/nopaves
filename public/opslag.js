@@ -34,7 +34,7 @@ export function zetSleutelsOver(opslag) {
     }
     opslag.setItem(KLAAR_SLEUTEL, '1')
   } catch {
-    // geen opslag of vol: de app leest dan uit de oude sleutel (zie lees())
+    // geen opslag of vol: de app leest dan uit de oude sleutel (lees(), in app.js, teller.js, model.js en ui.js)
   }
   return gedaan
 }
