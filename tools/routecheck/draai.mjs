@@ -19,7 +19,7 @@ import { openOp } from '../../public/kamperen/seizoen.js'
 import { helejaar } from '../../public/kamperen/seizoen.js'
 import { maakRouteer } from '../../public/kamperen/koppeling.js'
 import { zetGraafSoort, natuurTegel } from '../../public/bronnen.js'
-import { natuurLangs } from '../../public/kamperen/natuur.js'
+import { natuurLangs, natuurRaster } from '../../public/kamperen/natuur.js'
 import { laadPlekken, station } from './plekken.mjs'
 
 globalThis.__geenWerker = true
@@ -41,7 +41,7 @@ export async function planTocht(def, { plekken, routeer, log = () => {} }) {
   const trip = M.normaliseer(M.nieuweTocht({ ...def.trip, start: punt(def.trip.start), eind: def.trip.eind ? punt(def.trip.eind) : undefined }))
   const nachten = trip.startdatum ? P.nachtDatums(trip, trip.nachten || 1) : []
   const filter = S.filterPlekken(plekken, trip.filters, { nachten, openOp: (p, d) => openOp(p.open, d), heleJaar: (p) => helejaar(p.open) })
-  const ctx = { plekken: filter.over, routeer, natuur: (c) => natuurLangs(c, natuurTegel), openOp: (p, d) => openOp(p.open, d), meld: log }
+  const ctx = { plekken: filter.over, routeer, natuur: (c) => natuurLangs(c, natuurTegel), natuurRaster: (bb) => natuurRaster(bb, natuurTegel), openOp: (p, d) => openOp(p.open, d), meld: log }
   let etappes
   let voorstel = null
   if (def.nachtenVast) {

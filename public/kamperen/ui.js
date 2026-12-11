@@ -20,7 +20,7 @@ import { reisgidsHtml } from './reisgids.js'
 import { dagWaarschuwingen, dagTijden, droogsteStuk } from './waarschuwing.js'
 import { maakSheet } from '../sheet.js'
 import { zoekPlaats, zetGraafSoort, zoekHaltes, natuurTegel } from '../bronnen.js'
-import { natuurLangs } from './natuur.js'
+import { natuurLangs, natuurRaster } from './natuur.js'
 // Ronde 2 (R3): in de app staat deze planner in een vlak (iframe) met ?ingebed=1
 const INGEBED = new URLSearchParams(location.search).get('ingebed') === '1' && window.parent !== window
 
@@ -548,7 +548,7 @@ async function maakVoorstellen() {
   try {
     const v = t.modus === 'lus'
       ? Lus.lusVoorstellen(t, { plekken: st.filter.over, openOp: statusVan })
-      : await P.planVoorstellen(t, { plekken: st.filter.over, routeer, openOp: statusVan, meld, signal: ac.signal })
+      : await P.planVoorstellen(t, { plekken: st.filter.over, routeer, natuur, natuurRaster: natuurGebied, openOp: statusVan, meld, signal: ac.signal })
     if (ac.signal.aborted) return
     Object.assign(st, { voorstel: v, keuze: 0, fase: 'voorstellen' })
     alles()
@@ -612,7 +612,8 @@ function vanNaar() {
 
 // natuur: de natuurmaat uit de kaarttegels (Ronde 2, R5); de tegels blijven bewaard zolang de pagina open is
 const natuur = (coords) => natuurLangs(coords, (z, x, y) => natuurTegel(z, x, y))
-const ctx = (signal) => ({ routeer, natuur, signal, meld: () => {} })
+const natuurGebied = (bbox) => natuurRaster(bbox, (z, x, y) => natuurTegel(z, x, y))
+const ctx = (signal) => ({ routeer, natuur, natuurRaster: natuurGebied, signal, meld: () => {} })
 
 /** Routes rekenen voor dag 'vanaf' t/m 'tot' (1-based), één dag tegelijk zodat je ze ziet verschijnen. */
 async function rekenPlan({ vanaf = 1, tot = Infinity } = {}) {

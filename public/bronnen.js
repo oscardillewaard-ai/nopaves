@@ -1034,7 +1034,7 @@ export function natuurTegel(z, x, y, signal) {
       if (!r.ok) return r.status === 204 || r.status === 404 ? [] : null
       let bytes = new Uint8Array(await r.arrayBuffer())
       if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-      return T.leesOsmTegel(bytes, x, y, 0, { zoom: z, lagen: ['park', 'landcover'], natuur: true })
+      return T.leesOsmTegel(bytes, x, y, 0, { zoom: z, lagen: ['park', 'landcover', 'landuse'], natuur: true })
     })().catch((fout) => { if (afgebroken(fout)) throw fout; return null })
     natuurCache.set(sleutel, p)
     p.then((v) => { if (!v) natuurCache.delete(sleutel) }, () => natuurCache.delete(sleutel))

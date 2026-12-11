@@ -15,6 +15,7 @@ import { etappeTijd, tempoOpDag } from './tijd.js'
 import { loopAs, loopKm, veerKm, vaarMinutenRoute } from './veer.js'
 import { kandidatenIn, kiesReeks, REEKS } from './reeks.js'
 import * as Q from './kwaliteit.js'
+import { lijnMaat } from './natuur.js'
 
 const LANGER_ZOEKEN_KM = 10 // corridor voor een eerlijk alternatief als een etappe niet past
 const VOORKEUR = { 'Groene Boekje': 0, Trekkersveld: 0, 'Camping (OSM)': 3 } // gewone campings: minder zeker voor wandelaars met een tentje
@@ -110,13 +111,22 @@ async function planOpKaart(trip, ctx, basis) {
         rek,
         extra: (a, b, knopen) => {
           const e = echt.get(sleutel(knopen, a, b))
-          if (!e) return 7 // onbekend: zo duur als een gemiddelde echte route, zodat bekende goede dagen winnen
+          // onbekend: tijdens het zoeken zo duur als een gemiddelde echte route (dan rekent de planner hem uit); bij
+          // de laatste keuze duur, zodat een voorstel met alleen bekende dagen wint boven een gok
+          if (!e) {
+            if (pessimistisch) return 14
+            // nog niet gerouteerd: een schatting uit de rechte lijn (natuur en bebouwing uit de kaarttegels), zodat
+            // de planner eerst de dagen uitrekent die door het bos gaan en niet door een stad
+            if (!raster) return 4
+            const lm = lijnSchat(knopen[a].coords, knopen[b].coords)
+            return 2 + 6 * (1 - lm.natuur) + 12 * lm.bebouwd
+          }
           // de echte route telt mee: onverhard (de routegids: "onverhard waar het kan"), weinig straten en drukke
           // wegen ("zo weinig mogelijk bewoonde wereld"), en geen fouten uit het kwaliteitsrapport
           const r = e.rapport
           // en natuur (de routegids: "zoveel mogelijk natuur"; kamperen/natuur.js); onbekend telt als half
           const natuur = r.natuur ?? 0.5
-          return 8 * (1 - (e.route.zacht || 0)) + 10 * (r.straten || 0) + 4 * (r.drukKm || 0) + 6 * (1 - natuur) + 25 * r.fouten.filter((x) => x.code !== 'te lang' && x.code !== 'omweg').length
+          return 8 * (1 - (e.route.zacht || 0)) + 10 * (r.straten || 0) + 4 * (r.drukKm || 0) + 6 * (1 - natuur) + 12 * (r.bebouwd || 0) + 25 * r.fouten.filter((x) => x.code !== 'te lang' && x.code !== 'omweg').length
         },
         voorkeur: (k) => (VOORKEUR[k.plek.categorie] ?? 0) + 12 * (gebruikt.get(k.plek.id) || 0) * (gebruiktStraf / 12),
       })
@@ -127,6 +137,22 @@ async function planOpKaart(trip, ctx, basis) {
       voorstellen.push({ r, ids })
     }
     return voorstellen
+  }
+  let pessimistisch = false
+  // Ronde 2 (R5): natuur en bebouwing langs de rechte lijn tussen twee plekken, vóór het routeren
+  let raster = null
+  if (typeof ctx.natuurRaster === 'function') {
+    try {
+      raster = await ctx.natuurRaster(Geo.omhullende([trip.start.coords, trip.eind.coords], Math.max(5000, (totaalKm * 1000) / 4)))
+    } catch (fout) {
+      if (ctx.signal && ctx.signal.aborted) throw fout
+    }
+  }
+  const lijnCache = new Map()
+  const lijnSchat = (a, b) => {
+    const k = `${a.join()}>${b.join()}`
+    if (!lijnCache.has(k)) lijnCache.set(k, lijnMaat(a, b, raster))
+    return lijnCache.get(k)
   }
   const rekenDagen = async (lijst) => {
     let nieuw = 0
@@ -167,6 +193,10 @@ async function planOpKaart(trip, ctx, basis) {
     if (!nieuw) break
     gekozen = kies()
   }
+  // laatste keuze: wat nog onbekend is telt als duur. Zo komt er geen dag in een voorstel die pas na het kiezen
+  // gerekend werd en dan door een stad blijkt te lopen (Brabant, dag 2 door Tilburg-West).
+  pessimistisch = true
+  gekozen = kies()
   await rekenDagen(gekozen) // de laatste keuze helemaal echt, zodat de voorstellen echte cijfers tonen
   const voorstellen = gekozen.map(({ r, ids }) => voorstelOpKaart(trip, r, kandidaten, ids, { echt, sleutel, f, ctx }))
   return { basis, lengteKm: basisKm, veerKm: 0, kandidaten, zoekKm, voorstellen, meldingen: [], routesGerekend: routes }
@@ -566,7 +596,7 @@ export async function groeneOmweg(a, b, basis, factor, ctx, { doelKm = null, sti
     }
     const rap = Q.rapport(r, { van: a, naar: b, groen: true, omweg: doel / basis.km - 1 })
     const fout = rap.fouten.some((x) => x.code !== 'te lang' && x.code !== 'omweg')
-    const score = (r.zacht || 0) + 0.6 * (rap.natuur ?? 0) - Math.abs(r.km - doel) / doel - 0.6 * rap.straten - (0.15 * rap.drukKm) / Math.max(1, r.km / 10) - (fout ? 1 : 0)
+    const score = (r.zacht || 0) + 0.6 * (rap.natuur ?? 0) - 0.8 * (rap.bebouwd || 0) - Math.abs(r.km - doel) / doel - 0.6 * rap.straten - (0.15 * rap.drukKm) / Math.max(1, r.km / 10) - (fout ? 1 : 0)
     return { r: { ...r, omweg: { doelKm: doel, via: r.viaVerschoven ? r.viaVerschoven[0] : via, dubbel: rap.dubbelM / 1000 / Math.max(0.1, r.km) } }, score, fout }
   }
   let kandidaten = (await Promise.all([[0.5, 1, 90], [0.5, 1, -90]].map(([x, y, z]) => proef(x, y, z)))).filter(Boolean)

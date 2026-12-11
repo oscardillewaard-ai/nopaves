@@ -8,6 +8,10 @@ import * as Geo from './geo.js'
 
 export const NATUUR_ZOOM = 12 // ~6 km per tegel in Nederland; genoeg detail voor bos en heide, weinig tegels per dag
 const STAP_M = 50
+// Welke natuurgebieden tellen als natuur. Niet 'national_park': de nieuwe nationale parken (zoals Van Gogh) omvatten
+// ook boerenland en dorpen; daar telt alleen het bos, de heide of het natuurreservaat erbinnen. Ook niet de
+// landgoederen van de Natuurschoonwet: daar telt het bos (landbedekking).
+export const NATUURGEBIED = new Set(['nature_reserve', 'protected_area', 'wildlife_refuge'])
 
 /** Tegel (x, y) op zoom z van een punt. */
 export function tegel([lat, lon], z = NATUUR_ZOOM) {
@@ -56,9 +60,10 @@ const omhulling = (ringen) => {
 }
 
 /**
- * De natuurmaat van een route: { natuur, park, bos, compleet, gebieden }.
+ * De natuurmaat van een route: { natuur, park, bebouwd, compleet, gebieden }.
  *  - natuur: deel van de route (0..1) in een natuurgebied of in bos, heide, duin of moeras
- *  - park: deel in een natuurgebied (nationaal park, natuurreservaat, beschermd gebied)
+ *  - park: deel in een natuurgebied (natuurreservaat, beschermd gebied; zie NATUURGEBIED)
+ *  - bebouwd: deel in een woonwijk of op een bedrijventerrein (laag landuse), buiten de natuur
  *  - compleet: false als een tegel niet te laden was
  *  - gebieden: namen van de natuurgebieden waar de route door gaat, langste eerst
  * @param {(z: number, x: number, y: number) => Promise<Array|null>} haalTegel
@@ -76,22 +81,24 @@ export async function natuurLangs(coords, haalTegel, { zoom = NATUUR_ZOOM } = {}
   let compleet = true
   let inNatuur = 0
   let inPark = 0
+  let inBebouwd = 0
   const namen = new Map()
   for (const t of perTegel.values()) {
     const vlakken = await haalTegel(zoom, t.x, t.y)
     if (!vlakken) { compleet = false; continue }
-    const lijst = vlakken.filter((v) => v.type === 'park' || v.type === 'natuurvlak').map((v) => ({ ...v, bb: omhulling(v.ringen) }))
+    const lijst = vlakken.filter((v) => (v.type === 'park' && NATUURGEBIED.has(v.klasse)) || v.type === 'natuurvlak').map((v) => ({ ...v, bb: omhulling(v.ringen) }))
+    const bebouwd = vlakken.filter((v) => v.type === 'bebouwd').map((v) => ({ ...v, bb: omhulling(v.ringen) }))
+    const raakt = (p, v) => !(p[0] < v.bb[0] || p[0] > v.bb[2] || p[1] < v.bb[1] || p[1] > v.bb[3]) && inVlak(p, v.ringen)
     for (const p of t.pts) {
       let natuur = false
       let park = null
       for (const v of lijst) {
-        const [z, w, n, o] = v.bb
-        if (p[0] < z || p[0] > n || p[1] < w || p[1] > o) continue
-        if (!inVlak(p, v.ringen)) continue
+        if (!raakt(p, v)) continue
         natuur = true
         if (v.type === 'park') { park = v; break }
       }
       if (natuur) inNatuur++
+      else if (bebouwd.some((v) => raakt(p, v))) inBebouwd++
       if (park) {
         inPark++
         if (park.naam) namen.set(park.naam, (namen.get(park.naam) || 0) + 1)
@@ -102,7 +109,53 @@ export async function natuurLangs(coords, haalTegel, { zoom = NATUUR_ZOOM } = {}
   return {
     natuur: inNatuur / n,
     park: inPark / n,
+    bebouwd: inBebouwd / n,
     compleet,
     gebieden: [...namen.entries()].sort((a, b) => b[1] - a[1]).filter(([, k]) => k * STAP_M >= 500).map(([naam]) => naam),
   }
+}
+
+/**
+ * Een snelle opzoektabel voor een heel gebied (Ronde 2): laadt de tegels van een omhullende [z, w, n, o] en geeft
+ * soort([lat, lon]) → 'natuur' | 'bebouwd' | null. Voor de planner, die zo vóór het routeren al ziet of een dag
+ * door een stad of door het bos zou gaan (een rechte lijn als eerste schatting).
+ */
+export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_ZOOM } = {}) {
+  const [x0, y0] = tegel([n0, w0], zoom)
+  const [x1, y1] = tegel([z0, o0], zoom)
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > 120) return null // te groot gebied: zonder schatting
+  const vlakken = []
+  const xy = []
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) xy.push([x, y])
+  // acht tegels tegelijk
+  for (let i = 0; i < xy.length; i += 8) {
+    const delen = await Promise.all(xy.slice(i, i + 8).map(([x, y]) => haalTegel(zoom, x, y)))
+    for (const v of delen) if (v) for (const e of v) if ((e.type === 'park' && NATUURGEBIED.has(e.klasse)) || e.type === 'natuurvlak' || e.type === 'bebouwd') vlakken.push({ ...e, bb: omhulling(e.ringen) })
+  }
+  const raakt = (p, v) => !(p[0] < v.bb[0] || p[0] > v.bb[2] || p[1] < v.bb[1] || p[1] > v.bb[3]) && inVlak(p, v.ringen)
+  return {
+    soort(p) {
+      let bebouwd = false
+      for (const v of vlakken) {
+        if (!raakt(p, v)) continue
+        if (v.type !== 'bebouwd') return 'natuur'
+        bebouwd = true
+      }
+      return bebouwd ? 'bebouwd' : null
+    },
+  }
+}
+
+/** Natuur en bebouwd langs een rechte lijn van a naar b (om de stapM meter), met een raster van natuurRaster. */
+export function lijnMaat(a, b, raster, stapM = 400) {
+  const d = Geo.afstand(a, b)
+  const n = Math.max(2, Math.ceil(d / stapM))
+  let natuur = 0
+  let bebouwd = 0
+  for (let i = 0; i <= n; i++) {
+    const s = raster.soort([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n])
+    if (s === 'natuur') natuur++
+    else if (s === 'bebouwd') bebouwd++
+  }
+  return { natuur: natuur / (n + 1), bebouwd: bebouwd / (n + 1) }
 }

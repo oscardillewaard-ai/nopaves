@@ -103,6 +103,7 @@ function highwayVan(p) {
 // Ronde 2 (kampeerplanner): welke landbedekking telt als natuur voor de natuurmaat (kamperen/natuur.js)
 export const NATUUR_LANDCOVER = new Set(['wood', 'wetland', 'sand'])
 export const NATUUR_GRAS = new Set(['heath', 'scrub', 'grassland', 'fell', 'dune'])
+export const BEBOUWD = new Set(['residential', 'suburb', 'neighbourhood', 'quarter', 'commercial', 'industrial', 'retail'])
 
 export function leesOsmTegel(bytes, x, y, idStart = 0, { zoom = TEGEL_ZOOM, lagen = ['transportation', 'landcover', 'poi'], natuur = false } = {}) {
   const N = 2 ** zoom
@@ -216,6 +217,10 @@ export function leesOsmTegel(bytes, x, y, idStart = 0, { zoom = TEGEL_ZOOM, lage
         // alleen met { natuur: true }: vlakken bos, heide, duin, moeras voor de natuurmaat (geen routegraaf)
         const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))
         if (ringen.length) uit.push({ type: 'natuurvlak', id: fid, klasse: p.subclass || p.class, ringen })
+      } else if (natuur && naam === 'landuse' && soort === 3 && BEBOUWD.has(p.class)) {
+        // en bebouwd gebied (woonwijk, bedrijventerrein): "zo weinig mogelijk bewoonde wereld"
+        const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))
+        if (ringen.length) uit.push({ type: 'bebouwd', id: fid, klasse: p.class, ringen })
       } else if (naam === 'landcover' && soort === 3 && p.subclass === 'beach') {
         for (const st of stukken) if (st.length >= 4) uit.push({ type: 'way', id: ++id, tags: { natural: 'beach' }, geometry: st.map(([gx, gy]) => naarLatLon(gx, gy)), bron: 'tegel' })
       }
