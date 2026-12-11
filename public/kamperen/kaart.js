@@ -1,4 +1,4 @@
-// Kampeerplanner: de kaart (Leaflet met de vectorkaart van Nopav.es, zoals in app.js) en wat erop getekend
+// Kampeerplanner: de kaart (Leaflet met de vectorkaart van Paadjes, zoals in app.js) en wat erop getekend
 // wordt: slaapplekken, de basisroute, de dagen per ondergrond, nachten, start en eind. Kleuren en diktes alleen
 // uit de tokens (tokens.css, kaarttokens.js).
 

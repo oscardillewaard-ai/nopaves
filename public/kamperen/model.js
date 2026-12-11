@@ -157,7 +157,7 @@ export function migreer(ruw) {
   return nieuweTocht(ruw)
 }
 
-export const OPSLAG = 'nopaves.tocht.v1'
+export const OPSLAG = 'paadjes.tocht.v1'
 
 /** Bewaren in localStorage (opslag = window.localStorage of een nep-object in tests). */
 export function bewaar(t, opslag) {

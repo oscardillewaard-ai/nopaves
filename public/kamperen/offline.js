@@ -6,7 +6,7 @@
 // Bewust niet: kaarttegels van anderen in bulk downloaden. De achtergrondkaart werkt offline alleen voor wat de
 // browser al heeft; voor onderweg is er de GPX (in een app met offline kaarten) en de reisgids (afdrukken).
 
-export const OFFLINE_CACHE = 'nopaves-tochten'
+export const OFFLINE_CACHE = 'paadjes-tochten'
 export const VERSIE = 1
 
 const rond = (x, d = 5) => (Number.isFinite(x) ? Math.round(x * 10 ** d) / 10 ** d : x)

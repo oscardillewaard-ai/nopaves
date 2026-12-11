@@ -1,4 +1,4 @@
-// De kaart van Nopav.es (huisstijl Veldboek): vectortegels van OpenFreeMap (OpenMapTiles-schema) in een
+// De kaart van Paadjes (huisstijl Veldboek): vectortegels van OpenFreeMap (OpenMapTiles-schema) in een
 // eigen stijl voor MapLibre. Een aardse, rustige grond met een vleug korrel op de natuur, asfalt licht en
 // effen, en wat onverhard is (paden, karrensporen, wegen met surface=unpaved) gestippeld in veenbruin. Zo
 // laat de kaart zelf zien waar je wilt lopen, en blijft de route het meest opvallende op het scherm.

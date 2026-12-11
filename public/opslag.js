@@ -24,6 +24,8 @@ export const KLAAR_SLEUTEL = 'paadjes.overgezet'
 export function zetSleutelsOver(opslag) {
   const gedaan = []
   try {
+    // maar één keer: wat je daarna in Paadjes weggooit, komt niet terug uit de oude sleutel
+    if (opslag.getItem(KLAAR_SLEUTEL) !== null) return gedaan
     for (const [oud, nieuw] of Object.entries(SLEUTELS)) {
       const waarde = opslag.getItem(oud)
       if (waarde === null || opslag.getItem(nieuw) !== null) continue
@@ -37,11 +39,11 @@ export function zetSleutelsOver(opslag) {
   return gedaan
 }
 
-/** Lees een nieuwe sleutel, met de oude als terugval (voor als kopiëren niet lukte). */
+/** Lees een nieuwe sleutel, met de oude als terugval (alleen zolang het overzetten niet gelukt is). */
 export function lees(opslag, nieuw) {
   try {
     const v = opslag.getItem(nieuw)
-    if (v !== null) return v
+    if (v !== null || opslag.getItem(KLAAR_SLEUTEL) !== null) return v
     const oud = Object.keys(SLEUTELS).find((k) => SLEUTELS[k] === nieuw)
     return oud ? opslag.getItem(oud) : null
   } catch {
@@ -49,9 +51,15 @@ export function lees(opslag, nieuw) {
   }
 }
 
-/** Kopieer de inhoud van oude caches naar de nieuwe naam (alleen wat er nog niet in staat). */
-export async function zetCachesOver(cacheOpslag = globalThis.caches) {
+export const CACHES_KLAAR = 'paadjes.cachesOvergezet'
+
+/**
+ * Kopieer de inhoud van oude caches naar de nieuwe naam (alleen wat er nog niet in staat), één keer: een tocht
+ * die je daarna offline weghaalt, komt niet terug. Het vinkje staat in localStorage (opslag).
+ */
+export async function zetCachesOver(cacheOpslag = globalThis.caches, opslag = globalThis.localStorage) {
   if (!cacheOpslag) return 0
+  try { if (opslag && opslag.getItem(CACHES_KLAAR) !== null) return 0 } catch { /* geen opslag: gewoon kopiëren */ }
   let n = 0
   for (const [oud, nieuw] of Object.entries(CACHES)) {
     if (!(await cacheOpslag.has(oud))) continue
@@ -63,5 +71,6 @@ export async function zetCachesOver(cacheOpslag = globalThis.caches) {
       if (antwoord) { await naar.put(verzoek, antwoord); n++ }
     }
   }
+  try { if (opslag) opslag.setItem(CACHES_KLAAR, '1') } catch { /* volgende keer opnieuw, er komt niets dubbel */ }
   return n
 }

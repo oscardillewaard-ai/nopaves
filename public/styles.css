@@ -1,4 +1,4 @@
-/* Nopav.es: vorm en plaats van alles. Alle kleuren, letters, randen, hoeken, schaduwen en bewegingen
+/* Paadjes: vorm en plaats van alles. Alle kleuren, letters, randen, hoeken, schaduwen en bewegingen
    komen uit tokens.css (en voor de kaart uit kaarttokens.js). Hier geen losse waarden meer. */
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overscroll-behavior-y: contain; }
@@ -506,14 +506,11 @@ button, .veld select, .veld input, .zoek input, kbd, .twijfels canvas, .tip, .pr
 .fout, .melding { border-width: var(--lijn); }
 .stapper button.nu .stapnr { box-shadow: 0 0 0 4px var(--nadruk-ring); }
 
-/* kop: het woordmerk zoals het logo: 'pav' in inkt-3, doorgestreept met een licht oplopend pad in heide.
-   De rand in de paginakleur snijdt het pad los uit de letters, zodat het ook zonder kleurzien te zien is. */
+/* kop: het woordmerk paadj.es, de punt in de routekleur van het thema (>= 3:1 op de pagina, zie themacontrast.mjs) */
 header { background: var(--pagina); color: var(--inkt); border-bottom: 0; }
 h1, .wm { font-family: var(--kop); font-weight: 700; text-transform: none; letter-spacing: -.02em; line-height: .82; color: var(--inkt); text-shadow: none; white-space: nowrap; }
 h1 { font-size: 32px; margin: 2px 0 6px; }
-.wm .pav { position: relative; display: inline-block; color: var(--inkt-3); }
-.wm .pav::after { content: ''; position: absolute; left: -3%; right: -3%; top: 50%; height: .07em; border-radius: .035em;
-                  background: var(--heide); box-shadow: var(--woordmerk-rand); transform: rotate(-4deg); }
+.wm .punt { color: var(--route); }
 header .sub { color: var(--inkt-2); text-shadow: none; font: 500 13px/1.3 var(--tekst); }
 header button.klein { background: transparent; border-color: transparent; color: var(--inkt); }
 @media (hover: hover) { header button.klein:hover { background: var(--knop); } }
@@ -825,3 +822,9 @@ html[data-modus="kamperen"] .app, html[data-modus="kamperen"] .overslaan { visib
               border: var(--lijn) solid var(--lijn-kleur); border-radius: var(--hoek); background: var(--vlak); color: var(--inkt); font: var(--bediening); }
 .aanpasknop[aria-expanded="true"] { background: var(--knop); }
 .plankaart.aanpassen { margin-top: 8px; border-top: 0; padding-top: 0; }
+
+/* Paadjes: de eenmalige aankondiging van de nieuwe naam; iets om te lezen, dus een vlak zonder kader */
+.aankondiging { background: var(--vlak-2); border-radius: var(--hoek-vlak); padding: var(--r-3) var(--r-3) var(--r-2); margin: 0 0 var(--r-3); }
+.aankondiging p { margin: 0; font: 400 15px/1.45 var(--tekst); color: var(--inkt); }
+.aankondiging b { display: block; font: 600 18px/1.25 var(--kop); margin-bottom: 2px; }
+.aankondiging .meldingvoet { margin-top: var(--r-2); }

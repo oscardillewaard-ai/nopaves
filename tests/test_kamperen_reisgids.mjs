@@ -54,7 +54,7 @@ test('gids: voorpagina, een pagina per dag, slaapplekken met bron, en eerlijk on
   // boekingslijst op de voorpagina, met status
   assert.match(h, /<td>1<br>vr 11 jun<\/td><td>De Boshoek<br>Groene Boekje<\/td><td><span class="status status--open">open<\/span>/)
   assert.match(h, /<td>bevestigd<\/td>/)
-  assert.match(h, /Gemaakt met Nopav.es op zaterdag 1 mei 2027\./)
+  assert.match(h, /Gemaakt met Paadjes op zaterdag 1 mei 2027\./)
   assert.doesNotMatch(h, /<Heide>/) // alles ontsnapt
 })
 
@@ -65,7 +65,7 @@ test('gids: alleen tokens, geen losse kleuren of externe scripts', () => {
   assert.doesNotMatch(stijl, /font-family:\s*['"A-Z]/) // letters alleen via var(--kop) en var(--tekst)
   assert.doesNotMatch(h, /<script/i)
   assert.doesNotMatch(h, /<base/) // zonder basisUrl geen base
-  assert.match(h, /<p>Gemaakt met Nopav.es.<\/p>/)
+  assert.match(h, /<p>Gemaakt met Paadjes.<\/p>/)
 })
 
 test('gids zonder datum en zonder nachten', () => {

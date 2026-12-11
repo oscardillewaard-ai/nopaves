@@ -1,6 +1,7 @@
 // Onverhard: de interface. Plain JS zonder build-stap, net als Parkenjacht.
 // De rekenkern staat in kern.js, de bronnen en de planner in bronnen.js.
 
+import { AANKONDIGING } from './overstap.js' // eerst: oude opslag naar de nieuwe namen (Nopav.es → Paadjes)
 import * as K from './kern.js'
 import { maakSheet } from './sheet.js'
 import * as Teller from './teller.js'
@@ -13,17 +14,17 @@ import * as Modus from './modus.js'
 import { voorafOphalen, zetGraafSoort, haalTegels, bekijkRoute, haalOpeningstijden, importeerGpx, pasRouteAan, routeNaarStation, zoekOmwegen, maakPlan, luchtfotoUrl, details, zoekPlaats } from './bronnen.js'
 
 /* global L */
-const SLEUTEL = 'onverhard.v1'
+const SLEUTEL = 'paadjes.v1'
 // UX fase 2: de plankaart is de standaard; de oude interface blijft (tijdelijk) bereikbaar met ?ui=oud.
 const UI_NIEUW = new URLSearchParams(location.search).get('ui') !== 'oud'
-// A naar B: welke router standaard. 'auto' = de Nopave-router waar de vooraf bewerkte graaf het gebied dekt
-// (regio Delft), daarbuiten en bij fouten BRouter. ?router=nopave of ?router=brouter dwingt er een af (de oude
-// naam ?router=eigen werkt ook). Zie docs/nopave-router/README.md.
-const STANDAARD_ROUTER = 'auto' // v1.2.0: binnen de vooraf bewerkte graaf de Nopave-router, daarbuiten BRouter
-/** ?router=nopave | brouter | auto; ?router=eigen is de oude naam van nopave. */
+// A naar B: welke router standaard. 'auto' = de Paadjes-router waar de vooraf bewerkte graaf het gebied dekt,
+// daarbuiten en bij fouten BRouter. ?router=paadjes of ?router=brouter dwingt er een af. De oude namen
+// ?router=nopave en ?router=eigen werken ook (gedeelde links); intern heet hij nog 'nopave'. Zie docs/nopave-router/README.md.
+const STANDAARD_ROUTER = 'auto' // v1.2.0: binnen de vooraf bewerkte graaf de Paadjes-router, daarbuiten BRouter
+/** ?router=paadjes | brouter | auto; ?router=nopave en ?router=eigen zijn oude namen van paadjes. */
 const routerKeuze = () => {
   const q = new URLSearchParams(location.search).get('router')
-  if (q === 'eigen') return 'nopave'
+  if (q === 'eigen' || q === 'paadjes') return 'nopave'
   return ['nopave', 'brouter', 'auto'].includes(q) ? q : STANDAARD_ROUTER
 }
 // De vooraf bewerkte routegraaf (regio Delft). 'vooraf' = blokken gebruiken binnen de regio (buiten de
@@ -313,7 +314,7 @@ for (const soort of ['wheel', 'touchstart', 'mousedown', 'dblclick']) kaart.getC
 // zoomknoppen rechtsonder, met Nederlandse namen (op een aanraakscherm verbergt de css ze: knijpen werkt daar)
 L.control.zoom({ position: 'bottomright', zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(kaart)
 kaart.attributionControl.setPrefix('<a href="https://leafletjs.com" title="Kaartbibliotheek Leaflet">Leaflet</a>')
-// De kaart van Nopav.es (vectortegels met MapLibre, stijl in kaartstijl.js). Zonder WebGL, of als de tegels niet laden, blijft de
+// De kaart van Paadjes (vectortegels met MapLibre, stijl in kaartstijl.js). Zonder WebGL, of als de tegels niet laden, blijft de
 // gewone OpenStreetMap-kaart over.
 let korrelLaag = null
 kaartStijlNu = kaartNu()
@@ -598,7 +599,7 @@ function meldingInBeeld() {
 /** De bronnen zoals een hardloper ze kent. */
 const BRON_GEWOON = {
   BRouter: 'De routeplanner (BRouter)',
-  'de Nopave-router': 'De routeplanner',
+  'de Paadjes-router': 'De routeplanner',
   'OpenStreetMap (Overpass)': 'OpenStreetMap',
   'OpenStreetMap-kaarttegels (OpenFreeMap)': 'De kaart (OpenFreeMap)',
   'de officiële kaart (PDOK)': 'De officiële kaart (PDOK)',
@@ -2009,7 +2010,7 @@ function tekenOpties() {
     if (o.kaartje > 50) regel += ` · ${km(o.kaartje)} met toegangskaart`
     const titel = o.ingelezen ? veilig(o.ingelezen) : o.station ? `→ ${veilig(o.station)}</b> · ${nl(o.km)} km<b>` : `${nl(o.km)} km${i === 0 && uitslag.opties.length > 1 ? '</b> · aanbevolen<b>' : ''}`
     const letter = UI_NIEUW && o.station ? String(i + 1) : o.naam
-    kies.innerHTML = `<span class="letter">${letter}</span><span><b>${titel}</b><small>${regel}</small></span><span class="badge ${scoreKlasse(o.score)}" title="Nopav.es-score: ${veilig(o.label)}">${o.score}</span>`
+    kies.innerHTML = `<span class="letter">${letter}</span><span><b>${titel}</b><small>${regel}</small></span><span class="badge ${scoreKlasse(o.score)}" title="Paadjes-score: ${veilig(o.label)}">${o.score}</span>`
     // in de nieuwe interface zie je alleen de letter en de score; zeg dan voluit wat het is
     if (UI_NIEUW) kies.setAttribute('aria-label', o.station ? `Route ${letter} naar ${o.station}, ${nl(o.km)} km, score ${o.score}` : `Route ${letter}, ${nl(o.km)} km, score ${o.score}`)
     kies.addEventListener('click', () => kiesRoute(i))
@@ -2255,7 +2256,7 @@ function tekenKern() {
   const vl = voorlopig() ? ' · <i class="voorlopig">voorlopig</i>' : ''
   el('kern').innerHTML =
     (laadt().length ? `<p class="laadregel" id="laadregel"><span class="piekloop" aria-hidden="true">${ico('loper')}</span><span>Nog bezig: ${veilig(laadt().join(', '))}</span><button type="button" class="klein" id="laadStop">Stop</button></p>` : '') +
-    `<div class="score ${scoreKlasse(plan.score)}"><b>${plan.score}</b><span>Nopav.es-score · ${veilig(plan.label)}${vl}</span></div>` +
+    `<div class="score ${scoreKlasse(plan.score)}"><b>${plan.score}</b><span>Paadjes-score · ${veilig(plan.label)}${vl}</span></div>` +
     `<p class="waarom"><b>Waarom</b> ${veilig(waaromTekst(plan.analyse, plan.score))}</p>` +
     (tijdTekst() ? `<p class="tijdregel" id="tijdregel">${veilig(tijdTekst())}</p>` : '') +
     strookHtml() +
@@ -2447,8 +2448,8 @@ el('gpx').addEventListener('click', () => {
   const nu = new Date()
   const stempel = nu.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')
   const station = keuze().station
-  const naam = station ? `Nopav.es → ${station}` : `onverhard-${stempel}-route-${plan.naam}`
-  const url = URL.createObjectURL(new Blob([K.maakGpx(plan.traject, naam, nu, `Nopav.es-score ${plan.score} (${plan.label}), ${ondergrondTekst(aandelen(plan.analyse))}`)], { type: 'application/gpx+xml' }))
+  const naam = station ? `Paadjes → ${station}` : `paadjes-${stempel}-route-${plan.naam}`
+  const url = URL.createObjectURL(new Blob([K.maakGpx(plan.traject, naam, nu, `Paadjes-score ${plan.score} (${plan.label}), ${ondergrondTekst(aandelen(plan.analyse))}`)], { type: 'application/gpx+xml' }))
   const a = document.createElement('a')
   a.href = url
   a.download = naam.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') + '.gpx'
@@ -2564,7 +2565,7 @@ document.addEventListener('keydown', (e) => {
 })
 
 // ---------- Bewaarde routes (in de browser) ----------
-const BEWAARD = 'onverhard.routes'
+const BEWAARD = 'paadjes.routes'
 function bewaardeRoutes() {
   try {
     return JSON.parse(localStorage.getItem(BEWAARD) || '[]')
@@ -3024,7 +3025,7 @@ el('hulp').addEventListener('click', (e) => {
 // onder "Meer" en houden hun eigen stappenplan. De oude interface blijft bereikbaar met ?ui=oud.
 const VAST = new Set(['rondje', 'station', 'route'])
 const ZICHTBAAR = new Set(['rondje', 'route']) // op het spoor; de rest (station, tekenen, ...) onder Meer
-const SOORT_SLEUTEL = 'nopaves.soort'
+const SOORT_SLEUTEL = 'paadjes.soort'
 const PLANTEKST = { rondje: 'Plan rondje', station: 'Zoek routes naar stations', route: 'Plan route' }
 let binnen = null // {naam, ring: [[lat, lon], ...], bron}: Rondjes in dit gebied (UX fase 3)
 let startNaam = '' // hoe de start heet in de startregel: Mijn locatie, een zoektreffer, of op de kaart
@@ -3616,6 +3617,16 @@ function startNieuweUi() {
     el('voorkeuren').showModal()
   })
   el('voorkeurenDicht').addEventListener('click', () => el('voorkeuren').close())
+  // eenmalig: Nopav.es heet nu Paadjes (alleen voor wie de app al gebruikte; zie overstap.js)
+  try {
+    if (localStorage.getItem(AANKONDIGING) === '1') {
+      localStorage.setItem(AANKONDIGING, 'gezien')
+      el('aankondiging').hidden = false
+    }
+  } catch { /* geen opslag: geen aankondiging */ }
+  const aankondigingWeg = () => { el('aankondiging').hidden = true; el('paneel').focus({ preventScroll: true }) }
+  el('aankondigingDicht').addEventListener('click', aankondigingWeg)
+  el('aankondigingThema').addEventListener('click', () => { aankondigingWeg(); el('voorkeurregel').click() })
   el('voorkeuren').addEventListener('click', (e) => {
     if (e.target === el('voorkeuren')) el('voorkeuren').close()
   })
@@ -3732,6 +3743,7 @@ telWijzigingen() // beginstand van de voorkeuren, zonder te tellen
 
 // voor de end-to-end-test
 window.onverhard = { krijgPlan: () => plan && { ...plan, opties: uitslag.opties, vlakken: uitslag.vlakken, kies: kiesRoute }, kaart, sheet, uitslag: () => uitslag, binnen: () => binnen, meting: Meting, bezig: () => !!stopper, eersteMs: () => eersteMs }
+window.paadjes = window.onverhard // de nieuwe naam; de tests en oude scripts gebruiken window.onverhard
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {})

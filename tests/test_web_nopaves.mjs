@@ -238,7 +238,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   }
   // GPX-naam
   const [download] = await Promise.all([sp.waitForEvent('download'), sp.locator('#gpx').click()])
-  assert.match(download.suggestedFilename(), /^Nopav\.es-.*\.gpx$/)
+  assert.match(download.suggestedFilename(), /^Paadjes-.*\.gpx$/)
   const gpx = (await import('node:fs')).readFileSync(await download.path(), 'utf8')
   assert.match(gpx, /<name>Nopav\.es → /)
   assert.deepEqual(sf, [], 'geen paginafouten')
@@ -336,7 +336,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await w.locator('#gebruik summary').click()
   const tabel = await w.locator('#gebruiktabel').textContent()
   for (const t of ['app geopend', 'plannen gestart', 'plannen klaar']) assert.ok(tabel.includes(t), `teller: ${t} in ${tabel}`)
-  const log = await w.evaluate(() => JSON.parse(localStorage.getItem('nopaves.log')))
+  const log = await w.evaluate(() => JSON.parse(localStorage.getItem('paadjes.log')))
   const start = log.find((r) => r.ev === 'plan_start')
   assert.equal(start.d.start, 'gps', 'plan_start weet dat de start van gps kwam')
   assert.ok(log.find((r) => r.ev === 'plan_done').d.ms > 0)
@@ -455,7 +455,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await q.waitForTimeout(2500)
   assert.ok(await q.locator('#resultaat').isHidden(), 'nooit automatisch plannen bij openen')
   assert.equal(planVerzoeken, 0, 'geen planverzoeken bij openen')
-  assert.ok(!(await q.evaluate(() => (JSON.parse(localStorage.getItem('nopaves.log') || '[]')).some((r) => r.ev === 'plan_start'))), 'niet gepland bij openen')
+  assert.ok(!(await q.evaluate(() => (JSON.parse(localStorage.getItem('paadjes.log') || '[]')).some((r) => r.ev === 'plan_start'))), 'niet gepland bij openen')
   if (mobiel) {
     const pk = await q.evaluate(() => ({ stand: window.onverhard.sheet.stand(), knop: document.getElementById('planKnop').getBoundingClientRect().bottom, h: innerHeight }))
     assert.equal(pk.stand, 'piek', 'de plankaart staat in de piek')
@@ -564,7 +564,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   await q.locator('#toast button', { hasText: 'Naam wijzigen' }).click()
   await q.locator('#toast input').fill('Mijn testrondje')
   await q.locator('#toast button[type="submit"]').click()
-  assert.equal(await q.evaluate(() => JSON.parse(localStorage.getItem('onverhard.routes'))[0].naam), 'Mijn testrondje')
+  assert.equal(await q.evaluate(() => JSON.parse(localStorage.getItem('paadjes.routes'))[0].naam), 'Mijn testrondje')
   await q.locator('#deel').click()
   await q.waitForTimeout(300)
   assert.ok(/Gekopieerd/.test(await q.locator('#deel').textContent()) || await q.locator('#toast .kopieervak').isVisible(), 'link gekopieerd of zichtbaar om te kopiëren')
@@ -583,9 +583,9 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.match(await q.locator('#mijnplek').textContent(), /Mijn testrondje/)
   await q.locator('#bewaardlijst li button.klein').first().click()
   assert.match(await q.locator('#toast').textContent(), /Verwijderd/)
-  assert.equal(await q.evaluate(() => JSON.parse(localStorage.getItem('onverhard.routes')).length), 0)
+  assert.equal(await q.evaluate(() => JSON.parse(localStorage.getItem('paadjes.routes')).length), 0)
   await q.locator('#toast button', { hasText: 'Ongedaan maken' }).click()
-  assert.equal(await q.evaluate(() => JSON.parse(localStorage.getItem('onverhard.routes'))[0].naam), 'Mijn testrondje', 'ongedaan maken zet hem terug')
+  assert.equal(await q.evaluate(() => JSON.parse(localStorage.getItem('paadjes.routes'))[0].naam), 'Mijn testrondje', 'ongedaan maken zet hem terug')
   // Tekenen onder Meer houdt het eigen stappenplan
   await q.locator('#mijnKnop').click()
   await q.locator('[data-soort="meer"]').click()
@@ -669,7 +669,7 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.equal(await m.locator('#afstandnoot').textContent(), '60 min ≈ 10,0 km', 'toon beide')
   await m.locator('#kmPlus').click()
   assert.equal(await m.locator('#afstandnoot').textContent(), '65 min ≈ 10,8 km')
-  assert.equal(await m.evaluate(() => JSON.parse(localStorage.getItem('onverhard.v1')).km), 10.8, 'de planner krijgt km = minuten ÷ tempo')
+  assert.equal(await m.evaluate(() => JSON.parse(localStorage.getItem('paadjes.v1')).km), 10.8, 'de planner krijgt km = minuten ÷ tempo')
   await m.locator('#kmEenheid').click()
   assert.equal(await m.locator('#kmEenheid').textContent(), 'km')
   assert.match(await m.locator('#afstandnoot').textContent(), /^11 km ≈ 66 min$/)
@@ -1091,6 +1091,52 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.deepEqual(tf, [], 'geen paginafouten')
   await tc.close()
   stap('thema\'s: oude keuze wordt Bos, zes thema\'s in de voorkeuren, Kaart donker apart, snelknoppen Tent en Zon (heen en terug), bewaard, automatisch volgt donker en meer contrast')
+}
+
+// ---- Paadjes: de overstap (oude opslag gaat mee, eenmalige aankondiging); via de knoppen ----
+{
+  const opties = mobiel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }
+  const oc = await browser.newContext(opties)
+  // iemand die Nopav.es al gebruikte: instellingen en de lokale teller onder de oude namen
+  await oc.addInitScript(() => {
+    if (sessionStorage.getItem('gezet')) return
+    localStorage.setItem('onverhard.v1', JSON.stringify({ km: 12 }))
+    localStorage.setItem('nopaves.log', JSON.stringify([{ t: 1, ev: 'start', d: {} }]))
+    sessionStorage.setItem('gezet', '1')
+  })
+  const o = await oc.newPage()
+  const of = []
+  o.on('pageerror', (e) => of.push('PAGEERROR ' + e.message))
+  await o.goto(basis)
+  await o.waitForSelector('#aankondiging:not([hidden])')
+  assert.equal(await o.locator('#aankondigingKop').textContent(), 'Nopav.es heet nu Paadjes')
+  assert.equal(await o.title(), 'Paadjes')
+  assert.equal(await o.locator('h1.wm').getAttribute('aria-label'), 'Paadjes')
+  const opgeslagen = await o.evaluate(() => [localStorage.getItem('paadjes.v1'), localStorage.getItem('onverhard.v1'), JSON.parse(localStorage.getItem('paadjes.log')).length >= 1])
+  assert.equal(JSON.parse(opgeslagen[0]).km, 12, 'instellingen meegekomen')
+  assert.ok(opgeslagen[1], 'de oude sleutel blijft staan')
+  assert.ok(opgeslagen[2], 'de teller is meegekomen')
+  await o.locator('#aankondigingThema').click()
+  assert.ok(await o.locator('#voorkeuren').isVisible(), 'Thema kiezen opent de voorkeuren')
+  assert.ok(await o.locator('#themakeuze .themaknop').first().isVisible())
+  assert.ok(await o.locator('#aankondiging').isHidden())
+  await o.locator('#voorkeurenDicht').click()
+  // eenmalig: na herladen niet meer
+  await o.reload()
+  await o.waitForSelector('#startregel')
+  await o.waitForTimeout(500)
+  assert.ok(await o.locator('#aankondiging').isHidden(), 'de aankondiging komt maar één keer')
+  // een nieuwe gebruiker krijgt hem niet
+  const nc = await browser.newContext(opties)
+  const n = await nc.newPage()
+  await n.goto(basis)
+  await n.waitForSelector('#startregel')
+  await n.waitForTimeout(500)
+  assert.ok(await n.locator('#aankondiging').isHidden(), 'geen aankondiging voor wie Nopav.es niet kende')
+  await nc.close()
+  assert.deepEqual(of, [], 'geen fouten op de pagina')
+  await oc.close()
+  stap('overstap: instellingen en teller mee onder de nieuwe naam, oude blijven staan; aankondiging eenmalig, Thema kiezen opent de voorkeuren')
 }
 
 // ---- Paadjes: de route door de app (docs/paadjes/WORKFLOW.md, punten 2 t/m 6); via de knoppen ----

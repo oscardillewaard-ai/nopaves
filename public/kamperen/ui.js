@@ -1,6 +1,7 @@
 // Kampeerplanner: de interface. Toestand, knoppen (data-actie), toetsenbord, kaart en opslag. Het rekenwerk
 // zit in de modules zonder DOM (planner.js, etappes.js, slaapplekken.js, ...); de HTML in paneel.js.
 
+import { cachesKlaar } from '../overstap.js' // eerst: oude opslag naar de nieuwe namen
 import * as Weergave from '../weergave.js'
 import * as M from './model.js'
 import * as S from './slaapplekken.js'
@@ -30,7 +31,8 @@ const INGEBED = new URLSearchParams(location.search).get('ingebed') === '1' && w
 const $ = (s, r = document) => r.querySelector(s)
 const params = new URLSearchParams(location.search)
 const GRAAF = params.get('graaf') || 'nl'
-const ROUTER = params.get('router') || 'auto'
+// ?router=paadjes is de nieuwe naam; intern (en in oude links) heet de router 'nopave'
+const ROUTER = ({ paadjes: 'nopave', eigen: 'nopave' })[params.get('router')] || params.get('router') || 'auto'
 zetGraafSoort(GRAAF === 'nl' ? 'nl' : 'regio')
 const routeer = maakRouteer({ graaf: GRAAF, router: ROUTER })
 const statusVan = (p, d) => openOp(p.open, d)
@@ -101,7 +103,7 @@ function bewaar() {
   naarApp({ hash })
 }
 function naarApp(bericht) {
-  if (INGEBED) window.parent.postMessage({ type: 'nopaves', ...bericht }, location.origin)
+  if (INGEBED) window.parent.postMessage({ type: 'paadjes', ...bericht }, location.origin)
 }
 const momentopname = () => ({ trip: structuredClone(st.trip), etappes: st.etappes.slice(), fase: st.fase, voorstel: st.voorstel, keuze: st.keuze, dagNu: st.dagNu })
 function onthoud() {
@@ -189,6 +191,7 @@ async function laadOffline() {
   if (!('caches' in window)) return false
   const link = offlineLink()
   try {
+    await cachesKlaar
     const r = await (await caches.open(Off.OFFLINE_CACHE)).match(offlineUrl(link))
     const data = r ? await r.json() : null
     const uit = Off.pakUit(data, link, st.etappes.length)
@@ -979,7 +982,7 @@ function boekRijen() {
   return rijen.map((r) => ({ ...r, i: nachtIndex[r.nachten[0] - 1] }))
 }
 
-const CHECK = 'nopaves.checklist.v1'
+const CHECK = 'paadjes.checklist.v1'
 function afgevinkt() {
   try { return new Set(JSON.parse(localStorage.getItem(CHECK)) || []) } catch { return new Set() }
 }

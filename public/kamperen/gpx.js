@@ -71,8 +71,8 @@ export function maakTochtGpx(trip, { naam = trip?.naam || 'Kampeertocht', dag = 
     return `<trk><name>${esc(kop)}</name><number>${e.dag ?? i + 1}</number><trkseg>${lijn.map(pt).join('')}</trkseg></trk>`
   })
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="nopaves-planner" xmlns="http://www.topografix.com/GPX/1/1">
-<metadata><name>${esc(titel)}</name><desc>Gemaakt met Nopav.es. Kaartdata © OpenStreetMap-bijdragers (ODbL). Openingsperiodes volgens de genoemde bron: controleer ze vooraf.</desc></metadata>
+<gpx version="1.1" creator="paadjes" xmlns="http://www.topografix.com/GPX/1/1">
+<metadata><name>${esc(titel)}</name><desc>Gemaakt met Paadjes. Kaartdata © OpenStreetMap-bijdragers (ODbL). Openingsperiodes volgens de genoemde bron: controleer ze vooraf.</desc></metadata>
 ${wp.map(wpt).join('\n')}
 ${tracks.join('\n')}
 </gpx>

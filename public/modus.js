@@ -88,7 +88,7 @@ export function naarApp(soort = null, { geschiedenis = true } = {}) {
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || !vak || e.source !== vak.contentWindow) return
   const d = e.data
-  if (!d || d.type !== 'nopaves') return
+  if (!d || (d.type !== 'paadjes' && d.type !== 'nopaves')) return // 'nopaves': een oudere ingebedde versie
   if (typeof d.hash === 'string') {
     kampHash = d.hash
     if (isKamperen()) history.replaceState(history.state, '', kampUrl())

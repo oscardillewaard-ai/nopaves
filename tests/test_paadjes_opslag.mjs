@@ -25,6 +25,15 @@ test('opslag: een nieuwe waarde wordt nooit overschreven, en twee keer draaien v
   assert.deepEqual(zetSleutelsOver(o), [])
 })
 
+test('opslag: wat je na de overstap weggooit, komt niet terug uit de oude sleutel', () => {
+  const o = nepOpslag({ 'nopaves.tocht.v1': '{"d":1}' })
+  assert.deepEqual(zetSleutelsOver(o), ['nopaves.tocht.v1'])
+  o.removeItem('paadjes.tocht.v1') // tocht gewist in Paadjes
+  assert.deepEqual(zetSleutelsOver(o), [], 'tweede keer: niets')
+  assert.equal(o.getItem('paadjes.tocht.v1'), null)
+  assert.equal(lees(o, 'paadjes.tocht.v1'), null, 'ook lezen valt niet terug op de oude')
+})
+
 test('opslag: zonder werkende opslag geen fout, en lezen valt terug op de oude sleutel', () => {
   const kapot = { getItem: () => { throw new Error('geblokkeerd') }, setItem: () => { throw new Error('geblokkeerd') } }
   assert.deepEqual(zetSleutelsOver(kapot), [])
@@ -40,9 +49,12 @@ test('opslag: offline tochten gaan mee naar de nieuwe cache', async () => {
   const nep = { has: async (n) => winkels.has(n), open: async (n) => { if (!winkels.has(n)) winkels.set(n, cache()); return winkels.get(n) } }
   const oud = await nep.open('nopaves-tochten')
   await oud.put('tocht-1', 'inhoud')
-  assert.equal(await zetCachesOver(nep), 1)
+  const o = nepOpslag()
+  assert.equal(await zetCachesOver(nep, o), 1)
   assert.equal(await (await nep.open('paadjes-tochten')).match('tocht-1'), 'inhoud')
-  assert.equal(await zetCachesOver(nep), 0, 'tweede keer niets meer')
+  assert.equal(await zetCachesOver(nep, o), 0, 'tweede keer niets meer')
+  // ook zonder vinkje (geen opslag) komt er niets dubbel
+  assert.equal(await zetCachesOver(nep, null), 0)
   assert.equal(await zetCachesOver(undefined), 0)
 })
 
