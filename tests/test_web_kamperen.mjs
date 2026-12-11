@@ -538,7 +538,9 @@ await pl.context().close()
   await kp.click('[data-actie="kant-lopen"]')
   await kp.waitForSelector('[data-actie="dag"]')
   assert.equal(await kp.locator('[data-actie="dag"]').count(), t.nachten + 1, 'de planner heeft dezelfde dagen')
-  assert.match(await kp.locator('.dagen').textContent(), new RegExp(t.begin.naam.replace(/^Station /, '').split(' ')[0]), 'begin van de tocht')
+  // de namen van begin en eind komen een tel na de dagen (eerst staat er even "Start → Eind")
+  const beginNaam = t.begin.naam.replace(/^Station /, '').split(' ')[0]
+  await kp.waitForFunction((naam) => (document.querySelector('.dagen') || {}).textContent?.includes(naam), beginNaam, { timeout: 15000 })
   await kTab.waitForFunction(() => /#tocht=/.test(location.href), null, { timeout: 5000 }) // nu is het jouw tocht
   stap('kant-en-klare tochten: link naar een tocht, en "Deze tocht lopen" zet hem in de planner')
   // fout: de tochten laden niet
