@@ -1,0 +1,566 @@
+{
+ "bron": "Geofabrik netherlands-latest.osm.pbf, 11 dec 2026 (workflow packraft-meting, run 48851433168)",
+ "waterlijnen_km": {
+  "ditch": 16338.7,
+  "canal": 10427.4,
+  "stream": 9315.6,
+  "drain": 5034.3,
+  "river": 3429.3,
+  "fairway": 2979.2,
+  "tidal_channel": 228.3
+ },
+ "waterlijnen_aantal": {
+  "ditch": 117852,
+  "stream": 54870,
+  "drain": 33201,
+  "canal": 20306,
+  "river": 2175,
+  "fairway": 1258,
+  "tidal_channel": 720
+ },
+ "vaarrecht_km": {
+  "boat": {
+   "yes (canal)": 1796.0,
+   "yes (river)": 1103.7,
+   "yes (fairway)": 461.9,
+   "no (canal)": 216.2,
+   "no (stream)": 145.9,
+   "no (river)": 142.1,
+   "no (ditch)": 68.2,
+   "yes (ditch)": 57.4,
+   "no (drain)": 51.5,
+   "yes (tidal_channel)": 12.3,
+   "yes (drain)": 6.6,
+   "private (canal)": 2.2,
+   "yes (stream)": 0.7,
+   "unknown (canal)": 0.6,
+   "private (stream)": 0.4,
+   "kayak (canal)": 0.4,
+   "permissive (canal)": 0.3,
+   "private (fairway)": 0.2,
+   "destination (canal)": 0.2
+  },
+  "CEMT": {
+   "0 (canal)": 1315.0,
+   "0 (fairway)": 719.2,
+   "II (canal)": 718.4,
+   "Va (fairway)": 646.1,
+   "Va (canal)": 538.8,
+   "Va (river)": 482.8,
+   "IV (canal)": 367.7,
+   "0 (river)": 325.3,
+   "Vb (fairway)": 322.5,
+   "VIc (river)": 262.2,
+   "I (canal)": 246.9,
+   "VIb (canal)": 244.6,
+   "II (fairway)": 197.5,
+   "VIb (fairway)": 188.2,
+   "VIc (fairway)": 177.2,
+   "VIc (canal)": 151.3,
+   "III (river)": 145.4,
+   "II (river)": 145.1,
+   "III (canal)": 144.5,
+   "IV (fairway)": 140.9,
+   "I (river)": 121.5,
+   "III (fairway)": 98.9,
+   "VIa (river)": 85.9,
+   "IV (river)": 48.1,
+   "VIa (fairway)": 44.7,
+   "VII (fairway)": 42.0,
+   "VII (river)": 26.6,
+   "Vb (canal)": 23.8,
+   "I (fairway)": 22.0,
+   "VIb (river)": 21.0,
+   "none (canal)": 19.8,
+   "VIa (canal)": 11.4,
+   "VIa (tidal_channel)": 7.4,
+   "Vb (river)": 5.0,
+   "none (river)": 3.3,
+   "unknown (canal)": 0.9,
+   "VII (canal)": 0.2,
+   "V (canal)": 0.1
+  },
+  "canoe": {
+   "yes (canal)": 2512.1,
+   "yes (river)": 508.0,
+   "yes (fairway)": 146.4,
+   "yes (ditch)": 53.7,
+   "designated (canal)": 33.3,
+   "yes (stream)": 24.9,
+   "no (stream)": 23.3,
+   "yes (drain)": 16.5,
+   "no (river)": 16.1,
+   "unknown (canal)": 8.2,
+   "no (canal)": 6.4,
+   "portage (canal)": 6.1,
+   "designated (river)": 5.2,
+   "discouraged (canal)": 3.3,
+   "permissive (canal)": 1.9,
+   "portage (ditch)": 1.3,
+   "no (ditch)": 0.9,
+   "portage (fairway)": 0.4,
+   "no (drain)": 0.4,
+   "private (fairway)": 0.1,
+   "brug in Verbindingsdam (canal)": 0.1,
+   "designated (fairway)": 0.0,
+   "private (canal)": 0.0,
+   "portage (drain)": 0.0
+  },
+  "motorboat": {
+   "yes (canal)": 1710.8,
+   "no (canal)": 264.0,
+   "yes (river)": 197.4,
+   "yes (fairway)": 183.9,
+   "no (river)": 123.9,
+   "yes (drain)": 6.0,
+   "yes (ditch)": 4.9,
+   "no (fairway)": 4.2,
+   "no (stream)": 2.9,
+   "no (ditch)": 2.2,
+   "electric (canal)": 1.8,
+   "yes (stream)": 1.1,
+   "destination (canal)": 0.2,
+   "private (fairway)": 0.1,
+   "no (drain)": 0.1,
+   "private (canal)": 0.0
+  },
+  "oneway": {
+   "no (canal)": 24.9,
+   "yes (canal)": 18.2,
+   "no (ditch)": 2.2,
+   "yes (stream)": 2.1,
+   "yes (drain)": 0.5,
+   "no (drain)": 0.2
+  },
+  "intermittent": {
+   "yes (ditch)": 898.7,
+   "no (canal)": 186.5,
+   "yes (stream)": 180.7,
+   "yes (drain)": 150.6,
+   "no (river)": 76.0,
+   "no (ditch)": 67.7,
+   "no (stream)": 51.5,
+   "no (drain)": 26.9,
+   "yes (fairway)": 5.7,
+   "yes (tidal_channel)": 2.0,
+   "yes (canal)": 1.4,
+   "no (fairway)": 0.7,
+   "yes (river)": 0.0
+  },
+  "tidal": {
+   "yes (river)": 301.1,
+   "yes (stream)": 261.3,
+   "yes (fairway)": 184.1,
+   "yes (tidal_channel)": 78.4,
+   "yes (canal)": 19.6,
+   "no (river)": 5.7,
+   "yes (drain)": 1.1,
+   "no (canal)": 0.8,
+   "yes (ditch)": 0.2
+  },
+  "oneway:canoe": {
+   "no (river)": 2.7,
+   "no (canal)": 1.8
+  },
+  "oneway:boat": {
+   "yes (canal)": 3.0
+  },
+  "access:conditional": {
+   "no @ (Sep 15-Dec 31; Jan 01-Apr 01) (canal)": 4.0,
+   "no @ (May 01-Sep 01; \"due to waterplants in spring/summer\") (canal)": 1.4,
+   "no @ (Sep 15-Apr 01) (canal)": 0.9,
+   "no @ (Apr 01-Jun 15) (canal)": 0.7,
+   "private @ (race) (canal)": 0.1,
+   "no @ (Apr 01 - Aug 15) (canal)": 0.0,
+   "no @ 22:00-09:00 (canal)": 0.0
+  },
+  "access": {
+   "no (canal)": 11.2,
+   "destination (fairway)": 8.6,
+   "no (ditch)": 5.5,
+   "no (stream)": 5.1,
+   "no (river)": 3.8,
+   "no (fairway)": 2.2,
+   "private (canal)": 2.2,
+   "no (drain)": 0.1,
+   "private (fairway)": 0.1,
+   "private (ditch)": 0.1,
+   "yes (canal)": 0.0
+  },
+  "seasonal": {
+   "yes (ditch)": 33.0,
+   "yes (stream)": 8.2,
+   "yes (drain)": 4.5,
+   "yes (canal)": 3.6
+  },
+  "canoe:conditional": {
+   "yes @ (May 01-Mar 31); \"not accessible due to waterplants in spring/summer\" (canal)": 1.4,
+   "private @ (race) (canal)": 0.1,
+   "no @ (Apr 01 - Aug 15) (canal)": 0.0
+  }
+ },
+ "vaarrecht_aantal": {
+  "boat": {
+   "yes": 3679,
+   "no": 1589,
+   "private": 20,
+   "kayak": 12,
+   "destination": 2,
+   "unknown": 1,
+   "permissive": 1
+  },
+  "CEMT": {
+   "0": 1631,
+   "Va": 865,
+   "II": 674,
+   "IV": 350,
+   "III": 319,
+   "I": 270,
+   "VIb": 168,
+   "VIc": 149,
+   "Vb": 73,
+   "VIa": 35,
+   "VII": 9,
+   "none": 6,
+   "V": 1,
+   "unknown": 1
+  },
+  "canoe": {
+   "yes": 7047,
+   "no": 180,
+   "designated": 83,
+   "portage": 77,
+   "unknown": 38,
+   "discouraged": 3,
+   "private": 2,
+   "brug in Verbindingsdam": 1,
+   "permissive": 1
+  },
+  "motorboat": {
+   "yes": 4910,
+   "no": 537,
+   "electric": 2,
+   "private": 2,
+   "destination": 2
+  },
+  "oneway": {
+   "yes": 149,
+   "no": 103
+  },
+  "intermittent": {
+   "yes": 11318,
+   "no": 968
+  },
+  "tidal": {
+   "yes": 6014,
+   "no": 11
+  },
+  "oneway:canoe": {
+   "no": 6
+  },
+  "oneway:boat": {
+   "yes": 6
+  },
+  "access:conditional": {
+   "no @ (Sep 15-Dec 31; Jan 01-Apr 01)": 9,
+   "no @ (Sep 15-Apr 01)": 3,
+   "no @ 22:00-09:00": 1,
+   "no @ (May 01-Sep 01; \"due to waterplants in spring/summer\")": 1,
+   "no @ (Apr 01 - Aug 15)": 1,
+   "no @ (Apr 01-Jun 15)": 1,
+   "private @ (race)": 1
+  },
+  "access": {
+   "no": 53,
+   "private": 18,
+   "yes": 1,
+   "destination": 1
+  },
+  "seasonal": {
+   "yes": 425
+  },
+  "canoe:conditional": {
+   "yes @ (May 01-Mar 31); \"not accessible due to waterplants in spring/summer\"": 1,
+   "no @ (Apr 01 - Aug 15)": 1,
+   "private @ (race)": 1
+  }
+ },
+ "punten": {
+  "waterway=weir": 7839,
+  "man_made=pier": 3327,
+  "mooring=yes": 2984,
+  "waterway=lock_gate": 1569,
+  "leisure=marina": 1174,
+  "mooring=private": 1107,
+  "leisure=slipway": 919,
+  "waterway=dam": 836,
+  "canoe=portage": 829,
+  "canoe=yes": 312,
+  "mooring=waiting": 299,
+  "canoe=put_in": 225,
+  "amenity=boat_rental": 202,
+  "mooring=commercial": 85,
+  "mooring=pile": 68,
+  "portage=yes": 65,
+  "mooring=no": 56,
+  "canoe=no": 45,
+  "canoe=designated": 32,
+  "lock=yes": 24,
+  "canoe=put_in;egress": 15,
+  "mooring=guest": 10,
+  "mooring=cruise": 6,
+  "mooring=houseboat": 5,
+  "whitewater=put_in;egress": 4,
+  "mooring=mooring_pile": 3,
+  "mooring=visitor": 3,
+  "mooring=ferry": 2,
+  "canoe=put_in;egress=pier": 2,
+  "canoe=put_out": 2,
+  "mooring=comercial": 1,
+  "mooring=ship": 1,
+  "mooring=pr\\": 1,
+  "canoe=unknown": 1,
+  "canoe=permissive": 1,
+  "canoe=+": 1
+ },
+ "steigers": {
+  "man_made=pier": 31957
+ },
+ "draagstukken_op_wegen": {
+  "path canoe=portage": 293,
+  "? canoe=portage": 194,
+  "link canoe=yes": 115,
+  "? canoe=yes": 112,
+  "footway canoe=portage": 95,
+  "? canoe=put_in": 65,
+  "cycleway canoe=portage": 47,
+  "steps canoe=portage": 42,
+  "? canoe=no": 33,
+  "path canoe=-": 28,
+  "? canoe=designated": 27,
+  "service canoe=portage": 23,
+  "unclassified canoe=portage": 21,
+  "footway canoe=-": 16,
+  "track canoe=portage": 12,
+  "fish_pass canoe=no": 9,
+  "residential canoe=portage": 8,
+  "tertiary canoe=portage": 6,
+  "cycleway canoe=-": 6,
+  "construction canoe=yes": 6
+ },
+ "parken": {
+  "Biesbosch": {
+   "waterlijnen_km": {
+    "river": 202.7,
+    "ditch": 130.3,
+    "drain": 61.6,
+    "stream": 55.2,
+    "canal": 41.8,
+    "fairway": 2.2
+   },
+   "vaarrecht": {
+    "boat=yes": 32,
+    "canoe=yes": 202,
+    "motorboat=no": 39,
+    "motorboat=yes": 112,
+    "boat=no": 2,
+    "canoe=designated": 7,
+    "canoe=no": 5
+   },
+   "punten": {
+    "leisure=slipway": 21,
+    "waterway=weir": 14,
+    "leisure=marina": 18,
+    "waterway=lock_gate": 15,
+    "amenity=boat_rental": 7,
+    "canoe=yes": 30,
+    "mooring=yes": 42,
+    "canoe=designated": 2,
+    "man_made=pier": 22,
+    "waterway=dam": 1,
+    "mooring=ship": 1,
+    "mooring=private": 4,
+    "canoe=portage": 34,
+    "canoe=put_in": 9,
+    "canoe=unknown": 1,
+    "canoe=permissive": 1,
+    "canoe=put_out": 2,
+    "canoe=+": 1,
+    "canoe=no": 2,
+    "portage=yes": 2
+   }
+  },
+  "Weerribben-Wieden": {
+   "waterlijnen_km": {
+    "canal": 330.3,
+    "ditch": 263.5,
+    "fairway": 54.7,
+    "drain": 51.7,
+    "stream": 15.4,
+    "river": 10.7
+   },
+   "vaarrecht": {
+    "boat=no": 9,
+    "canoe=yes": 287,
+    "motorboat=yes": 216,
+    "boat=yes": 22,
+    "boat=private": 3,
+    "canoe=portage": 5,
+    "motorboat=no": 3,
+    "canoe=no": 2
+   },
+   "punten": {
+    "leisure=slipway": 15,
+    "leisure=marina": 31,
+    "whitewater=put_in;egress": 1,
+    "waterway=lock_gate": 34,
+    "amenity=boat_rental": 25,
+    "waterway=weir": 42,
+    "canoe=yes": 10,
+    "mooring=yes": 57,
+    "canoe=put_in": 3,
+    "man_made=pier": 124,
+    "mooring=waiting": 29,
+    "mooring=private": 27,
+    "waterway=dam": 6,
+    "mooring=commercial": 1,
+    "canoe=portage": 10,
+    "mooring=guest": 1
+   }
+  },
+  "Alde Feanen": {
+   "waterlijnen_km": {
+    "canal": 96.7,
+    "ditch": 60.0,
+    "fairway": 22.4,
+    "drain": 0.1
+   },
+   "vaarrecht": {
+    "canoe=yes": 128,
+    "motorboat=no": 33,
+    "canoe=no": 3,
+    "motorboat=yes": 29,
+    "boat=yes": 8
+   },
+   "punten": {
+    "leisure=slipway": 6,
+    "leisure=marina": 16,
+    "amenity=boat_rental": 3,
+    "canoe=yes": 27,
+    "waterway=lock_gate": 7,
+    "mooring=yes": 58,
+    "mooring=cruise": 2,
+    "canoe=portage": 47,
+    "man_made=pier": 82,
+    "mooring=private": 18,
+    "waterway=weir": 4,
+    "waterway=dam": 2,
+    "mooring=commercial": 1,
+    "portage=yes": 1
+   }
+  },
+  "Oosterschelde": {
+   "waterlijnen_km": {
+    "ditch": 450.8,
+    "fairway": 292.1,
+    "canal": 109.6,
+    "drain": 26.4,
+    "stream": 5.4
+   },
+   "vaarrecht": {
+    "boat=no": 7,
+    "boat=yes": 59,
+    "canoe=yes": 82,
+    "motorboat=yes": 80
+   },
+   "punten": {
+    "leisure=slipway": 37,
+    "waterway=weir": 30,
+    "waterway=lock_gate": 44,
+    "leisure=marina": 40,
+    "amenity=boat_rental": 7,
+    "man_made=pier": 97,
+    "waterway=dam": 13,
+    "mooring=waiting": 1,
+    "mooring=yes": 348,
+    "mooring=private": 1
+   }
+  },
+  "Nieuw Land": {
+   "waterlijnen_km": {
+    "ditch": 381.8,
+    "canal": 213.1,
+    "drain": 140.9,
+    "fairway": 94.3,
+    "stream": 25.1
+   },
+   "vaarrecht": {
+    "boat=no": 11,
+    "boat=yes": 14,
+    "canoe=yes": 143,
+    "motorboat=yes": 93,
+    "canoe=portage": 3
+   },
+   "punten": {
+    "leisure=slipway": 13,
+    "waterway=lock_gate": 34,
+    "amenity=boat_rental": 3,
+    "leisure=marina": 16,
+    "canoe=portage": 8,
+    "canoe=yes": 3,
+    "canoe=put_in": 4,
+    "waterway=weir": 37,
+    "waterway=dam": 3,
+    "man_made=pier": 24,
+    "mooring=yes": 19,
+    "mooring=private": 64
+   }
+  },
+  "Drentse Aa": {
+   "waterlijnen_km": {
+    "ditch": 123.9,
+    "canal": 65.7,
+    "stream": 62.0,
+    "river": 58.9,
+    "drain": 14.0,
+    "fairway": 10.0
+   },
+   "vaarrecht": {
+    "boat=yes": 45,
+    "boat=no": 14,
+    "motorboat=yes": 27,
+    "canoe=yes": 2,
+    "motorboat=no": 2
+   },
+   "punten": {
+    "leisure=marina": 13,
+    "leisure=slipway": 15,
+    "waterway=lock_gate": 13,
+    "waterway=weir": 47,
+    "mooring=yes": 34,
+    "amenity=boat_rental": 1,
+    "man_made=pier": 31,
+    "mooring=waiting": 5,
+    "mooring=cruise": 1
+   }
+  },
+  "Dinkel (Twente)": {
+   "waterlijnen_km": {
+    "stream": 87.8,
+    "river": 33.7,
+    "ditch": 27.6,
+    "canal": 25.2,
+    "drain": 1.0
+   },
+   "vaarrecht": {
+    "boat=no": 5
+   },
+   "punten": {
+    "waterway=weir": 17,
+    "leisure=slipway": 1,
+    "waterway=dam": 1
+   }
+  }
+ },
+ "kanoroutes_aantal": 338
+}

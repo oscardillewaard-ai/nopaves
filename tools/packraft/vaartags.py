@@ -4,6 +4,9 @@ Waterlijnen per soort (met lengte), vaarrecht op die lijnen (canoe, boat, access
 in- en uitstapplekken (canoe=put_in/egress, leisure=slipway), draagstukken (canoe=portage), hindernissen
 (stuw, dam, sluis) en kanoroutes (route=canoe), voor heel het extract en per waterpark (kader).
 
+Gemeten op 11 dec 2026 via een eenmalige workflow (packraft-meting, daarna verwijderd); uitkomst in
+docs/packraft/vaartags-nl-20261211.json.
+
 Gebruik: python3 -I tools/packraft/vaartags.py <extract.osm.pbf> <uit.json>
 """
 import json
