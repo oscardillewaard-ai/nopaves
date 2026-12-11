@@ -28,12 +28,17 @@ Daarom in twee sporen:
   CLAUDE.md verbiedt `--force`).
 - Seintje: de thread van ronde 2 meldt het als zijn PR is samengevoegd; daarnaast één
   vervolgbericht per ~5 uur dat `main` nakijkt.
-- Volgorde van samenvoegen: eerst ronde 2, dan Paadjes. Oscar voegt samen na een groene `test`.
+- Volgorde van samenvoegen: eerst ronde 2, dan Paadjes, dan de kant-en-klare tochten.
+- Oscar (11 dec, 15:55): "Ok als alle 3 de threaths klaar zijn online zetten". Dus pas samenvoegen
+  (en daarmee live zetten) als ronde 2, Paadjes en de tochten alle drie klaar en groen zijn.
+- Oscar (11 dec, 15:56): na een gebruikslimiet automatisch doorgaan. Daarom staat er steeds één
+  vervolgbericht klaar ("ga verder volgens docs/PAADJES.md").
 
 ## Stappen
 
 | Stap | Status | Notities |
 |---|---|---|
+| W Workflow door de app | klaar (voorstel) | [paadjes/WORKFLOW.md](paadjes/WORKFLOW.md); punten 2–6 eventueel in spoor B |
 | 0 Leidraad in de repo | klaar | stond er nog niet; uit de upload gezet als docs/MERK-PAADJES.md |
 | 1 Inventaris | klaar | hieronder |
 | 2 Tokens en thema's | open (spoor B, deels A) | |
