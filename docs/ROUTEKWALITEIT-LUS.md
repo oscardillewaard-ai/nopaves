@@ -212,8 +212,8 @@ Gecontroleerd in `public/bronnen.js` (`maakPlan` en de functies die `br` meekrij
 
 | Wat | Schatting | Hoe bekend |
 | --- | --- | --- |
-| Kern per PR (alleen bij wijzigingen aan routering, via een padfilter) | ongeveer 5 min inclusief graaf uit de cache | kernset gemeten (2:37); cache en CI-runner zijn een aanname |
-| Breed, wekelijks | 300–400 gevallen à 1–10 s, verdeeld over 4 runners: 10–20 min | aanname op basis van de gemeten tijden (rondje 0,5–2 s, A naar B 0,4–0,7 s, tocht 2–43 s) |
+| Per PR (alleen bij wijzigingen aan routering, via een padfilter): kern, Brabant-poort, brede set op basis en PR in 4 + 4 runners | **4 minuten** van begin tot eind, en exact dezelfde cijfers als in de cloudomgeving | gecontroleerd: eerste run op PR 43, 11 dec |
+| Wekelijks: vaste set (221) plus 80 verkenningen, 4 runners | 10–20 min | aanname: de vaste set meten we in 2 min per runner; de verkenner deed 40 gevallen in 9 min op één proces (kampeertochten zijn traag, tot 60 s) |
 | GitHub-minuten | gratis (publieke repo, standaardrunners) | gecontroleerd |
 | OpenFreeMap-tegels voor de natuurmaat | honderden tegels per run, live | aanname over het aantal. Beter: de tegels cachen per OpenFreeMap-versie, of natuur in de graaf bakken (ronde 3: natuur in de router), dan meet de lus zonder netwerk |
 | PDOK Natura 2000 | één keer bij het maken van de set; de set komt in de repo | gecontroleerd dat het werkt; licentie nog na te kijken |
@@ -273,4 +273,11 @@ Wat opvalt (gemeten, de oorzaken zijn nog aannames):
 
 Eerste gevallen voor de verbeterlus, in deze volgorde: Brabant dag 3 (door Helvoirt, uit de kernset), de etappe
 door de Kampina, het Fochteloërveen, de drukke wegen in de polders.
+
+### Eerste verkenning (seed 20261211, 40 gevallen)
+
+21 rondjes, 11 etappes en 8 kampeertochten, overal in Nederland. Gidsscore mediaan 49,7, 5 met een fout, 0 via
+BRouter (gemeten). Wat bovenkomt zijn vooral kampeertochten met een dag over drukke wegen (tot 5,4 km) of een dag
+die 35% te lang is, en een A-naar-B over de Veluwe met 63% verhard. Die gaan bij de eerste wekelijkse ronde naar
+de vaste set.
 
