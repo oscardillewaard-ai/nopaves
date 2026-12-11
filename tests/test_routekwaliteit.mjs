@@ -113,3 +113,44 @@ test('tochten: een slechte dag telt zwaar mee in de score van de tocht', () => {
   assert.equal(tochtScore([]), null)
   assert.equal(laatsteVersie('/bestaat/niet'), null)
 })
+
+// --- referentie en keurstapel ---
+import { geldig } from '../tools/routekwaliteit/referentie.mjs'
+import { kiesParen, kiesLos, cijfers as keurCijfers } from '../tools/routekwaliteit/stapel.mjs'
+
+test('referentie: een rondje mag hoogstens 15% van de gevraagde lengte afwijken', () => {
+  const o = { soort: 'rondje', rondjeKm: 10, drukKm: 0 }
+  assert.equal(geldig(rapport({ loopKm: 11.4 }), o), true)
+  assert.equal(geldig(rapport({ loopKm: 11.6 }), o), false)
+})
+
+test('referentie: een etappe mag niet veel langer dan de route of hemelsbreed, en niet heen en weer of drukker', () => {
+  const o = { soort: 'etappe', routeKm: 15, hemelsKm: 12, doelKm: null, drukKm: 0.2 }
+  assert.equal(geldig(rapport({ loopKm: 17 }), o), true)
+  assert.equal(geldig(rapport({ loopKm: 17.5 }), o), false) // > 15 × 1,15
+  assert.equal(geldig(rapport({ loopKm: 16, uitstulpingen: [{ lengteM: 200 }] }), o), false)
+  assert.equal(geldig(rapport({ loopKm: 16, drukKm: 0.6 }), o), false)
+  assert.equal(geldig(rapport({ loopKm: 16, drukKm: 0.4 }), o), true)
+})
+
+const lijn = (id, eigen, ref, extra = {}) => ({ geval: { id }, eigen: { natuur: eigen }, ref: { natuur: ref, eigen: false, coords: [[0, 0]], ...extra } })
+
+test('keurstapel: paren alleen bij minstens 5 punt natuurverschil, grootste eerst', () => {
+  const l = [lijn('a', 0.2, 0.22), lijn('b', 0.2, 0.3), lijn('c', 0.1, 0.4), lijn('d', 0.1, 0.5, { eigen: true })]
+  assert.deepEqual(kiesParen(l, 5).map((x) => x.geval.id), ['c', 'b'])
+  assert.deepEqual(kiesParen(l, 1).map((x) => x.geval.id), ['c'])
+})
+
+test('keurstapel: losse routes vooral uit het grijze midden, zonder tochten, vast per zaad', () => {
+  const g = (i, score, soort = 'rondje') => ({ geval: { id: `g${i}`, soort }, uitslag: { score, coords: [[0, 0]] } })
+  const alle = [...Array.from({ length: 40 }, (_, i) => g(i, i * 2.5)), g(99, 50, 'tocht')]
+  const los = kiesLos(alle, 9, 'z')
+  assert.equal(los.length, 9)
+  assert.ok(!los.some((x) => x.geval.soort === 'tocht'))
+  assert.equal(los.filter((x) => x.uitslag.score >= 35 && x.uitslag.score <= 70).length, 6)
+  assert.deepEqual(kiesLos(alle, 9, 'z').map((x) => x.geval.id), los.map((x) => x.geval.id))
+})
+
+test('keurstapel: cijfers in procenten en hele kilometers met één decimaal', () => {
+  assert.deepEqual(keurCijfers({ km: 12.345, natuur: 0.456, verhard: 0.2, drukKm: 0.04, score: 61.6 }), { km: 12.3, natuur: 46, onverhard: 80, drukKm: 0, score: 62 })
+})

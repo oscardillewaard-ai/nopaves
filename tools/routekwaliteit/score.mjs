@@ -7,6 +7,10 @@
 // trend opnieuw uit: anders vergelijk je appels met peren.
 
 export const VERSIE = 'gidsscore-v1'
+// Zoomniveau van de kaarttegels voor de natuurmaat in de meetlat. Op zoom 12 (de app) vallen kleine bos-, duin- en
+// heidevlakken weg: Bargerveen 10% tegen 23% op zoom 14, Solleveld 10% tegen 19% (gemeten 11 dec 2026). De meetlat
+// meet daarom op 14, het fijnste dat OpenFreeMap heeft. Alleen in de tools; de app zelf rekent nog op 12.
+export const MEET_ZOOM = 14
 
 // Elk deel: [gewicht, waarde waarbij het hele gewicht telt, waarde waarbij het nul is] (lineair ertussen).
 export const DELEN = Object.freeze({

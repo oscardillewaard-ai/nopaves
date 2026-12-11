@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Routekeuring</title>
+<meta name="claude:search" content="Een keurpagina voor wandelroutes: per kaart twee routes naast elkaar of één route, en je tikt welke beter is of of hij goed is. Kaartbeelden met de route in de kleuren van de ondergrond, grote knoppen, sneltoetsen en een voortgangsbalk. Lijkt op een stapel kaartjes die je snel doorloopt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;700&family=Literata:opsz,wght@7..72,600;7..72,700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--papier:light-dark(#E9EBE1,#0F2A1D);--vlak:light-dark(#F7F7F1,#163A28);--vlak2:light-dark(#DFE2D5,#1D4632);
+--inkt:light-dark(#26291F,#EEF3EA);--zacht:light-dark(#555A4C,#B9C7B6);--mos:light-dark(#3E5A24,#C6E36A);--op-mos:light-dark(#F7F7F1,#163A28);
+--heide:light-dark(#8E4A73,#E3A6CB);--lijn:light-dark(#26291F,#EEF3EA);
+--onverhard:#2F7D4A;--half:#C98A12;--open:#A64F86;--gesloten:#3D4250;--druk:#D7263D}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--papier);color:var(--inkt);font:16px/1.5 Karla,system-ui,sans-serif;overflow-x:clip}
+h1,h2,button{font-family:Literata,Georgia,serif}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:14px 16px 8px;max-width:1240px;margin:auto}
+h1{font-size:26px;line-height:1.05;margin:0}
+#stapel{color:var(--zacht)}
+#tel{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:600}
+.balk{height:6px;background:var(--vlak2);max-width:1240px;margin:0 auto;border-radius:3px;overflow:hidden}
+.balk i{display:block;height:100%;background:var(--mos);width:0;transition:width .2s}
+main{max-width:1240px;margin:auto;padding:12px 16px 120px}
+#vraag{font:700 22px/1.2 Literata,Georgia,serif;margin:6px 0 4px}
+#titel{color:var(--zacht);margin:0 0 12px}
+.beelden{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.beelden.een{grid-template-columns:minmax(0,1fr);max-width:720px}
+figure{margin:0;background:var(--vlak);border-radius:6px;overflow:hidden;position:relative}
+figure img{display:block;width:100%;aspect-ratio:1;object-fit:cover;cursor:zoom-in;background:var(--vlak2)}
+figcaption{position:absolute;left:8px;top:8px;background:var(--vlak);color:var(--inkt);font:700 20px/1 Literata,serif;padding:6px 11px;border-radius:4px;border:1.5px solid var(--lijn)}
+.cijfers{display:none;padding:8px 10px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--zacht)}
+.toon-cijfers .cijfers{display:block}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--zacht);margin:10px 0 4px}
+.legenda span::before{content:"";display:inline-block;width:18px;height:5px;border-radius:3px;margin-inline-end:6px;vertical-align:middle;background:var(--k)}
+.redenen{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.chip{font:600 15px Karla,sans-serif;min-height:44px;padding:8px 14px;border-radius:4px;border:1.5px solid var(--lijn);background:var(--vlak);color:var(--inkt);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--inkt);color:var(--vlak)}
+.keuze{position:fixed;inset-inline:0;bottom:0;background:var(--papier);border-top:1.5px solid var(--lijn);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.keuze div{max-width:1240px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.keuze button{min-height:56px;font-size:18px;font-weight:700;border-radius:4px;border:1.5px solid var(--lijn);background:var(--vlak);color:var(--inkt);cursor:pointer}
+.keuze button.hoofd{background:var(--mos);color:var(--op-mos);border-color:var(--mos)}
+.keuze small{display:block;font:400 12px Karla,sans-serif;opacity:.75}
+.klein{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px}
+.klein button{font:600 15px Karla,sans-serif;background:none;border:0;color:var(--inkt);text-decoration:underline;text-underline-offset:3px;min-height:44px;cursor:pointer;padding:0 4px}
+button:focus-visible,.chip:focus-visible,img:focus-visible{outline:3px solid var(--heide);outline-offset:2px}
+#groot{position:fixed;inset:0;background:var(--papier);display:none;flex-direction:column;z-index:5}
+#groot.open{display:flex}
+#groot img{flex:1;min-height:0;width:100%;object-fit:contain}
+#groot .bediening{display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));justify-content:center}
+#groot .bediening button{min-height:48px;min-width:110px;font:700 17px Literata,serif;border-radius:4px;border:1.5px solid var(--lijn);background:var(--vlak);color:var(--inkt)}
+#groot .bediening button[aria-pressed=true]{background:var(--inkt);color:var(--vlak)}
+.melding{background:var(--vlak);border-radius:6px;padding:20px;max-width:640px}
+.melding h2{margin:0 0 8px;font-size:24px}
+#opslag{font-size:13px;color:var(--zacht);margin-top:10px}
+@media(max-width:600px){h1{font-size:22px}#vraag{font-size:19px}.beelden{gap:6px}figcaption{font-size:16px;padding:4px 8px}}
+@media(prefers-reduced-motion:reduce){.balk i{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Routekeuring</h1><span id="stapel">Laden…</span><span id="tel"></span></header>
+<div class="balk"><i id="voortgang"></i></div>
+<main id="hoofd">
+  <p id="laden">De kaarten worden geladen.</p>
+</main>
+<div class="keuze" id="keuze" hidden><div id="knoppen"></div></div>
+<div id="groot" role="dialog" aria-label="Kaart groot"><img id="grootbeeld" alt=""><div class="bediening" id="grootknoppen"></div></div>
+<script>
+{
+const REDENEN = {
+  vergelijk: ['Meer door de natuur', 'Minder asfalt', 'Niet door het dorp', 'Geen drukke weg', 'Logischer vorm', 'Betere lengte'],
+  oordeel: ['Langs de natuur, niet erdoor', 'Door een dorp', 'Drukke weg', 'Te veel asfalt', 'Rare omweg', 'Heen en weer', 'Lengte klopt niet'],
+}
+const KNOPPEN = {
+  vergelijk: [['A', 'A is beter', '← of 1'], ['gelijk', 'Even goed', '↓ of 2'], ['B', 'B is beter', '→ of 3']],
+  oordeel: [['goed', 'Goed', '1'], ['twijfel', 'Twijfel', '2'], ['slecht', 'Slecht', '3']],
+}
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+let stapel = null
+let items = []
+let i = 0
+let redenen = new Set()
+const oordelen = new Map()
+let db = null
+let cijfersAan = false
+
+function opslagTekst() {
+  $('opslag') && ($('opslag').textContent = db ? 'Je oordelen worden bewaard; Claude leest ze.' : 'Opslaan lukt hier niet: je oordelen blijven in deze browser. Gebruik straks "Kopieer oordelen".')
+}
+
+function render() {
+  const n = items.length
+  const gedaan = items.filter((x) => oordelen.has(x.id)).length
+  $('tel').textContent = `${gedaan} van ${n}`
+  $('voortgang').style.width = `${n ? (gedaan / n) * 100 : 0}%`
+  if (i >= n) return klaar()
+  const it = items[i]
+  const een = it.beelden.length === 1
+  const vraag = it.vraag || (een ? 'Is dit een goede route volgens de gids?' : 'Welke route zou jij lopen?')
+  const fig = it.beelden.map((b, k) => {
+    const c = it.cijfers && it.cijfers[k]
+    const cij = c ? `${c.km} km · natuur ${c.natuur}% · onverhard ${c.onverhard}%${c.drukKm ? ' · drukke weg ' + c.drukKm + ' km' : ''}` : ''
+    return `<figure><img src="${esc(b)}" alt="Kaart ${een ? '' : 'ABC'[k] + ' '}van ${esc(it.titel)}" tabindex="0" data-k="${k}">${een ? '' : `<figcaption>${'AB'[k]}</figcaption>`}<div class="cijfers">${esc(cij)}</div></figure>`
+  }).join('')
+  const eerder = oordelen.get(it.id)
+  redenen = new Set(eerder ? eerder.redenen : [])
+  $('hoofd').className = cijfersAan ? 'toon-cijfers' : ''
+  $('hoofd').innerHTML = `<p id="vraag">${esc(vraag)}</p><p id="titel">${esc(it.titel)}</p>
+    <div class="beelden${een ? ' een' : ''}">${fig}</div>
+    <div class="legenda"><span style="--k:var(--onverhard)">onverhard</span><span style="--k:var(--half)">half verhard</span><span style="--k:var(--open)">open verharding</span><span style="--k:var(--gesloten)">asfalt</span><span style="--k:var(--druk)">drukke weg (rode rand)</span><span style="--k:transparent;">rode ring: heen en weer</span></div>
+    <div class="redenen" role="group" aria-label="Waarom (mag leeg)">${REDENEN[it.soort].map((r) => `<button class="chip" aria-pressed="${redenen.has(r)}" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+    <div class="klein"><button id="vorige" ${i ? '' : 'disabled'}>Vorige</button><button id="sla">Overslaan</button><button id="cijf">${cijfersAan ? 'Verberg cijfers' : 'Toon cijfers'}</button></div>
+    <p id="opslag"></p>`
+  opslagTekst()
+  $('knoppen').innerHTML = KNOPPEN[it.soort].map(([w, t, s], k) => `<button data-w="${w}" class="${eerder && eerder.keuze === w ? 'hoofd' : ''}">${t}<small>${s}</small></button>`).join('')
+  $('keuze').hidden = false
+}
+
+function klaar() {
+  $('keuze').hidden = true
+  const n = oordelen.size
+  $('hoofd').innerHTML = `<div class="melding"><h2>Klaar, dank je!</h2><p>${n} van ${items.length} gekeurd. ${db ? 'Claude leest je oordelen en past de meetlat erop aan.' : 'Kopieer je oordelen en plak ze in de chat.'}</p><div class="klein"><button id="terug">Terug naar de eerste</button><button id="kopie">Kopieer oordelen</button></div><p id="opslag"></p></div>`
+  opslagTekst()
+}
+
+async function bewaar(it, keuze) {
+  const o = { stapel: stapel.naam, id: it.id, soort: it.soort, keuze, redenen: [...redenen], kant: it.kant || null, tijd: new Date().toISOString() }
+  oordelen.set(it.id, o)
+  try { localStorage.setItem('keuring-' + stapel.naam, JSON.stringify([...oordelen.values()])) } catch {}
+  if (db) {
+    try { await db.doc(`oordelen/${stapel.naam}--${it.id}`).set(o) } catch { db = null; opslagTekst() }
+  }
+}
+
+async function kies(w) {
+  const it = items[i]
+  if (!it) return
+  await bewaar(it, w)
+  i++
+  while (i < items.length && oordelen.has(items[i].id)) i++
+  render()
+  window.scrollTo({ top: 0 })
+}
+
+function groot(k) {
+  const it = items[i]
+  let nu = k
+  const toon = () => {
+    $('grootbeeld').src = it.beelden[nu]
+    $('grootbeeld').alt = `Kaart ${it.beelden.length > 1 ? 'AB'[nu] : ''} groot`
+    $('grootknoppen').innerHTML = (it.beelden.length > 1 ? it.beelden.map((_, j) => `<button aria-pressed="${j === nu}" data-g="${j}">${'AB'[j]}</button>`).join('') : '') + '<button data-g="x">Sluiten</button>'
+  }
+  toon()
+  $('groot').classList.add('open')
+  $('grootknoppen').onclick = (e) => {
+    const g = e.target.closest('button')?.dataset.g
+    if (g === 'x') $('groot').classList.remove('open')
+    else if (g != null) { nu = +g; toon() }
+  }
+  $('grootbeeld').onclick = () => { if (it.beelden.length > 1) { nu = 1 - nu; toon() } }
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button, img')
+  if (!b) return
+  if (b.dataset.w) kies(b.dataset.w)
+  else if (b.dataset.r) { const r = b.dataset.r; redenen.has(r) ? redenen.delete(r) : redenen.add(r); b.setAttribute('aria-pressed', redenen.has(r)) }
+  else if (b.id === 'vorige' && i > 0) { i--; render() }
+  else if (b.id === 'sla') { i++; render() }
+  else if (b.id === 'cijf') { cijfersAan = !cijfersAan; render() }
+  else if (b.id === 'terug') { i = 0; render() }
+  else if (b.id === 'kopie') navigator.clipboard.writeText(JSON.stringify([...oordelen.values()])).then(() => { b.textContent = 'Gekopieerd' }, () => { b.textContent = 'Kopiëren lukte niet' })
+  else if (b.tagName === 'IMG' && b.dataset.k != null) groot(+b.dataset.k)
+})
+document.addEventListener('keydown', (e) => {
+  if ($('groot').classList.contains('open')) { if (e.key === 'Escape') $('groot').classList.remove('open'); return }
+  const it = items[i]
+  if (!it || e.target.closest('input,textarea')) return
+  const w = KNOPPEN[it.soort].map((x) => x[0])
+  const map = { 1: 0, 2: 1, 3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }
+  if (e.key in map && !(it.soort === 'oordeel' && e.key.startsWith('Arrow'))) { e.preventDefault(); kies(w[map[e.key]]) }
+})
+
+async function start() {
+  try {
+    const r = await fetch('items.json')
+    stapel = await r.json()
+  } catch {
+    $('hoofd').innerHTML = '<div class="melding"><h2>De stapel laadt niet</h2><p>Ververs de pagina. Lukt het dan nog niet, zeg het in de chat.</p></div>'
+    return
+  }
+  items = stapel.items
+  $('stapel').textContent = stapel.titel || stapel.naam
+  try { for (const o of JSON.parse(localStorage.getItem('keuring-' + stapel.naam) || '[]')) oordelen.set(o.id, o) } catch {}
+  i = items.findIndex((x) => !oordelen.has(x.id))
+  if (i < 0) i = items.length
+  render()
+  try {
+    db = window.claude ? await window.claude.use('db') : null
+    if (db) {
+      const snap = await db.collection('oordelen').where('stapel', '==', stapel.naam).get()
+      for (const d of snap.docs) { const o = d.data(); oordelen.set(o.id, o) }
+      if (!$('groot').classList.contains('open')) { i = items.findIndex((x) => !oordelen.has(x.id)); if (i < 0) i = items.length; render() }
+    }
+  } catch { db = null }
+  opslagTekst()
+}
+start()
+}
+</script>
+</body>
+</html>

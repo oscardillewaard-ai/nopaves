@@ -14,7 +14,7 @@ import * as Geo from '../../public/kamperen/geo.js'
 import { maakRouteer } from '../../public/kamperen/koppeling.js'
 import { zetGraafSoort, natuurTegel } from '../../public/bronnen.js'
 import { natuurLangs, natuurRaster, monsters } from '../../public/kamperen/natuur.js'
-import { gidsscore, VERSIE as SCORE_VERSIE } from './score.mjs'
+import { gidsscore, VERSIE as SCORE_VERSIE, MEET_ZOOM } from './score.mjs'
 import { inGebied } from './maakset.mjs'
 import { planTocht, beoordeelTocht } from '../routecheck/draai.mjs'
 import { laadPlekken } from '../routecheck/plekken.mjs'
@@ -42,7 +42,7 @@ async function draaiTocht(g, { routeer, t0 }) {
     return { ...kop, fout: String(fout.message || fout).slice(0, 200), ms: Math.round(performance.now() - t0) }
   }
   if (!u.dagen.length) return { ...kop, fout: `geen voorstel: ${(u.meldingen || []).join('; ').slice(0, 160)}`, ms: Math.round(performance.now() - t0) }
-  for (const d of u.dagen) if (d.route) d.route.natuur = await natuurLangs(d.route.coords, natuurTegel)
+  for (const d of u.dagen) if (d.route) d.route.natuur = await natuurLangs(d.route.coords, natuurTegel, { zoom: MEET_ZOOM })
   const b = beoordeelTocht(u)
   const dagen = u.dagen.map((d, i) => {
     const r = b.rapporten[i]
@@ -81,8 +81,12 @@ export async function natuurAanbod(van, naar, km) {
   const midden = rondje ? van : [(van[0] + naar[0]) / 2, (van[1] + naar[1]) / 2]
   const dLa = straal / 111320
   const dLo = straal / (111320 * Math.cos((midden[0] * Math.PI) / 180))
-  const raster = await natuurRaster([midden[0] - dLa, midden[1] - dLo, midden[0] + dLa, midden[1] + dLo], natuurTegel)
-  if (!raster) return null
+  // natuurRaster slaat een tegel die niet laadt stil over; dan zou het aanbod te laag uitvallen. Tellen en dan
+  // liever geen aanbod dan een verkeerd aanbod.
+  let mislukt = 0
+  const haal = async (z, x, y) => { const v = await natuurTegel(z, x, y); if (!v) mislukt++; return v }
+  const raster = await natuurRaster([midden[0] - dLa, midden[1] - dLo, midden[0] + dLa, midden[1] + dLo], haal)
+  if (!raster || mislukt) return null
   const stap = 250
   let binnen = 0
   let natuur = 0
@@ -98,7 +102,7 @@ export async function natuurAanbod(van, naar, km) {
   return binnen ? +(natuur / binnen).toFixed(3) : null
 }
 
-export async function draaiGeval(g, { routeer, ringen }) {
+export async function draaiGeval(g, { routeer, ringen, ref = null }) {
   const t0 = performance.now()
   if (g.soort === 'tocht') return draaiTocht(g, { routeer, t0 })
   const punten = g.soort === 'rondje' ? [g.start.coords] : [g.start.coords, g.eind.coords]
@@ -108,10 +112,16 @@ export async function draaiGeval(g, { routeer, ringen }) {
   } catch (fout) {
     return { id: g.id, gebied: g.gebied, deel: g.deel, soort: g.soort, fout: String(fout.message || fout).slice(0, 200), ms: Math.round(performance.now() - t0) }
   }
-  route.natuur = await natuurLangs(route.coords, natuurTegel)
+  route.natuur = await natuurLangs(route.coords, natuurTegel, { zoom: MEET_ZOOM })
   const rondje = g.soort === 'rondje'
   const r = Q.rapport(route, { van: g.start.coords, naar: rondje ? g.start.coords : g.eind.coords, doelKm: rondje ? null : g.doelKm, rondje })
   const s = gidsscore(r, { doelKm: rondje ? null : g.doelKm, rondjeKm: rondje ? g.km : null, rondje, vrijeLengte: !!g.vrijeLengte })
+  // REF=1: een geval zonder bewaarde referentie (de verkenner) krijgt er ter plekke een (5–25 s extra)
+  if (!ref && process.env.REF === '1') {
+    const { referentie } = await import('./referentie.mjs')
+    const { nopaveDekt } = await import('../../public/bronnen.js')
+    ref = await referentie(g, { natuur: r.natuur, km: r.loopKm, drukKm: r.drukKm }, { routeer, haalTegel: natuurTegel, dekt: nopaveDekt })
+  }
   const aanbod = await natuurAanbod(g.start.coords, rondje ? null : g.eind.coords, rondje ? g.km : null)
   return {
     id: g.id, gebied: g.gebied, gebiedNaam: g.gebiedNaam, deel: g.deel, soort: g.soort,
@@ -120,13 +130,25 @@ export async function draaiGeval(g, { routeer, ringen }) {
     meldingen: route.meldingen || [],
     km: r.loopKm,
     score: s.score, delen: s.delen, ontbreekt: s.ontbreekt,
-    natuur: r.natuur, aanbod, natuurGat: aanbod == null || r.natuur == null ? null : +(aanbod - r.natuur).toFixed(3), park: r.park, bebouwd: r.bebouwd, verhard: r.verhard, straten: r.straten, drukKm: r.drukKm,
+    // natuurgat: tegen de referentie (de natuurlijkste route met een vergelijkbare lengte, sets/referentie-*.json)
+    // als die er is; anders tegen het gemiddelde aanbod in de buurt (milder)
+    natuur: r.natuur, aanbod, refNatuur: ref ? ref.natuur : null,
+    natuurGat: r.natuur == null ? null : ref ? (ref.natuur == null ? 0 : +(ref.natuur - r.natuur).toFixed(3)) : aanbod == null ? null : +(aanbod - r.natuur).toFixed(3),
+    gatBron: ref ? 'referentie' : 'aanbod',
+    park: r.park, bebouwd: r.bebouwd, verhard: r.verhard, straten: r.straten, drukKm: r.drukKm,
     omweg: r.omwegFactor, uitstulpingM: r.uitstulpingen.reduce((a, u) => Math.max(a, u.lengteM), 0),
     inGebied: deelInGebied(route.coords, ringen),
     natuurCompleet: route.natuur ? route.natuur.compleet : false,
     oordeel: r.oordeel, fouten: r.fouten.map((f) => f.tekst), waarschuwingen: r.waarschuwingen.map((f) => f.tekst),
     coords: route.coords.map(([a, b]) => [+a.toFixed(5), +b.toFixed(5)]),
+    stukken: compactStukken(route.stukken),
+    keerpunten: r.uitstulpingen.map((u) => u.keerpunt),
   }
+}
+
+/** Stukken voor kaartbeelden (keuring.mjs, routecheck/schermen.mjs): [van, tot, klasse, highway-tag]. */
+export function compactStukken(stukken) {
+  return (stukken || []).map((s) => [Math.round(s.van), Math.round(s.tot), s.klasse, (/(?:^|\s)(highway=[^\s]+)/.exec(s.tags || '') || [])[1] || ''])
 }
 
 const isMain = import.meta.url === `file://${process.argv[1]}`
@@ -138,15 +160,21 @@ if (isMain) {
   const vast = JSON.parse(fs.readFileSync(new URL('sets/natura2000-v1.json', import.meta.url), 'utf8'))
   const ringen = new Map([...vast.gebieden, ...set.gebieden].map((g) => [g.code, g.ringen]))
   const routeer = maakRouteer({ graaf: 'nl', router: process.env.ROUTER || 'auto' })
+  // de referenties bij deze set (referentie.mjs), alleen als ze op dezelfde graaf zijn gerekend
+  const refPad = setPad.replace(/([^/]+)\.json$/, 'referentie-$1.json')
+  const graafNu = JSON.parse(fs.readFileSync(new URL('../../public/graaf-nl/actueel.json', import.meta.url), 'utf8')).versie
+  const refs = fs.existsSync(refPad) ? JSON.parse(fs.readFileSync(refPad, 'utf8')) : null
+  const referenties = refs && refs.graaf === graafNu ? refs.referenties : {}
+  if (refs && refs.graaf !== graafNu) console.log(`referenties zijn van graaf ${refs.graaf}, nu ${graafNu}: natuurgat tegen het aanbod`)
   fs.mkdirSync(path.join(uit, 'gevallen'), { recursive: true })
   const regels = path.join(uit, `uitslag-${deel}.jsonl`)
   fs.writeFileSync(regels, '')
   const lijst = set.gevallen.filter((g, i) => i % aantal === deel - 1 && (!filter || g.id.includes(filter) || (g.gebiedNaam || '').includes(filter)))
   const t0 = Date.now()
   for (const [i, g] of lijst.entries()) {
-    const u = await draaiGeval(g, { routeer, ringen: ringen.get(g.gebied) })
+    const u = await draaiGeval(g, { routeer, ringen: ringen.get(g.gebied), ref: referenties[g.id] || null })
     fs.writeFileSync(path.join(uit, 'gevallen', `${g.id}.json`), JSON.stringify({ geval: g, uitslag: u }))
-    const { coords: _c, ...kort } = u
+    const { coords: _c, stukken: _s, keerpunten: _k, ...kort } = u
     fs.appendFileSync(regels, JSON.stringify({ ...kort, set: set.versie, scoreVersie: SCORE_VERSIE }) + '\n')
     console.log(`[${deel}/${aantal}] ${i + 1}/${lijst.length} ${g.id} ${u.fout ? 'FOUT ' + u.fout : `${u.km} km, score ${u.score}, natuur ${u.natuur}, ${u.router}`} (${(u.ms / 1000).toFixed(1)} s)`)
   }
