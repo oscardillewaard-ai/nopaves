@@ -48,10 +48,6 @@ svg:has(> use) { width: 20px; height: 20px; fill: none; stroke: currentColor; st
 .kaartmelding { position: absolute; top: var(--r-3); left: 50%; transform: translateX(-50%); z-index: 500; max-width: min(520px, calc(100% - 24px));
                 background: var(--vlak); border: var(--lijn) solid var(--lijn-kleur); border-radius: var(--hoek-vlak); padding: 8px 14px;
                 box-shadow: var(--schaduw-zwevend); font-size: 14px; display: flex; gap: 10px; align-items: center; }
-.nood { position: absolute; left: var(--r-3); bottom: calc(var(--r-6) + 4px); z-index: 500; display: inline-flex; align-items: center; gap: 8px;
-        min-height: var(--doel); padding: 0 14px; background: var(--vlak); border: var(--lijn) solid var(--lijn-kleur); border-radius: var(--hoek);
-        box-shadow: var(--schaduw-zwevend); font-weight: 600; font-size: 14px; }
-.nood:hover { background: var(--vlak-2); }
 
 /* ---------- tekst en blokken ---------- */
 h2, h3 { font-family: var(--kop); font-weight: var(--kop-gewicht); letter-spacing: var(--kop-spatie); }
@@ -298,7 +294,7 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
 @media (max-width: 700px) {
   .kamp { grid-template-columns: 1fr; grid-template-rows: auto 1fr; grid-template-areas: 'balk' 'kaart'; }
   .kamp-balk { padding: 0 var(--r-1) 0 var(--r-3); gap: var(--r-2); min-height: 52px; }
-  .kamp-titel, .werkbalk [data-actie="paneel-links"], .werkbalk [data-actie="paneel-rechts"], .werkbalk [data-actie="reisgids"] { display: none; }
+  .kamp-titel, .werkbalk [data-actie="paneel-links"], .werkbalk [data-actie="paneel-rechts"], .werkbalk [data-actie="reisgids"], .werkbalk [data-actie="herhaal"] { display: none; }
   .merk { font-size: 22px; }
   .werkbalk { gap: 0; }
   .kolom.links { position: fixed; z-index: 1010; left: 0; right: 0; bottom: 0; height: var(--sheet-h, 50dvh); border: 0; border-top: var(--lijn) solid var(--lijn-kleur);
@@ -309,7 +305,6 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
   #links-inhoud { padding-top: var(--r-1); padding-bottom: calc(var(--r-6) + env(safe-area-inset-bottom)); }
   .kolom.rechts { position: fixed; z-index: 1110; inset: auto 0 0 0; width: auto; height: 88dvh; border: 0; border-top: var(--lijn) solid var(--lijn-kleur);
                   border-radius: var(--hoek-sheet) var(--hoek-sheet) 0 0; }
-  .nood { bottom: calc(var(--sheet-h, 50dvh) + var(--r-3)); left: var(--r-2); }
   .leaflet-bottom { bottom: var(--sheet-h, 50dvh); }
   .leaflet-control-attribution { max-width: 70vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .totaal { grid-template-columns: repeat(2, 1fr); }
@@ -352,3 +347,21 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
 .routegreep { width: 22px; height: 22px; border-radius: 50%; background: var(--vlak); border: 3px solid var(--heide); cursor: grab; box-shadow: var(--schaduw-zwevend); }
 .leaflet-dragging .routegreep, .routegreep:active { cursor: grabbing; }
 .nachtpin { cursor: grab; }
+
+/* Ronde 2 (R3): dezelfde soortkeuze als in de app (styles.css .segment), bovenaan het plan */
+.modusbalk { padding: var(--r-3) var(--r-4) 0; flex: none; }
+.segment { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 3px; border-radius: var(--hoek-vlak); background: var(--vlak-2); }
+.segment button { border: 0; border-radius: var(--hoek); min-height: var(--doel); padding: 4px 2px; background: transparent; color: var(--inkt-2); font: var(--bediening); }
+.segment button[aria-pressed="true"] { background: var(--route); color: var(--route-inkt); }
+@media (hover: hover) { .segment button:not([aria-pressed="true"]):hover { background: var(--knop-hover); color: var(--inkt); } }
+
+/* Ronde 2 (R4): haltes bij begin en eind. Gelezen, niet aangetikt: een vlak zonder kader (Veldboek) */
+.ovlijst { list-style: none; margin: 4px 0; padding: var(--r-2) var(--r-3); display: grid; gap: 6px; background: var(--vlak-2); border-radius: var(--hoek-vlak); }
+.ovlijst li { display: flex; align-items: center; gap: 10px; }
+.ovlijst span { display: grid; }
+.ovlijst small { color: var(--inkt-2); }
+
+/* Ronde 2 (R2): zelf plannen; Opnieuw doen in de melding na Ongedaan */
+.toastknop { margin-left: var(--r-2); min-height: var(--doel); padding: 2px var(--r-2); border: var(--lijn) solid currentColor; border-radius: var(--hoek); background: transparent; color: inherit; font: inherit; font-weight: 600; }
+.zelf { margin: var(--r-2) 0 0; text-align: center; }
+.melding.gat .tekstknop { margin-top: 4px; text-align: left; }

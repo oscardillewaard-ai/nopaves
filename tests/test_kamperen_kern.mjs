@@ -228,7 +228,9 @@ test('planner: met een groene omweg tellen de geschatte km per dag de omweg mee'
   const met = await planVoorstellen(Model.nieuweTocht({ ...basis, omweg: 0.5 }), { plekken, routeer: nepRouteer })
   const som = (r) => r.voorstellen[0].etappes.reduce((s, e) => s + e.kmGeschat, 0)
   assert.deepEqual(met.voorstellen[0].ids, zonder.voorstellen[0].ids, 'zelfde nachten')
-  assert.ok(Math.abs(som(met) - 1.5 * som(zonder)) < 0.01, `${som(met)} tegen ${som(zonder)}`)
+  // Ronde 2: de voorstellen rekenen de dagen echt uit; met +50% omweg verwachten ze ~1,5 × zo veel lopen,
+  // maar nooit meer dan het doel per dag (verwachtKm)
+  assert.ok(som(met) > 1.35 * som(zonder) && som(met) <= 1.5 * som(zonder) + 0.01, `${som(met)} tegen ${som(zonder)}`)
   assert.equal(omwegFactor(Model.nieuweTocht({ ...basis, modus: 'lus', omweg: 0.5 })), 1, 'lus: geen omweg')
 })
 
@@ -237,9 +239,9 @@ test('planner: te weinig plekken in de zoekstrook, dan breder zoeken en dat zegg
   // twee plekken op ~6 km van de route (0,055° breedte), niets dichterbij
   const plekken = [{ id: 'q1', naam: 'q1', categorie: 'Groene Boekje', coords: [52.055, 5.29] }, { id: 'q2', naam: 'q2', categorie: 'Groene Boekje', coords: [52.055, 5.59] }]
   const r = await planVoorstellen(trip, { plekken, routeer: nepRouteer })
-  assert.equal(r.zoekKm, 8, 'tot 8 km gezocht')
+  assert.ok(r.zoekKm <= 8, 'hooguit tot 8 km gezocht (Ronde 2: plekken in een ellips rond start en eind)')
   assert.deepEqual(r.voorstellen[0].ids, ['q1', 'q2'])
-  assert.ok(r.voorstellen[0].etappes[0].kmGeschat > 20 + 6, 'de omweg telt mee')
+  assert.ok(r.voorstellen[0].etappes[0].kmGeschat > 24, 'de omweg naar de plek telt mee (echte route, niet langs de lijn)')
   // één plek voor twee nachten: de echte reden, niet "dicht op je data"
   const een = await planVoorstellen(trip, { plekken: plekken.slice(0, 1), routeer: nepRouteer })
   assert.equal(een.voorstellen.length, 0)

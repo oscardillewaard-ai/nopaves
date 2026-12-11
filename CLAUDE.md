@@ -94,6 +94,12 @@ controles: zie DESIGN.md.
   een kader, crème met terracotta.
 - Geen framework in de app, geen server, geen tracking. De lokale teller (`teller.js`,
   `nopaves.log`) blijft in de browser en wordt nooit verstuurd.
+## Routekwaliteit (kampeerplanner)
+
+Na elke wijziging aan de router, de kostenfunctie, de etappeverdeling, de groene omweg of de varianten, en vóór
+elke pull request daarover: de skill `nopaves-routecheck` (`.claude/skills/nopaves-routecheck/`). Die draait de
+vaste testset (`tools/routecheck/`), maakt kaartbeelden om echt te bekijken en een voor/na-tabel voor de PR.
+
 ## Meten
 
 Volgens VOORTGANG stap 0: `tools/onverhard/benchmark_snelheid.mjs`, 5× koud en 5× warm, mediaan per

@@ -1,5 +1,332 @@
 # Kampeerplanner en graaf voor heel Nederland
 
+## Ronde 2 (gestart 11 dec 2026)
+
+### Samenvatting in gewone taal
+
+*Bijgewerkt na elke stap.* Stand 11 dec, 17:45 (NL-tijd): alle stappen gebouwd, PR 42 open; eerlijke vergelijking met dezelfde punten toegevoegd.
+
+**Het belangrijkste: waar de routes lopen.**
+
+- **Het heen-en-weer is weg.** Een tussenpunt op een doodlopend pad gaf 450–950 m heen en terug; zo'n punt schuift
+  nu naar de splitsing. Over de hele testset: van 1.070 m naar 0 m (alleen een rondje in Valkenburg houdt 120 m).
+- **De planner kijkt nu naar natuur en bebouwing** (nieuw, `kamperen/natuur.js`): hoeveel van een dag door bos,
+  heide, duin, moeras of een natuurreservaat gaat, en hoeveel door een woonwijk of over een bedrijventerrein. Dat
+  komt uit dezelfde kaarttegels als de kaart. Al vóór het routeren schat hij dat langs de rechte lijn, zodat hij
+  eerst de dagen door het bos uitrekent. Zichtbaar bij elke dag: "62% natuur: Veluwe".
+- **Nachten met echte dagafstanden**, rond je km per dag (de routegids: 15–20 km). De Brabant-tocht uit de gids
+  ging van 4 × 9 km rond Tilburg naar 17 / 20 / 19 / 12 km via de Oisterwijkse bossen en dwars door de Loonse en
+  Drunense Duinen: verhard van 31% naar 13%, natuur van 14% naar 47%. Een groene omweg maakt een dag nooit langer
+  dan je doel, en gaat nooit minder door de natuur dan de gewone route.
+- **Eerlijk vergeleken**: omdat de nachten anders zijn, zijn veel dagen anders. Daarom ook een vergelijking met
+  precies dezelfde begin- en eindpunten per dag (zie Testset): in 7 van de 12 tochten is de route dan gelijk, en
+  komt de winst uit de keuze van de nachten; in de andere 5 werd de route zelf beter (geen heen-en-weer, omweg
+  binnen je dagdoel, een korte dag door het bos).
+- **Fouten in de testset: van 10 naar 1.** Die ene is Oscars eigen tocht met vaste nachten (dag 1 is 28,6 km).
+
+**De rest van de opdracht.**
+
+- **Eén app** (R3): bovenin *Rondje | A naar B | Kamperen | Meer*; Station staat onder Meer. Wisselen is één tik
+  en je raakt niets kwijt. De planner opent op de kaartuitsnede waar je was.
+- **Ov of auto is een keuze** (R4): *Met het ov* (station en bushaltes, link naar 9292 en NS), *Met de auto*
+  (parkeerplaatsen) of *Maakt niet uit*. Het stationsfilter en de knop over de kaart zijn weg; afbreken staat
+  rustig in het menu van een dag.
+- **Zelf plannen** (R2): beginnen zonder voorstel, nachten toevoegen (komen vanzelf op volgorde), een dag splitsen
+  (de planner zoekt een plek bij het midden), samenvoegen, een nacht eerder of later, en Opnieuw doen. Een dag
+  die veel te lang is krijgt de vraag "Nacht toevoegen tussen X en Y?".
+- **Bevoorrading** (R5): "Eerste winkel pas op dag 3" als je meer dagen achter elkaar geen winkel passeert.
+- **Testset en skill** (R6): 12 vaste tochten, kaartbeelden en een voor/na-tabel; skill `nopaves-routecheck`.
+
+**Wat nog niet goed is** (eerlijk, met beeld):
+
+- Heuvelrug, dag 2: de nacht ligt in Leusden, dus de route gaat noordelijk om en steekt bij Overberg 1,9 km langs
+  een drukke weg over ([beeld](ronde2/nog-r1-4-heuvelrug-dag2.png)). Een nacht op de rug zelf zou beter zijn.
+- De natuurmaat zit (nog) niet in de router zelf, alleen in de keuze van nachten en omwegen: binnen een dag kiest
+  de router per stap het meest onverharde pad, niet per se het pad door het natuurgebied.
+- Friesland en Terschelling hebben een dag van 29–38 km omdat er geen legale slaapplek tussen ligt; de planner
+  zegt dat zelf, en met *Dag splitsen* kun je het proberen.
+- Knooppunten (rwn) niet gecontroleerd: Geofabrik en Overpass waren vanuit hier steeds onbereikbaar.
+
+### Status
+
+| Stap | Status | Toelichting |
+|---|---|---|
+| R1a Reproduceren en diagnose | klaar | testset in `tools/routecheck/` (12 tochten), oorzaken hieronder |
+| R1b Kwaliteitsmaat | klaar | `public/kamperen/kwaliteit.js`, 10 unit-tests (`tests/test_kamperen_kwaliteit.mjs`) |
+| R1c Repareren | klaar (eerste ronde) | nachten op de kaart (`reeks.js`), kalibreren met echte routes, groene omweg herschreven, uitstulpingen weg, aanvullen tot je dagafstand |
+| R3 Eén app | klaar | `public/modus.js`; de planner draait in een vlak over de app (zie R3 hieronder) |
+| R4 Station en ov anders | klaar | ov of auto als keuze bij begin en eind (Oscar, 11 dec); afbreken in het dagmenu |
+| R2 Zelf plannen | klaar | zelf beginnen, splitsen, samenvoegen, eerder/later, op volgorde, gat-hulp, opnieuw doen (zie R2 hieronder) |
+| R5 Routegids | klaar (behalve knooppunten) | criteria sturen de planner; natuurmaat en bebouwing; bevoorrading; knooppunten niet gecontroleerd (netwerk) |
+| R6 Testset en skill | klaar | testset na R1c en na R2/R5 gedraaid (tabel hieronder), skill `nopaves-routecheck`, browsertests |
+
+### Testset (R6) en hoe je hem draait
+
+Vaste tochten in `tools/routecheck/tochten.json`: Oscars Veluwetocht (nagebouwd), Veluwe met de planner, de vijf
+testtochten uit ronde 1, het Brabant-geval uit de routegids, twee rondjes en twee A-naar-B-routes.
+
+```bash
+NODE_USE_ENV_PROXY=1 node --max-old-space-size=8000 tools/routecheck/draai.mjs /tmp/rc/na   # plannen + rapport (Node, NL-graaf)
+python3 tools/serve.py & CHROMIUM_PAD=/opt/pw-browsers/chromium node tools/routecheck/schermen.mjs /tmp/rc/na  # kaartbeeld per dag
+node tools/routecheck/tabel.mjs /tmp/rc/voor /tmp/rc/na                                       # voor/na-tabel
+```
+
+Vereist de NL-graaf in `public/graaf-nl/` (release `graaf-nl20261209-r4`, uitpakken; staat niet in git).
+
+**Twee vergelijkingen, want "voor" en "na" zijn niet altijd dezelfde dagen.** De grootste verandering van ronde 2
+is dat de planner *andere slaapplekken* kiest (meer natuur, minder bebouwing, 15–20 km per dag). Dan begint en eindigt
+een dag ergens anders en is de route vanzelf anders: Brabant dag 2 was eerst Beekse Bergen → ArcheryFarm (9,9 km) en
+is nu PietershoeK → Anne Marie Hoeve (20 km). Dat is een eerlijke vergelijking van *het voorstel* (wat je in de app
+krijgt), maar niet van *de route tussen twee punten*. Daarom staan hier twee tabellen.
+
+**1. Het hele voorstel** (voor = main f218f12 met zijn eigen nachten; na = deze branch met zijn eigen nachten):
+
+| Tocht | km per dag (voor → na) | Oordeel | Fouten | Heen en weer (m) | Grootste omweg | Verhard | Drukke wegen (km) | Natuur |
+|---|---|---|---|---|---|---|---|---|
+| ab-ermelo-garderen | 13,2 → 13,2 | goed → goed | 0 → 0 | 0 → 0 | 1,27 → 1,27 | 19% → 19% | 0,7 → 0,7 | 77% → 77% |
+| ab-middelburg-veere | 8,1 → 8,1 | goed → waarschuwing | 0 → 0 | 0 → 0 | 1,19 → 1,19 | 29% → 29% | 0,1 → 0,1 | 0% → 0% |
+| brabant | 8,5 / 9,9 / 9,8 / 9,3 → 16,8 / 20,0 / 18,7 / 12,0 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,52 → 1,97 | 31% → 13% | 2,2 → 1,3 | 14% → 47% |
+| r1-1-friesland | 16,8 / 29,6 / 15,1 / 18,4 → 16,8 / 29,6 / 15,1 / 18,4 | fout → waarschuwing | 1 → 0 | 0 → 0 | 1,64 → 1,64 | 44% → 44% | 6,7 → 6,7 | 8% → 8% |
+| r1-2-lus-hoogsoeren | 23,3 / 24,3 / 20,1 → 23,3 / 24,3 / 20,0 | fout → waarschuwing | 1 → 0 | 120 → 0 | 2,05 → 1,84 | 20% → 20% | 1,1 → 1,1 | 58% → 58% |
+| r1-3-ermelo-nijmegen | 26,1 / 16,5 / 24,6 / 15,4 / 32,8 → 23,4 / 26,1 / 22,0 / 18,9 / 15,0 | fout → waarschuwing | 4 → 0 | 950 → 0 | 2,61 → 2,03 | 21% → 23% | 4,1 → 1,9 | 61% → 75% |
+| r1-4-heuvelrug | 18,6 / 15,9 / 3,8 → 19,1 / 15,2 / 14,0 | fout → waarschuwing | 2 → 0 | 0 → 0 | 1,50 → 1,65 | 18% → 15% | 0,1 → 1,9 | 56% → 65% |
+| r1-5-terschelling | 38,0 / 8,7 / 5,7 → 38,0 / 8,7 / 5,7 | fout → waarschuwing | 1 → 0 | 0 → 0 | 1,50 → 1,50 | 8% → 8% | 0,1 → 0,1 | 86% → 86% |
+| rondje-kootwijkerzand | 10,7 → 10,7 | goed → goed | 0 → 0 | 0 → 0 | – → – | 8% → 8% | 0,2 → 0,2 | 100% → 100% |
+| rondje-valkenburg | 9,3 → 9,3 | goed → goed | 0 → 0 | 120 → 120 | – → – | 17% → 17% | 0,3 → 0,3 | 37% → 37% |
+| veluwe-oscar | 28,6 / 26,0 / 7,4 → 28,6 / 26,0 / 12,8 | fout → fout | 1 → 1 | 0 → 0 | 1,64 → 2,27 | 15% → 14% | 0,6 → 0,6 | 73% → 75% |
+| veluwe-planner | 11,9 / 20,2 / 30,6 → 18,5 / 22,7 / 19,7 | fout → goed | 1 → 0 | 0 → 0 | 1,44 → 1,88 | 3% → 10% | 0,2 → 0,3 | 94% → 79% |
+
+**2. Zelfde begin en eind per dag** (de nachten van "na" vastgezet, main rekent precies dezelfde dagen;
+`NACHTEN_UIT=<map> node tools/routecheck/draai.mjs` in een worktree van main). Dit laat zien wat er aan de route
+zelf veranderde. Drukke wegen: main geeft de wegsoort niet mee aan de routestukken, dus daar niet te meten (–).
+
+| Tocht | km per dag (voor → na) | Oordeel | Fouten | Heen en weer (m) | Grootste omweg | Verhard | Drukke wegen (km) | Natuur |
+|---|---|---|---|---|---|---|---|---|
+| ab-ermelo-garderen | 13,2 → 13,2 | goed → goed | 0 → 0 | 0 → 0 | 1,27 → 1,27 | 19% → 19% | – → 0,7 | 77% → 77% |
+| ab-middelburg-veere | 8,1 → 8,1 | goed → waarschuwing | 0 → 0 | 0 → 0 | 1,19 → 1,19 | 29% → 29% | – → 0,1 | 0% → 0% |
+| brabant | 16,8 / 20,0 / 18,7 / 12,0 → 16,8 / 20,0 / 18,7 / 12,0 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,97 → 1,97 | 13% → 13% | – → 1,3 | 47% → 47% |
+| r1-1-friesland | 16,8 / 29,6 / 15,1 / 18,4 → 16,8 / 29,6 / 15,1 / 18,4 | fout → waarschuwing | 1 → 0 | 0 → 0 | 1,64 → 1,64 | 44% → 44% | – → 6,7 | 8% → 8% |
+| r1-2-lus-hoogsoeren | 23,3 / 24,3 / 20,1 → 23,3 / 24,3 / 20,0 | waarschuwing → waarschuwing | 0 → 0 | 120 → 0 | 1,84 → 1,84 | 20% → 20% | – → 1,1 | 58% → 58% |
+| r1-3-ermelo-nijmegen | 32,4 / 31,4 / 22,2 / 18,9 / 15,0 → 23,4 / 26,1 / 22,0 / 18,9 / 15,0 | waarschuwing → waarschuwing | 0 → 0 | 180 → 0 | 2,36 → 2,03 | 16% → 23% | – → 1,9 | 77% → 75% |
+| r1-4-heuvelrug | 19,1 / 15,2 / 14,0 → 19,1 / 15,2 / 14,0 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,65 → 1,65 | 15% → 15% | – → 1,9 | 65% → 65% |
+| r1-5-terschelling | 38,0 / 8,7 / 5,7 → 38,0 / 8,7 / 5,7 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,50 → 1,50 | 8% → 8% | – → 0,1 | 86% → 86% |
+| rondje-kootwijkerzand | 10,7 → 10,7 | goed → goed | 0 → 0 | 0 → 0 | – → – | 8% → 8% | – → 0,2 | 100% → 100% |
+| rondje-valkenburg | 9,3 → 9,3 | goed → goed | 0 → 0 | 120 → 120 | – → – | 17% → 17% | – → 0,3 | 37% → 37% |
+| veluwe-oscar | 28,6 / 26,0 / 7,4 → 28,6 / 26,0 / 12,8 | fout → fout | 1 → 1 | 0 → 0 | 1,64 → 2,27 | 15% → 14% | – → 0,6 | 73% → 75% |
+| veluwe-planner | 11,9 / 22,7 / 19,7 → 18,5 / 22,7 / 19,7 | goed → goed | 0 → 0 | 0 → 0 | 1,40 → 1,88 | 11% → 10% | – → 0,3 | 75% → 79% |
+
+Wat dit zegt (gecontroleerd op de kaartbeelden):
+- In 7 van de 12 tochten is de route met dezelfde punten gelijk: daar komt alle winst uit de keuze van de nachten.
+  Bij Brabant is dat bijna alles (natuur 14% → 47%, verhard 31% → 13%).
+- Waar de route zelf veranderde: geen heen-en-weer meer (lus Hoog Soeren 120 m, Ermelo → Nijmegen 180 m); de
+  groene omweg blijft binnen je dagdoel (Ermelo → Nijmegen dag 1 32,4 → 23,4 km, dag 2 31,4 → 26,1 km); een korte
+  dag krijgt een omweg door de natuur (Veluwe dag 1 11,9 → 18,5 km door de Ginkel, Oscars dag 3 7,4 → 12,8 km).
+- Gevonden dankzij deze vergelijking (en gerepareerd): de groene omweg liep bij Brabant dag 4 om de Loonse en
+  Drunense Duinen heen, langs het kanaal bij Drunen, in plaats van erdoor. Een omweg die minder door de natuur gaat
+  dan de gewone route wordt nu geweigerd. Daarna is dag 4 weer 12 km dwars door de duinen (gelijk aan main).
+- Oordeel "fout → waarschuwing" bij Friesland in tabel 2 komt alleen doordat met vaste nachten de melding van de
+  planner ontbreekt; de route is gelijk.
+
+Beelden, zelfde punten (voor → na): Ermelo → Nijmegen dag 1 ([voor](ronde2/zelfde-voor-r1-3-ermelo-nijmegen-dag1.png),
+[na](ronde2/zelfde-na-r1-3-ermelo-nijmegen-dag1.png)) en dag 2 ([voor](ronde2/zelfde-voor-r1-3-ermelo-nijmegen-dag2.png),
+[na](ronde2/zelfde-na-r1-3-ermelo-nijmegen-dag2.png)), Veluwe dag 1 ([voor](ronde2/zelfde-voor-veluwe-planner-dag1.png),
+[na](ronde2/zelfde-na-veluwe-planner-dag1.png)), Brabant dag 2 (gelijk: [voor](ronde2/zelfde-voor-brabant-dag2.png),
+[na](ronde2/zelfde-na-brabant-dag2.png)) en dag 4 (gelijk: [voor](ronde2/zelfde-voor-brabant-dag4.png),
+[na](ronde2/zelfde-na-brabant-dag4.png)).
+
+Beelden, hele voorstel (andere nachten, dus andere dagen): Brabant dag 2 ([voor](ronde2/voor-brabant-dag2.png),
+[na](ronde2/na-brabant-dag2.png)), Ermelo → Nijmegen dag 1 ([voor](ronde2/voor-r1-3-ermelo-nijmegen-dag1.png),
+[na](ronde2/na-r1-3-ermelo-nijmegen-dag1.png)) en dag 3 ([voor](ronde2/voor-r1-3-ermelo-nijmegen-dag3.png),
+[na](ronde2/na-r1-3-ermelo-nijmegen-dag3.png)), lus Hoog Soeren dag 3 ([voor](ronde2/voor-r1-2-lus-hoogsoeren-dag3.png),
+[na](ronde2/na-r1-2-lus-hoogsoeren-dag3.png)), Veluwe dag 3 ([voor](ronde2/voor-veluwe-planner-dag3.png),
+[na](ronde2/na-veluwe-planner-dag3.png)).
+
+Fouten die blijven, en waarom (gecontroleerd op de kaartbeelden):
+- *Friesland dag 2 (29,6 km)* en *Terschelling dag 2 (8,7 km bij 6 km doel)*: er ligt geen passende slaapplek; de
+  planner meldt dat zelf. In de testset telt een gemelde te lange dag als waarschuwing (R6: "geen dag ver boven het
+  doel zonder melding").
+- *Oscars tocht dag 1 (28,6 km)*: de nachten liggen vast (zoals Oscar ze had); met R2 stelt de app dan een extra nacht
+  voor.
+
+### R1a. Wat ik zag en waarom (diagnose)
+
+Nagebouwd in Node met dezelfde planner als de app op de NL-graaf `nl20261209-r4`, per dag een kaartbeeld dat ik zelf
+heb bekeken. Oscars precieze tocht ken ik niet: ik nam Ede-Wageningen → Nunspeet, 25 dec, met zijn twee nachten.
+Dag 2 (Ruimzicht → Beans-Hill) wordt hier 26,0 km en loopt **inderdaad met een grote boog via Drie en Leuvenum**,
+maar zonder heen-en-weer; dat zag ik wel bij een groene omweg in hetzelfde gebied (zie oorzaak 1). Aanname: Oscar had
+een groene omweg of een andere variant aan.
+
+| # | Oorzaak (kandidaat uit de opdracht) | Gezien? | Bewijs | Hoe vaak in de testset |
+|---|---|---|---|---|
+| 1 | Tussenpunt van groene omweg/lus op een doodlopend pad → heen en weer | **ja** | Ermelo → Nijmegen dag 1: tussenpunt op de heide bij De Beek, 450 m heen en terug ([voor](ronde2/voor-r1-3-ermelo-nijmegen-dag1.png), [na](ronde2/na-r1-3-ermelo-nijmegen-dag1.png)); dag 3: 500 m, plus 3,1 km langs een drukke weg ([voor](ronde2/voor-r1-3-ermelo-nijmegen-dag3.png)); lus Hoog Soeren dag 3: 120 m ([voor](ronde2/voor-r1-2-lus-hoogsoeren-dag3.png)) | 3 van de 26 dagen; elke dag met een tussenpunt loopt het risico |
+| 2 | Schatting 1,3 × hemelsbreed, pas daarna echt routeren | **ja** | Ermelo → Nijmegen: geschat 27,8 / 22,0 / 21,8 / 17,4 / 47,7, echt 26,1 / 16,5 / 24,6 / 15,4 / 32,8; Veluwe dag 3 geschat 27,6, echt 30,6; met +50% omweg werd Oscars dag van 26 km 39,7 km | in 5 van de 8 tochten > 20% verschil op minstens één dag |
+| 3 | Slaapplekken tot 12 km naast de route trekken dagen scheef | deels | de schatting langs de basisroute klopt niet voor plekken ver ernaast (ronde 1 zag het al: geschat 17, echt 6 km) | samen met 2 |
+| 4 | Basisroute in één keer en knippen ≠ dag voor dag | **ja, anders dan gedacht** | de basisroute (de kortste weg) bepaalde welke plekken meetelden: Brabant werd 4 × 9 km langs Tilburg (Stadscamping, Beekse Bergen), terwijl de routegids 20 km per dag door de natuur loopt | Brabant, Heuvelrug |
+| 5 | Kostenfunctie kiest "rare" wegen | klein | drukke wegen 0–2,3 km per dag; proef met zwaardere kosten (tertiary 5,5, secondary 8, primary 10): totaal 15,2 → 14,5 km, maar Friesland 6,7 → 10,2 km, want de router kiest daarna op de Nopav.es-score, niet op kosten. Niet doorgevoerd | Friesland, Heuvelrug |
+| 6 | Iets anders | ja | een pontje van 26 m (Brabant) zette de hele tocht op de oude verdeling voor veerboten | Brabant |
+
+### R1b. De kwaliteitsmaat
+
+`public/kamperen/kwaliteit.js` (geen DOM), gebruikt in de planner (elke dag krijgt `route.kwaliteit`) en de testset.
+
+| Maat | Hoe | Drempel | Waarom deze drempel |
+|---|---|---|---|
+| Heen en weer | om de 10 m kijken of de route er eerder in tegengestelde richting langs kwam (12 m) | > 150 m fout, 40–150 m waarschuwing | onder 40 m is het een kruispunt of een punt naast het pad; 150 m zie je op de kaart |
+| Omwegfactor | km / hemelsbreed (via tussenpunten) | > 1,6 waarschuwing, > 2,0 fout; met groene omweg × (1 + omweg) × 1,5/1,6 | in de testset liggen gewone dagen (zonder omweg of lus, vóór R1c) op 1,19–1,64, mediaan 1,38 (22 dagen) |
+| Lengte tegen doel | km / doel per dag | > 20% waarschuwing, > 35% fout | 20 km → 27 km is voor een wandelaar met bepakking een andere dag |
+| Verhard | eindklasse open/gesloten verharding | > 50% waarschuwing | de routegids: onverhard waar het kan |
+| Straten | verharde residential/unclassified/service/living_street | > 25% waarschuwing | maat voor "bewoonde wereld"; de graaf kent geen landgebruik |
+| Drukke wegen | highway=primary/secondary/tertiary(_link) | > 1 km waarschuwing, > 3 km fout | een vrijliggend fietspad is in OSM een eigen weg: op deze wegen loop je op de rijbaan |
+| Zonder toegang | access=no/private zonder foot=yes | > 50 m fout | minder is meestal een slagboom |
+
+Niet gemeten (eerlijk): echte natuur langs de route en drukte (verkeer). Voorstel: de graafbouw zet de vlag NATUUR nu
+alleen op afgesloten wegen (`bouw.mjs`); op alle wegen zetten kost niets extra in de app en geeft een echte
+natuurmaat. Vraagt een nieuwe build (issue volgt).
+
+### R1c. Wat er veranderd is
+
+1. **Nachten op de kaart** (`public/kamperen/reeks.js`): elke slaapplek in een ellips rond start en eind is een
+   knoop; dynamisch programmeren over de plekken, gesorteerd richting het eind (O(dagen × plekken²)).
+2. **Kalibreren met echte routes** (`planner.js` `planOpKaart`): de dagen van de beste voorstellen echt routeren,
+   opnieuw kiezen met de echte lengte én de kwaliteit (8 × verhard, 10 × straten, 4 per km drukke weg, 25 per fout),
+   hooguit drie rondes en 24 routes. De voorstellen tonen daardoor echte km in plaats van een schatting.
+3. **Dagafstand**: bij een vast aantal nachten is het doel max(basisroute / dagen, je km per dag). Een dag die veel
+   korter is dan je doel wordt aangevuld met een groene omweg (hooguit 1,6 × direct), met een melding. Uit te zetten
+   (`aanvullen: false` in de tocht).
+4. **Groene omweg herschreven**: tot acht tussenpunten (helft, een derde, twee derde; dichtbij en verder), elk zonder
+   uitstulping en met het kwaliteitsrapport; drukke weg, geen toegang of heen en weer valt af. Nooit langer dan je
+   dagafstand.
+5. **Uitstulpingen weghalen** (`zonderUitstulping`): bij elk tussenpunt (lus, gesleept punt, omweg).
+6. **Tochten met een boot** houden de oude verdeling langs de basisroute; een pontje onder 1 km telt niet.
+7. **Geheugen voor routes** (`routeerGecached`): uitwerken en varianten gebruiken de routes van het kiezen.
+
+Snelheid (Node, één meting per tocht): voorstellen maken duurt nu 4–33 s in plaats van 1–29 s, omdat de dagen echt
+gerekend worden; uitwerken is daarna bijna gratis. In de browser nog meten (R6).
+
+### R5. Natuur en bebouwing (de routegids als meetlat)
+
+- **Maat** (`public/kamperen/natuur.js`): punten om de 50 m langs de route; per punt: in een natuurvlak (bos,
+  heide, struweel, grasland, duin, zand, moeras uit de laag landcover) of een natuurgebied (natuurreservaat,
+  beschermd gebied; niet de nationale parken nieuwe stijl zoals Van Gogh, die ook boerenland omvatten), of in
+  bebouwd gebied (woonwijk, bedrijventerrein, winkelgebied uit de laag landuse). Tegels van OpenFreeMap op zoom 12
+  (~6 km), dezelfde bron als de kaart, één keer per tegel.
+- **In de planner**: elke echte dag kost 6 × (1 − natuur) + 12 × bebouwd extra (naast verhard, straten, drukke
+  wegen en fouten). Nog niet gerouteerde dagen krijgen een schatting langs de rechte lijn (`natuurRaster`,
+  `lijnMaat`). Bij de laatste keuze telt een niet-gerouteerde dag als duur, zodat er geen ongeziene dag door een
+  stad in een voorstel komt (dat gebeurde: Brabant dag 2 door Tilburg-West). De groene omweg kiest ook op natuur.
+- **Rapport**: natuur, park, bebouwd, de namen van de gebieden; waarschuwing onder 20% natuur of boven 20% bebouwd.
+- **Niet gedaan**: de natuurmaat in de router zelf (de keuze van paden binnen een dag). Dat vraagt natuur per
+  wegstuk in de graaf (de vlag NATUUR staat nu alleen op afgesloten wegen, `tools/graaf/bouw.mjs`); een nieuwe
+  graafbouw. Voorstel voor ronde 3.
+- **Knooppunten** (rwn): niet gecontroleerd, het netwerk naar Geofabrik en Overpass viel steeds weg. De graaf heeft
+  geen routerelaties; een knooppuntenroute vraagt die in de graafbouw.
+- **Tijd**: het voorstel voor Brabant duurt in Node 21 s in plaats van 13 s (de tegels voor het hele gebied, de
+  eerste keer); in de browser blijven de tegels bewaard.
+
+### R3 en R4. Eén app, en ov of auto
+
+- **Hoe**: `index.html` heeft de soortkeuze *Rondje | A naar B | Kamperen | Meer*. Kamperen opent de planner
+  (`kamperen.html?ingebed=1`) in een vlak (iframe) over de hele app; de planner heeft bovenaan dezelfde soortkeuze.
+  Waarom een vlak en niet alles in één pagina: de planner heeft zijn eigen drie kolommen, kaart, sneltoetsen en
+  toestand. Samenvoegen in één DOM zou id's, stijlen en toetsen laten botsen en Rondje op de telefoon trager maken
+  (de planner laadt pas bij de eerste tik op Kamperen). Kop, werkbalk en paneel zijn dezelfde Veldboek-onderdelen.
+- **Links**: `?modus=kamperen#tocht=…` opent de planner met de tocht. De oude links blijven werken:
+  `kamperen.html…` en `?kamperen=1` sturen door, met de vlaggen en `#tocht=`. Terug in de browser wisselt terug.
+  De tocht staat ook in de opslag van de browser, zoals voorheen.
+- **Ov of auto** (`trip.komen`: `'ov'`, `'auto'` of leeg): met het ov het dichtstbijzijnde station (uit de graaf,
+  hemelsbreed) en hooguit drie bus- en tramhaltes binnen 1,2 km (live uit OpenStreetMap via Overpass), met links
+  naar 9292 en de NS-reisplanner (het station van het begin ingevuld). Geen eigen reisplanner. Met de auto de
+  parkeerplaatsen bij het begin (bestaande laag uit de graaf). Bij een rondtocht zonder keuze blijven de
+  parkeerplaatsen staan zoals voorheen. "Rondje vanaf de auto" heet nu "Rondtocht", omdat je er ook met het ov kunt
+  beginnen.
+- **Weg**: het filter "Station in de buurt van de slaapplek" (oude links zetten het niet meer stil aan), de rij
+  Station bij elke slaapplek en de knop "Station vanaf hier" over de kaart. Afbreken staat als tekstknop onder
+  *Aanpassen* in elke dag en zoekt nu ook bushaltes.
+- **Tests**: nieuwe Playwright-stappen via de knoppen (wisselen heen en terug zonder verlies, terug in de geschiedenis,
+  het logo, oude links; ov/auto; afbreken). De kampeertests lopen nu door het vlak van de app.
+- **Niet gecontroleerd**: Overpass was vanuit de testomgeving niet bereikbaar (tunnel viel weg), dus de bushaltes
+  zijn getest met een vaste, verzonnen set in de test. Het formaat van de NS-link (`#/?aankomst=…`) komt niet uit
+  officiële documentatie; werkt hij niet, dan opent gewoon de reisplanner. 9292 heeft geen openbare link met
+  van/naar, dus die link opent de startpagina.
+
+### R2. Zelf plannen
+
+Alles werkt op hetzelfde model als een voorstel (`trip.etappes`), dus een voorstel is een begin dat je daarna net
+zo bewerkt.
+
+- **Zelf beginnen**: onder de hoofdknop *Liever zelf je slaapplekken kiezen* (alleen A naar B). Eén dag van start
+  naar eind, met uitleg. Zonder dagdoel: de planner vult zo'n dag niet aan met een omweg.
+- **Nacht toevoegen**: tik een plek op de kaart, *Extra nacht*. Die komt op de plek in de reeks met de kleinste
+  omweg (bestaand, `plan.js` `bewerkOpties`), zoals een routeplanner tussenstops ordent.
+- **Dag splitsen** (`plan.js` `plekVoorGat`): een plek die door je filters komt, binnen 2,5 km van de route en
+  tussen 30% en 70% van de dag; kosten = km uit het midden + 2 × km van de lijn af (heen, en de volgende dag terug).
+- **Gat-hulp**: een dag boven 1,35 × je doel én minstens 6 km erboven (`teLang`) krijgt in het plan de vraag
+  "Nacht toevoegen tussen X en Y?" (hooguit twee tegelijk). Waarom 1,35: dat is ook de foutgrens "te lang" van de
+  kwaliteitsmaat; de 6 km voorkomt meldingen bij korte doelen.
+- **Samenvoegen met de dag erna** (was "Nacht N weghalen"); bij A naar B mag ook de laatste nacht weg.
+- **Volgorde**: *<slaapplek> een nacht eerder/later* en *Nachten in de kortste volgorde* (vanaf 2 nachten; `besteVolgorde`: tot 7 nachten alle
+  volgordes, daarboven langs de lijn plus 2-opt, hemelsbreed). Knoppen in plaats van slepen in de lijst: slepen op
+  een telefoon in een blad dat zelf sleept werkt slecht en is niet met het toetsenbord te doen. Een nachtpin op de
+  kaart slepen (andere plek in de buurt) bestond al.
+- **Opnieuw doen**: Ctrl+Shift+Z of Ctrl+Y, een knop in de werkbalk (pc) en in de melding na Ongedaan (telefoon,
+  waar de werkbalk vol is).
+- **Kwaliteit per dag**: de ernstigste melding van het kwaliteitsrapport staat bovenaan *Let op* in de dag.
+- **Tests**: 5 unit-tests (`tests/test_kamperen_zelf.mjs`), Playwright: zelf beginnen, splitsen, samenvoegen,
+  ongedaan en opnieuw doen (knop en Ctrl+Z / Ctrl+Shift+Z), een nacht later, eerder en weer op volgorde (via een
+  link met twee nachten tussen Rotterdam en 's-Gravenzande).
+
+### Code-review (vóór de PR)
+
+`/code-review` op de hele branch gaf 10 punten; alle 10 verwerkt:
+
+- Routecache: een route die onder een afgebroken berekening liep, werd hergebruikt en faalde dan als "Geen route"
+  (bijvoorbeeld na Ongedaan tijdens het rekenen). Nu niet meer hergebruikt; ook voor de dagrondjes.
+- Paneel op de telefoon: na Kamperen en terug kon het omlaag zetten van het paneel de planner weer openen
+  (geschiedenis). De app vergeet zijn paneelstap nu bij het wisselen.
+- Een gedeelde tochtlink in een tab waar de app al open staat, deed niets (de planner zit in een eigen vlak). Nu
+  krijgt de planner hem en komt naar voren (met Playwright-test).
+- Opnieuw doen na Ongedaan tijdens het rekenen gaf dagen zonder route; die worden nu alsnog uitgerekend.
+- Na het verschuiven van nachten hield de dag erna een oud gesleept punt en oude varianten; nu gewist.
+- De natuurschatting langs de rechte lijn liep voor elk paar plekken alle vlakken langs; nu een index per vak van
+  ±2 km en een geheugen per hokje van ±100 m (geen bevroren tab bij veel campings).
+- Ov-haltes: de Overpass-vraag gebruikte `out tags`, en dat geeft volgens de documentatie geen coördinaten (dan geen
+  afstand). Nu `out body`. **Niet live gecontroleerd**: Overpass was vanuit hier onbereikbaar; de test gebruikt een
+  nagebootst antwoord. Haltes zonder naam vallen niet meer samen.
+- "km van de route" bij voorstellen kwam van de rechte lijn; weggelaten bij voorstellen op de kaart.
+- Knop *Opnieuw doen* in de melding is nu 44 px hoog (`--doel`).
+- Ontbrekende knoptests toegevoegd (zie hierboven).
+
+Testset opnieuw na deze reparaties (`/tmp/rc/r5` tegen r4): alleen Brabant schuift iets (dag 3 15,5 → 17,4 km,
+drukke wegen 1,3 → 0,6 km, verhard 12% → 15%, natuur 37% → 38%); de rest gelijk, nog steeds 1 fout (Oscars
+vaste nachten). De tabel hierboven is bijgewerkt.
+
+Daarnaast: de bestaande test "verbinding weg en terug" op de telefoon was wankel (ook op main: de route kon klaar
+zijn vóór de klik op *Opnieuw proberen*); de test klikt nu terwijl de graaf nog wordt tegengehouden.
+
+### Keuzes en aannames (Ronde 2)
+
+- Eén sessiebranch `claude/project-thread-mgm2df` (de omgeving dwingt hem af); PR-titel `feat: …`.
+- Oscars tocht nagebouwd met een geschatte start en eind (aanname, zie R1a).
+- Km per dag bij een vast aantal nachten: standaard 18 (bestaand veld `dagKm`). Dit verandert voorstellen voor korte
+  tochten met veel nachten: die worden langer en groener. Bewust, volgens de routegids; uit te zetten.
+- Kostenfunctie van de router niet aangepast (zie oorzaak 5).
+
+### Voor Oscar
+
+- **Online**: zoals je vroeg gaat ronde 2 als eerste van de drie threads naar main (daarna Paadjes, dan de tochten).
+  Na het samenvoegen zet de workflow `deploy` de site bij.
+- **Zelf hervatten**: elke ~90 minuten staat een vervolgbericht klaar dat verdergaat vanuit dit document. Zeg anders
+  "ga verder volgens docs/KAMPEERPLANNER.md, Ronde 2".
+- **Proberen**: open de app, tik *Kamperen*, Ede-Wageningen → Nunspeet met 2 nachten: kijk per dag naar "% natuur".
+  En *Liever zelf je slaapplekken kiezen*, dan *Dag 1 splitsen*.
+- **Beslissen (ronde 3)**: natuur per wegstuk in de graaf (nieuwe graafbouw), zodat ook de paden binnen een dag
+  door het bos gaan. En knooppunten opnieuw proberen als het netwerk meewerkt.
+- De routegids-pdf staat niet in de repo en is alleen als leidraad gebruikt.
+
+---
+
+## Ronde 1
+
 ## Samenvatting (gewone taal)
 
 *Wordt bijgewerkt na elke mijlpaal.* Stand 2026-12-09, 09:00 UTC:
