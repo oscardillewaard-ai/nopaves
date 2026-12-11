@@ -1,0 +1,47 @@
+{
+ "id": "dw-1n-heen-terug",
+ "ms": 1398,
+ "oordeel": {
+  "oordeel": "waarschuwing",
+  "fouten": 0,
+  "waarschuwingen": 3,
+  "dagen": 2
+ },
+ "tussen": {
+  "aandeel": 0.004006410256410256,
+  "dubbelKm": 0.15,
+  "totaalKm": 37.44
+ },
+ "meldingen": [],
+ "dagen": [
+  {
+   "dag": 1,
+   "naar": "Laaghalerveld",
+   "slaapplek": "w1199797481",
+   "km": 19.4,
+   "zacht": 0.5783696731565561,
+   "rapport": {
+    "oordeel": "waarschuwing",
+    "fouten": [],
+    "waarsch": [
+     "1,9 km over drukke wegen"
+    ]
+   }
+  },
+  {
+   "dag": 2,
+   "naar": "Beilen",
+   "slaapplek": null,
+   "km": 18.1,
+   "zacht": 0.4415315877497649,
+   "rapport": {
+    "oordeel": "waarschuwing",
+    "fouten": [],
+    "waarsch": [
+     "56% verhard",
+     "1,5 km over drukke wegen"
+    ]
+   }
+  }
+ ]
+}

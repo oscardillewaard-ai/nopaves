@@ -1,0 +1,53 @@
+{
+ "id": "dw-2n-lijn",
+ "ms": 13473,
+ "oordeel": {
+  "oordeel": "waarschuwing",
+  "fouten": 0,
+  "waarschuwingen": 2,
+  "dagen": 3
+ },
+ "tussen": null,
+ "meldingen": [],
+ "dagen": [
+  {
+   "dag": 1,
+   "naar": "Hygge Veen",
+   "slaapplek": "w89710055",
+   "km": 15.1,
+   "zacht": 0.8055482152395609,
+   "rapport": {
+    "oordeel": "goed",
+    "fouten": [],
+    "waarsch": []
+   }
+  },
+  {
+   "dag": 2,
+   "naar": "De Tol",
+   "slaapplek": "w89848714",
+   "km": 18.7,
+   "zacht": 0.7959049512195262,
+   "rapport": {
+    "oordeel": "goed",
+    "fouten": [],
+    "waarsch": []
+   }
+  },
+  {
+   "dag": 3,
+   "naar": "Meppel",
+   "slaapplek": null,
+   "km": 19.8,
+   "zacht": 0.6597592429634758,
+   "rapport": {
+    "oordeel": "waarschuwing",
+    "fouten": [],
+    "waarsch": [
+     "Route maakt een boog: 1,7× de afstand hemelsbreed",
+     "19,8 km, 22% langer dan je doel van 16 km"
+    ]
+   }
+  }
+ ]
+}

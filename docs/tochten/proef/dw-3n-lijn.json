@@ -1,0 +1,66 @@
+{
+ "id": "dw-3n-lijn",
+ "ms": 14622,
+ "oordeel": {
+  "oordeel": "fout",
+  "fouten": 1,
+  "waarschuwingen": 1,
+  "dagen": 4
+ },
+ "tussen": null,
+ "meldingen": [],
+ "dagen": [
+  {
+   "dag": 1,
+   "naar": "Camping Midden Drenthe",
+   "slaapplek": "w116544900",
+   "km": 19.5,
+   "zacht": 0.8807796891495144,
+   "rapport": {
+    "oordeel": "goed",
+    "fouten": [],
+    "waarsch": []
+   }
+  },
+  {
+   "dag": 2,
+   "naar": "Camping de Stal",
+   "slaapplek": "w968793542",
+   "km": 17.8,
+   "zacht": 0.7350918407119654,
+   "rapport": {
+    "oordeel": "waarschuwing",
+    "fouten": [],
+    "waarsch": [
+     "Kort stukje heen en weer (70 m)"
+    ]
+   }
+  },
+  {
+   "dag": 3,
+   "naar": "Vakantiepark Westerbergen",
+   "slaapplek": "w1126774887",
+   "km": 22.9,
+   "zacht": 0.814004447527094,
+   "rapport": {
+    "oordeel": "fout",
+    "fouten": [
+     "22,9 km, 38% langer dan je doel van 17 km"
+    ],
+    "waarsch": []
+   }
+  },
+  {
+   "dag": 4,
+   "naar": "Meppel",
+   "slaapplek": null,
+   "km": 16.3,
+   "zacht": 0.5814540979117472,
+   "rapport": {
+    "oordeel": "goed",
+    "fouten": [],
+    "waarsch": []
+   }
+  }
+ ]
+}

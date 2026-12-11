@@ -1,0 +1,471 @@
+[
+ {
+  "naam": "Van Gogh",
+  "ha": 49265,
+  "lengteKm": 48.2,
+  "groeneBoekje3km": 5,
+  "trekkersveldEnz3km": 7,
+  "osmCampings3km": 82,
+  "stations8km": [
+   [
+    "Boxtel",
+    0.2
+   ],
+   [
+    "Oisterwijk",
+    0.7
+   ],
+   [
+    "'s-Hertogenbosch",
+    0.7
+   ],
+   [
+    "Geldrop",
+    0.7
+   ]
+  ],
+  "aantalStations8km": 19
+ },
+ {
+  "naam": "Oosterschelde",
+  "ha": 37989,
+  "lengteKm": 42.9,
+  "groeneBoekje3km": 1,
+  "trekkersveldEnz3km": 2,
+  "osmCampings3km": 116,
+  "stations8km": [
+   [
+    "Krabbendijke",
+    0.5
+   ],
+   [
+    "Rilland-Bath",
+    1.2
+   ],
+   [
+    "Kruiningen-Yerseke",
+    1.8
+   ],
+   [
+    "Goes",
+    4.6
+   ]
+  ],
+  "aantalStations8km": 6
+ },
+ {
+  "naam": "Drentsche Aa",
+  "ha": 33123,
+  "lengteKm": 36.3,
+  "groeneBoekje3km": 6,
+  "trekkersveldEnz3km": 11,
+  "osmCampings3km": 70,
+  "stations8km": [
+   [
+    "Assen",
+    1.1
+   ],
+   [
+    "Haren",
+    1.2
+   ],
+   [
+    "Groningen Europapark",
+    1.9
+   ],
+   [
+    "Groningen",
+    2.4
+   ]
+  ],
+  "aantalStations8km": 9
+ },
+ {
+  "naam": "Nieuw Land",
+  "ha": 28904,
+  "lengteKm": 34.2,
+  "groeneBoekje3km": 0,
+  "trekkersveldEnz3km": 0,
+  "osmCampings3km": 4,
+  "stations8km": [
+   [
+    "Almere Oostvaarders",
+    1.2
+   ],
+   [
+    "Enkhuizen",
+    1.2
+   ],
+   [
+    "Almere Buiten",
+    2.0
+   ],
+   [
+    "Almere Parkwijk",
+    2.2
+   ]
+  ],
+  "aantalStations8km": 11
+ },
+ {
+  "naam": "Utrechtse Heuvelrug",
+  "ha": 21319,
+  "lengteKm": 35.5,
+  "groeneBoekje3km": 2,
+  "trekkersveldEnz3km": 5,
+  "osmCampings3km": 48,
+  "stations8km": [
+   [
+    "Driebergen-Zeist",
+    0.1
+   ],
+   [
+    "Baarn",
+    0.1
+   ],
+   [
+    "Den Dolder",
+    0.2
+   ],
+   [
+    "Hollandsche Rading",
+    0.3
+   ]
+  ],
+  "aantalStations8km": 36
+ },
+ {
+  "naam": "Hollandse Duinen",
+  "ha": 18134,
+  "lengteKm": 50.6,
+  "groeneBoekje3km": 1,
+  "trekkersveldEnz3km": 10,
+  "osmCampings3km": 49,
+  "stations8km": [
+   [
+    "Voorschoten",
+    0.0
+   ],
+   [
+    "Voorburg",
+    0.1
+   ],
+   [
+    "De Vink",
+    0.1
+   ],
+   [
+    "Den Haag Centraal",
+    0.2
+   ]
+  ],
+  "aantalStations8km": 23
+ },
+ {
+  "naam": "Weerribben-Wieden",
+  "ha": 10270,
+  "lengteKm": 21.1,
+  "groeneBoekje3km": 1,
+  "trekkersveldEnz3km": 7,
+  "osmCampings3km": 50,
+  "stations8km": [
+   [
+    "Steenwijk",
+    2.5
+   ],
+   [
+    "Meppel",
+    2.9
+   ]
+  ],
+  "aantalStations8km": 2
+ },
+ {
+  "naam": "De Biesbosch",
+  "ha": 8980,
+  "lengteKm": 17.8,
+  "groeneBoekje3km": 2,
+  "trekkersveldEnz3km": 3,
+  "osmCampings3km": 17,
+  "stations8km": [
+   [
+    "Hardinxveld Blauwe Zoom",
+    1.3
+   ],
+   [
+    "Hardinxveld-Giessendam",
+    1.3
+   ],
+   [
+    "Dordrecht Stadspolders",
+    1.6
+   ],
+   [
+    "Boven Hardinxveld",
+    1.7
+   ]
+  ],
+  "aantalStations8km": 11
+ },
+ {
+  "naam": "Schiermonnikoog",
+  "ha": 6838,
+  "lengteKm": 19.5,
+  "groeneBoekje3km": 0,
+  "trekkersveldEnz3km": 0,
+  "osmCampings3km": 3,
+  "stations8km": [],
+  "aantalStations8km": 0
+ },
+ {
+  "naam": "Lauwersmeer",
+  "ha": 6010,
+  "lengteKm": 11.7,
+  "groeneBoekje3km": 2,
+  "trekkersveldEnz3km": 1,
+  "osmCampings3km": 7,
+  "stations8km": [],
+  "aantalStations8km": 0
+ },
+ {
+  "naam": "Drents-Friese Wold",
+  "ha": 5552,
+  "lengteKm": 9.9,
+  "groeneBoekje3km": 1,
+  "trekkersveldEnz3km": 5,
+  "osmCampings3km": 32,
+  "stations8km": [],
+  "aantalStations8km": 0
+ },
+ {
+  "naam": "De Hoge Veluwe",
+  "ha": 5105,
+  "lengteKm": 10.6,
+  "groeneBoekje3km": 1,
+  "trekkersveldEnz3km": 2,
+  "osmCampings3km": 24,
+  "stations8km": [
+   [
+    "Wolfheze",
+    3.7
+   ],
+   [
+    "Oosterbeek",
+    4.2
+   ],
+   [
+    "Arnhem Centraal",
+    5.8
+   ],
+   [
+    "Arnhem Velperpoort",
+    6.4
+   ]
+  ],
+  "aantalStations8km": 5
+ },
+ {
+  "naam": "Veluwezoom",
+  "ha": 5015,
+  "lengteKm": 11.0,
+  "groeneBoekje3km": 1,
+  "trekkersveldEnz3km": 1,
+  "osmCampings3km": 13,
+  "stations8km": [
+   [
+    "Rheden",
+    0.1
+   ],
+   [
+    "Velp",
+    0.7
+   ],
+   [
+    "Dieren",
+    1.9
+   ],
+   [
+    "Arnhem Presikhaaf",
+    3.1
+   ]
+  ],
+  "aantalStations8km": 9
+ },
+ {
+  "naam": "Duinen van Texel",
+  "ha": 4685,
+  "lengteKm": 24.0,
+  "groeneBoekje3km": 0,
+  "trekkersveldEnz3km": 6,
+  "osmCampings3km": 58,
+  "stations8km": [
+   [
+    "Den Helder",
+    3.6
+   ],
+   [
+    "Den Helder Zuid",
+    6.2
+   ]
+  ],
+  "aantalStations8km": 2
+ },
+ {
+  "naam": "De Maasduinen",
+  "ha": 4171,
+  "lengteKm": 22.8,
+  "groeneBoekje3km": 2,
+  "trekkersveldEnz3km": 1,
+  "osmCampings3km": 30,
+  "stations8km": [
+   [
+    "Vierlingsbeek",
+    3.5
+   ],
+   [
+    "Boxmeer",
+    3.8
+   ],
+   [
+    "Venray",
+    6.5
+   ]
+  ],
+  "aantalStations8km": 3
+ },
+ {
+  "naam": "Grenspark De Zoom - Kalmthoutse Heide",
+  "ha": 3833,
+  "lengteKm": 8.4,
+  "groeneBoekje3km": 0,
+  "trekkersveldEnz3km": 0,
+  "osmCampings3km": 7,
+  "stations8km": [],
+  "aantalStations8km": 0
+ },
+ {
+  "naam": "Dwingelderveld",
+  "ha": 3766,
+  "lengteKm": 10.7,
+  "groeneBoekje3km": 1,
+  "trekkersveldEnz3km": 5,
+  "osmCampings3km": 28,
+  "stations8km": [
+   [
+    "Beilen",
+    3.3
+   ],
+   [
+    "Hoogeveen",
+    6.2
+   ]
+  ],
+  "aantalStations8km": 2
+ },
+ {
+  "naam": "Zuid-Kennemerland",
+  "ha": 3568,
+  "lengteKm": 10.3,
+  "groeneBoekje3km": 1,
+  "trekkersveldEnz3km": 1,
+  "osmCampings3km": 7,
+  "stations8km": [
+   [
+    "Santpoort Noord",
+    0.1
+   ],
+   [
+    "Overveen",
+    0.3
+   ],
+   [
+    "Driehuis",
+    0.6
+   ],
+   [
+    "Bloemendaal",
+    0.9
+   ]
+  ],
+  "aantalStations8km": 12
+ },
+ {
+  "naam": "De Alde Feanen",
+  "ha": 3374,
+  "lengteKm": 10.0,
+  "groeneBoekje3km": 1,
+  "trekkersveldEnz3km": 0,
+  "osmCampings3km": 15,
+  "stations8km": [
+   [
+    "Grou-Jirnsum",
+    1.6
+   ],
+   [
+    "Akkrum",
+    3.9
+   ],
+   [
+    "Hurdegaryp",
+    7.3
+   ],
+   [
+    "Leeuwarden Camminghaburen",
+    7.8
+   ]
+  ],
+  "aantalStations8km": 4
+ },
+ {
+  "naam": "Sallandse Heuvelrug",
+  "ha": 2733,
+  "lengteKm": 7.4,
+  "groeneBoekje3km": 1,
+  "trekkersveldEnz3km": 3,
+  "osmCampings3km": 17,
+  "stations8km": [
+   [
+    "Nijverdal",
+    0.8
+   ],
+   [
+    "Holten",
+    1.5
+   ],
+   [
+    "Rijssen",
+    4.0
+   ]
+  ],
+  "aantalStations8km": 3
+ },
+ {
+  "naam": "De Meinweg",
+  "ha": 2064,
+  "lengteKm": 9.9,
+  "groeneBoekje3km": 0,
+  "trekkersveldEnz3km": 0,
+  "osmCampings3km": 4,
+  "stations8km": [
+   [
+    "Roermond",
+    3.0
+   ],
+   [
+    "Swalmen",
+    5.9
+   ]
+  ],
+  "aantalStations8km": 2
+ },
+ {
+  "naam": "De Groote Peel",
+  "ha": 1314,
+  "lengteKm": 5.7,
+  "groeneBoekje3km": 0,
+  "trekkersveldEnz3km": 1,
+  "osmCampings3km": 4,
+  "stations8km": [],
+  "aantalStations8km": 0
+ }
+]

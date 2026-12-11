@@ -1,0 +1,69 @@
+{
+ "id": "dw-3n-rond",
+ "ms": 1955,
+ "oordeel": {
+  "oordeel": "waarschuwing",
+  "fouten": 0,
+  "waarschuwingen": 2,
+  "dagen": 4
+ },
+ "tussen": {
+  "aandeel": 0.04177617927790842,
+  "dubbelKm": 3.02,
+  "totaalKm": 72.29
+ },
+ "meldingen": [],
+ "dagen": [
+  {
+   "dag": 1,
+   "naar": "Torentjeshoek",
+   "slaapplek": "w353519732",
+   "km": 20.5,
+   "zacht": 0.7616956400636619,
+   "rapport": {
+    "oordeel": "goed",
+    "fouten": [],
+    "waarsch": []
+   }
+  },
+  {
+   "dag": 2,
+   "naar": "Hoeve Sonneclaer",
+   "slaapplek": "w89846677",
+   "km": 17.5,
+   "zacht": 0.7585614743775061,
+   "rapport": {
+    "oordeel": "goed",
+    "fouten": [],
+    "waarsch": []
+   }
+  },
+  {
+   "dag": 3,
+   "naar": "Camping de Stal",
+   "slaapplek": "w968793542",
+   "km": 21.3,
+   "zacht": 0.7363164754808393,
+   "rapport": {
+    "oordeel": "waarschuwing",
+    "fouten": [],
+    "waarsch": [
+     "Route maakt een boog: 1,7× de afstand hemelsbreed",
+     "21,3 km, 31% langer dan je doel van 16 km"
+    ]
+   }
+  },
+  {
+   "dag": 4,
+   "naar": "Beilen",
+   "slaapplek": null,
+   "km": 13.2,
+   "zacht": 0.779642435509774,
+   "rapport": {
+    "oordeel": "goed",
+    "fouten": [],
+    "waarsch": []
+   }
+  }
+ ]
+}
