@@ -285,7 +285,33 @@ Reviews (de skills `ui-review`, `ui-polish`, `ux-copy` en `accessibility-review`
 schermafbeeldingen hierboven en met axe-core): de punten hierboven zijn opgelost; wat overblijft staat onder "Wat
 nog niet goed is". Heide heet in de keuze nu "licht, heidepaars".
 
-Routecheck (`paadjes-routecheck`): de rekenkern is niet veranderd (alleen teksten in `bronnen.js`). Voor- en na-meting lopen; resultaat volgt hier.
+Routecheck (`paadjes-routecheck`, 11 dec): de rekenkern is niet veranderd (alleen teksten in `bronnen.js`). Voor =
+de laatste stand van ronde 2 (`22a640f`), na = deze branch. Alle 12 tochten exact gelijk, met dezelfde nachten, dus
+dit is tegelijk de vergelijking "hele voorstel" én "zelfde punten". De ene fout (veluwe-oscar dag 1, 28,6 km) zat er
+al in ronde 2.
+
+| Tocht | km per dag (voor → na) | Oordeel | Fouten | Heen en weer (m) | Grootste omweg | Verhard | Drukke wegen (km) | Natuur |
+|---|---|---|---|---|---|---|---|---|
+| ab-ermelo-garderen | 13,2 → 13,2 | goed → goed | 0 → 0 | 0 → 0 | 1,27 → 1,27 | 19% → 19% | 0,7 → 0,7 | 77% → 77% |
+| ab-middelburg-veere | 8,1 → 8,1 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,19 → 1,19 | 29% → 29% | 0,1 → 0,1 | 0% → 0% |
+| brabant | 16,8 / 20,0 / 18,7 / 12,0 → 16,8 / 20,0 / 18,7 / 12,0 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,97 → 1,97 | 13% → 13% | 1,3 → 1,3 | 47% → 47% |
+| r1-1-friesland | 16,8 / 29,6 / 15,1 / 18,4 → 16,8 / 29,6 / 15,1 / 18,4 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,64 → 1,64 | 44% → 44% | 6,7 → 6,7 | 8% → 8% |
+| r1-2-lus-hoogsoeren | 23,3 / 24,3 / 20,0 → 23,3 / 24,3 / 20,0 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,84 → 1,84 | 20% → 20% | 1,1 → 1,1 | 58% → 58% |
+| r1-3-ermelo-nijmegen | 23,4 / 26,1 / 22,0 / 18,9 / 15,0 → 23,4 / 26,1 / 22,0 / 18,9 / 15,0 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 2,03 → 2,03 | 23% → 23% | 1,9 → 1,9 | 75% → 75% |
+| r1-4-heuvelrug | 19,1 / 15,2 / 14,0 → 19,1 / 15,2 / 14,0 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,65 → 1,65 | 15% → 15% | 1,9 → 1,9 | 65% → 65% |
+| r1-5-terschelling | 38,0 / 8,7 / 5,7 → 38,0 / 8,7 / 5,7 | waarschuwing → waarschuwing | 0 → 0 | 0 → 0 | 1,50 → 1,50 | 8% → 8% | 0,1 → 0,1 | 86% → 86% |
+| rondje-kootwijkerzand | 10,7 → 10,7 | goed → goed | 0 → 0 | 0 → 0 | – → – | 8% → 8% | 0,2 → 0,2 | 100% → 100% |
+| rondje-valkenburg | 9,3 → 9,3 | goed → goed | 0 → 0 | 120 → 120 | – → – | 17% → 17% | 0,3 → 0,3 | 37% → 37% |
+| veluwe-oscar | 28,6 / 26,0 / 12,8 → 28,6 / 26,0 / 12,8 | fout → fout | 1 → 1 | 0 → 0 | 2,27 → 2,27 | 14% → 14% | 0,6 → 0,6 | 75% → 75% |
+| veluwe-planner | 18,5 / 22,7 / 19,7 → 18,5 / 22,7 / 19,7 | goed → goed | 0 → 0 | 0 → 0 | 1,88 → 1,88 | 10% → 10% | 0,3 → 0,3 | 79% → 79% |
+
+Fouten na:
+- veluwe-oscar, dag 1: 28,6 km, 43% langer dan je doel van 20 km
+
+Daarna (11 dec, avond): ronde 2 op `main` (#42) en hier ingemerged; `/code-review` op PR #44 vond vijf belangrijke
+punten (Mijn routes deed niets na het plannen, Zoek bij de start verplaatste in A naar B niet de start, de eindnaam
+bleef staan na slepen of wissen, de terugval op de oude sleutel werd niet gebruikt, offline tochten konden
+terugkomen tijdens de overstap) en vier kleine. Alle negen verwerkt, met Playwright-stappen erbij.
 
 ## Voor Oscar
 
