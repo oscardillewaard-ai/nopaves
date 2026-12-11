@@ -43,7 +43,7 @@ Daarom in twee sporen:
 | 1 Inventaris | klaar | hieronder |
 | 2 Tokens en thema's | deels klaar (spoor A): kleuren en kaarten; de keuze in de interface volgt in spoor B | zie hieronder |
 | 3 Contrast meten | klaar (op de tokens; tegen echte schermen in stap 6) | `tools/ontwerp/themacontrast.mjs`, test `tests/test_themas.mjs` |
-| 4 Logo | open (spoor A) | |
+| 4 Logo | klaar | [logo/paadjes/README.md](logo/paadjes/README.md); iconen staan in `public/icons/` (zelfde namen). De service worker moet nog een nieuwe cacheversie krijgen (spoor B, sw.js) |
 | 5 Nieuwe naam doorvoeren | open (spoor B) | |
 | 6 Testen | open (spoor B) | |
 | 7 Projectskill paadjes-huisstijl | open (spoor B) | |
@@ -194,7 +194,7 @@ Keuzes en afwijkingen van de leidraad, met de reden:
    kleurenblindheid, en CLAUDE.md verbiedt "crème met terracotta". Alleen de lijnregels zijn nieuw.
 2. **Verhard is niet oranje (`#D55E00`) in Heide en Duin.** Gemeten: half verhard (goud) en verhard
    (oranje) zijn bij deuteranopie niet uit elkaar te houden (ΔE 0,8; eis 12). Verhard is nu een
-   neutrale grijstint, gestreept. Oranje blijft alleen nergens: zo is er geen tweede accent.
+   neutrale grijstint, gestreept. Oranje komt zo nergens meer voor, en er is ook geen tweede accent bij gekomen.
 3. **Vijf klassen in plaats van twee.** De leidraad kent onverhard en verhard; de app laat vijf zien.
    De vaste regel (verhard altijd gestreept) is toegepast op beide verharde klassen.
 4. **Open verharding (klinkers) is in Heide, Duin en Zon hetzelfde blauw** (`#1A8FC8`): gezocht op het
