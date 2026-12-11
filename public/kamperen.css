@@ -364,6 +364,30 @@ kbd { font: 600 12px var(--tekst); padding: 1px 6px; border: var(--lijn) solid v
 .zelf { margin: var(--r-2) 0 0; text-align: center; }
 .melding.gat .tekstknop { margin-top: 4px; text-align: left; }
 
+/* ---------- kant-en-klare tochten (docs/TOCHTEN.md) ---------- */
+.kantkeuze { display: flex; flex-wrap: wrap; align-items: center; gap: var(--r-2) var(--r-3); margin: 0 0 var(--r-5); padding: 10px 12px; background: var(--vlak-2); border-radius: var(--hoek-vlak); }
+.kantkeuze p { flex: 1 1 14em; margin: 0; font-size: 14px; }
+.kantlijst { list-style: none; margin: 0; padding: 0; }
+.kantrij { border-top: var(--scheiding); }
+.kantrij:last-child { border-bottom: var(--scheiding); }
+.kantknop { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; padding: 12px 6px 12px 8px; min-height: var(--doel);
+            text-align: left; background: none; border: 0; border-left: 4px solid transparent; border-radius: var(--hoek); color: inherit; font: inherit; cursor: pointer; }
+.kantknop:hover { background: var(--vlak); }
+.kantknop:focus-visible { outline: 3px solid var(--heide); outline-offset: -3px; }
+.kanttitel { display: flex; align-items: center; gap: 8px; font: var(--kop-gewicht-2) 16px/1.25 var(--kop); overflow-wrap: anywhere; }
+.kantcijfers { grid-column: 1 / -1; font-size: 13px; color: var(--inkt-2); }
+.gebiedknop { align-items: center; }
+.kantknop .dagstrook { grid-column: 1 / -1; }
+.chips + .chips { margin-top: var(--r-2); }
+.chips:has(+ .kantlijst), .chips:has(+ .leeg), .chips:has(+ .blok) { margin-bottom: var(--r-4); }
+/* de tocht in één strook: een vak per dag, zo breed als zijn km, met de ondergrond van die dag */
+.dagstrook { display: flex; gap: 3px; height: 12px; margin: 4px 0 2px; }
+.dagvak { display: flex; flex: 0 1 auto; min-width: 0; border: var(--lijn) solid var(--lijn-kleur); border-radius: var(--hoek); overflow: hidden; }
+.dagvak i { display: block; height: 100%; }
+.kantdag { cursor: default; }
+.kantdag:hover { background: none; }
+.klein.let { color: var(--inkt); }
+
 /* snelknoppen Tent en Zon op de kaart (weergave.js; dezelfde regels als in styles.css) */
 .snelthema { display: flex; flex-direction: column; gap: 6px; }
 .snelthema .snelknop { width: var(--doel); height: var(--doel); display: grid; place-items: center; padding: 0; border: 0;

@@ -1,0 +1,59 @@
+{
+ "id": "dw-1n-gestuurd-b",
+ "dagen": [
+  {
+   "dag": 1,
+   "km": 16.14467989357032,
+   "rapport": {
+    "km": 16.14,
+    "loopKm": 16.14,
+    "hemelsbreedKm": 11.59,
+    "omwegFactor": 1.39,
+    "uitstulpingen": [],
+    "uitstulpingM": 0,
+    "dubbelM": 10,
+    "verhard": 0.155,
+    "straten": 0.032,
+    "drukKm": 0.39,
+    "drukStukken": [
+     [
+      5094.549975436696,
+      5480.283278063087
+     ]
+    ],
+    "zonderToegangM": 0,
+    "boveDoel": -0.103,
+    "fouten": [],
+    "waarschuwingen": [],
+    "oordeel": "goed"
+   }
+  },
+  {
+   "dag": 2,
+   "km": 19.029504365260667,
+   "rapport": {
+    "km": 19.03,
+    "loopKm": 19.03,
+    "hemelsbreedKm": 13.56,
+    "omwegFactor": 1.4,
+    "uitstulpingen": [],
+    "uitstulpingM": 0,
+    "dubbelM": 30,
+    "verhard": 0.159,
+    "straten": 0.03,
+    "drukKm": 0.39,
+    "drukStukken": [
+     [
+      13549.221087197588,
+      13934.95438982398
+     ]
+    ],
+    "zonderToegangM": 0,
+    "boveDoel": 0.057,
+    "fouten": [],
+    "waarschuwingen": [],
+    "oordeel": "goed"
+   }
+  }
+ ]
+}

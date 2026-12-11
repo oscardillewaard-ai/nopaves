@@ -1,0 +1,198 @@
+[
+ {
+  "id": "veluwe",
+  "naam": "Veluwe: De Hoge Veluwe en Veluwezoom",
+  "parken": [
+   "De Hoge Veluwe",
+   "Veluwezoom"
+  ],
+  "provincies": [
+   "Gelderland"
+  ],
+  "meldingen": [
+   {
+    "park": "De Hoge Veluwe",
+    "tekst": "Je loopt door Het Nationale Park De Hoge Veluwe. Daar koop je een toegangskaartje, en het park is 's nachts dicht. Kijk voor de openingstijden op de website van het park."
+   }
+  ]
+ },
+ {
+  "id": "drents-friese-wold-dwingelderveld",
+  "naam": "Drents-Friese Wold en Dwingelderveld",
+  "parken": [
+   "Drents-Friese Wold",
+   "Dwingelderveld"
+  ],
+  "provincies": [
+   "Drenthe",
+   "Friesland"
+  ]
+ },
+ {
+  "id": "drentsche-aa",
+  "naam": "Drentsche Aa",
+  "parken": [
+   "Drentsche Aa"
+  ],
+  "provincies": [
+   "Drenthe"
+  ]
+ },
+ {
+  "id": "van-gogh",
+  "naam": "Van Gogh",
+  "parken": [
+   "Van Gogh"
+  ],
+  "provincies": [
+   "Noord-Brabant"
+  ]
+ },
+ {
+  "id": "utrechtse-heuvelrug",
+  "naam": "Utrechtse Heuvelrug",
+  "parken": [
+   "Utrechtse Heuvelrug"
+  ],
+  "provincies": [
+   "Utrecht",
+   "Gelderland"
+  ]
+ },
+ {
+  "id": "hollandse-duinen-kennemerland",
+  "naam": "Hollandse Duinen en Zuid-Kennemerland",
+  "parken": [
+   "Hollandse Duinen",
+   "Zuid-Kennemerland"
+  ],
+  "provincies": [
+   "Zuid-Holland",
+   "Noord-Holland"
+  ]
+ },
+ {
+  "id": "weerribben-wieden",
+  "naam": "Weerribben-Wieden",
+  "parken": [
+   "Weerribben-Wieden"
+  ],
+  "provincies": [
+   "Overijssel"
+  ]
+ },
+ {
+  "id": "biesbosch",
+  "naam": "De Biesbosch",
+  "parken": [
+   "De Biesbosch"
+  ],
+  "provincies": [
+   "Noord-Brabant",
+   "Zuid-Holland"
+  ]
+ },
+ {
+  "id": "lauwersmeer-schiermonnikoog",
+  "naam": "Lauwersmeer en Schiermonnikoog",
+  "parken": [
+   "Lauwersmeer",
+   "Schiermonnikoog"
+  ],
+  "provincies": [
+   "Friesland",
+   "Groningen"
+  ]
+ },
+ {
+  "id": "texel",
+  "naam": "Duinen van Texel",
+  "parken": [
+   "Duinen van Texel"
+  ],
+  "provincies": [
+   "Noord-Holland"
+  ]
+ },
+ {
+  "id": "maasduinen",
+  "naam": "De Maasduinen",
+  "parken": [
+   "De Maasduinen"
+  ],
+  "provincies": [
+   "Limburg"
+  ]
+ },
+ {
+  "id": "sallandse-heuvelrug",
+  "naam": "Sallandse Heuvelrug",
+  "parken": [
+   "Sallandse Heuvelrug"
+  ],
+  "provincies": [
+   "Overijssel"
+  ]
+ },
+ {
+  "id": "alde-feanen",
+  "naam": "De Alde Feanen",
+  "parken": [
+   "De Alde Feanen"
+  ],
+  "provincies": [
+   "Friesland"
+  ]
+ },
+ {
+  "id": "meinweg",
+  "naam": "De Meinweg",
+  "parken": [
+   "De Meinweg"
+  ],
+  "provincies": [
+   "Limburg"
+  ]
+ },
+ {
+  "id": "groote-peel",
+  "naam": "De Groote Peel",
+  "parken": [
+   "De Groote Peel"
+  ],
+  "provincies": [
+   "Limburg",
+   "Noord-Brabant"
+  ]
+ },
+ {
+  "id": "oosterschelde",
+  "naam": "Oosterschelde",
+  "parken": [
+   "Oosterschelde"
+  ],
+  "provincies": [
+   "Zeeland"
+  ]
+ },
+ {
+  "id": "nieuw-land",
+  "naam": "Nieuw Land",
+  "parken": [
+   "Nieuw Land"
+  ],
+  "provincies": [
+   "Flevoland"
+  ]
+ },
+ {
+  "id": "kalmthoutse-heide",
+  "naam": "De Zoom - Kalmthoutse Heide",
+  "parken": [
+   "Grenspark De Zoom - Kalmthoutse Heide"
+  ],
+  "provincies": [
+   "Noord-Brabant"
+  ]
+ }
+]

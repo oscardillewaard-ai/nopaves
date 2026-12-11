@@ -193,6 +193,7 @@ export function opzetHtml(st) {
   return `${stappen(0)}
   <h2 class="kop">Plan een kampeertocht</h2>
   <p class="uitleg">Een paar dagen lopen over onverharde paden, met elke nacht een legale slaapplek: Groene Boekje, trekkersveld of camping.</p>
+  <div class="kantkeuze"><p>Liever een tocht die al klaarstaat? Er zijn tochten van 1 tot 3 nachten door de nationale parken.</p><button type="button" class="knop" data-actie="kant-open">Kant-en-klare tochten</button></div>
   <div class="boekkeuze modus" role="group" aria-label="Soort tocht">${MODUS.map(([m, n]) => `<button type="button" data-actie="modus" data-modus="${m}" aria-pressed="${t.modus === m}">${n}</button>`).join('')}</div>
   ${waarHtml(st)}
   <section class="blok" aria-labelledby="k-wanneer"><h3 id="k-wanneer">Wanneer en met wie</h3>
@@ -615,4 +616,99 @@ export function inDeBuurtHtml(st, lijst) {
   if (!lijst.length) return '<p class="leeg">Geen slaapplek binnen 5 km die door je filters komt. Zet een filter uit of kies een ander punt.</p>'
   return `<ul class="alternatieven">${lijst.map((a) => `<li><div><b>${esc(a.plek.naam)}</b><small>${esc(SOORT_KORT[a.plek.categorie] || a.plek.categorie)} · ${nl(a.km, 1)} km</small></div>
     <button type="button" class="knop" data-actie="toon-plek" data-id="${esc(a.plek.id)}">Bekijken</button></li>`).join('')}</ul>`
+}
+
+// ---------- kant-en-klare tochten (docs/TOCHTEN.md) ----------
+const KLASSEN = ['onverhard', 'half', 'open', 'gesloten', 'onbekend']
+
+/** De tocht in één strook: elke dag een vak zo breed als zijn km, gevuld met de ondergrond van die dag. */
+function dagstrookHtml(t) {
+  if (!t.ondergrond || !t.ondergrond.length) return ''
+  const tot = t.dagenKm.reduce((s, x) => s + x, 0) || 1
+  const dagen = t.ondergrond.map((o, i) => `<span class="dagvak" style="flex-basis:${((100 * t.dagenKm[i]) / tot).toFixed(1)}%">${o.map((p, k) => (p ? `<i class="k-${KLASSEN[k]}" style="width:${p}%"></i>` : '')).join('')}</span>`).join('')
+  return `<div class="dagstrook" aria-hidden="true">${dagen}</div>`
+}
+
+const kantFilters = (f) => `<div class="chips" role="group" aria-label="Filter op nachten en vorm">${[[1, '1 nacht'], [2, '2 nachten'], [3, '3 nachten']].map(([n, naam]) => `<button type="button" class="chip" data-actie="kant-nachten" data-n="${n}" aria-pressed="${f.nachten === n}">${naam}</button>`).join('')}
+  ${[['rond', 'Rondtocht'], ['lijn', 'Van A naar B']].map(([v, naam]) => `<button type="button" class="chip" data-actie="kant-vorm" data-v="${v}" aria-pressed="${f.vorm === v}">${naam}</button>`).join('')}</div>`
+
+const kantKm = (t) => `${t.dagenKm.length} dagen: ${t.dagenKm.map((x) => nl(x, 0)).join(', ').replace(/, ([^,]*)$/, ' en $1')} km`
+
+/** Linkerpaneel: kant-en-klare tochten kiezen (gebieden, een gebied, een tocht), met laden en fout. */
+export function kantHtml(st, K) {
+  const k = st.kant
+  const terugZelf = `<button type="button" class="terug" data-actie="kant-sluit">${ico('terug')}Zelf plannen</button>`
+  if (k.fout) {
+    return `${terugZelf}<h2 class="kop">Kant-en-klare tochten</h2>
+    <div class="melding fout" role="alert">${ico('let-op')}<div><p>De tochten konden niet laden (${esc(k.fout)}).</p><p>Controleer je verbinding en probeer het opnieuw, of plan zelf een tocht.</p></div></div>
+    <div class="knoppen"><button type="button" class="knop" data-actie="kant-open">Opnieuw proberen</button></div>`
+  }
+  if (!k.data) {
+    return `${terugZelf}<h2 class="kop">Kant-en-klare tochten</h2><div class="laden" role="status" aria-live="polite"><p>Tochten laden…</p><div class="balkje"></div></div>`
+  }
+  const d = k.data
+  if (k.tocht) return kantTochtHtml(st, K)
+  if (k.gebied) {
+    const g = d.gebieden.find((x) => x.id === k.gebied)
+    const alle = d.tochten.filter((t) => t.gebied === g.id)
+    const lijst = alle.filter((t) => K.past(t, k.filters))
+    const parken = g.parken.length > 1 ? `Nationale parken ${g.parken.slice(0, -1).join(', ')} en ${g.parken.at(-1)}` : `Nationaal park ${g.parken[0]}`
+    const rijen = lijst.map((t, i) => `<li class="kantrij"><button type="button" class="kantknop" data-actie="kant-tocht" data-id="${esc(t.id)}">
+        <span class="kanttitel"><span class="letter" aria-hidden="true">${LETTERS[i]}</span>${esc(K.soortNaam(t))}</span><span class="dagkm">${nl(t.km, 0)} km</span>
+        ${dagstrookHtml(t)}
+        <span class="kantcijfers">${kantKm(t)}, ${pct(t.onverhard)} onverhard, ${pct(t.natuur)} door de natuur</span>
+        <span class="kantcijfers">${esc(K.beginTekst(t))}${K.seizoenKort(t.seizoen) ? `, slaapplekken open ${K.seizoenKort(t.seizoen)}` : ''}</span>
+      </button></li>`).join('')
+    return `<button type="button" class="terug" data-actie="kant-alle">${ico('terug')}Alle parken</button>
+    <h2 class="kop">${esc(g.naam)}</h2>
+    <p class="uitleg">${esc(parken)}, ${esc(g.provincies.join(' en '))}. ${alle.length === 1 ? 'Eén tocht die door dit gebied loopt' : `${alle.length} tochten die door dit gebied lopen`}, met elke nacht een legale slaapplek.</p>
+    ${kantFilters(k.filters)}
+    ${lijst.length ? `<ul class="kantlijst">${rijen}</ul>` : kantLeegGebied(d, k, g, K)}
+    <p class="klein">De km per dag zijn uitgerekend; de stroken tonen de ondergrond per dag.</p>`
+  }
+  const groepen = K.perProvincie(d, k.filters)
+  const totaal = d.tochten.filter((t) => K.past(t, k.filters)).length
+  return `${terugZelf}<h2 class="kop">Kant-en-klare tochten</h2>
+  <p class="uitleg">Tochten door de nationale parken, van 1 tot 3 nachten, met elke nacht een legale slaapplek. Uitgerekend met deze planner en daarna gekeurd: geen heen en weer over hetzelfde pad, dagen van 10 tot 22 km, zo veel mogelijk onverhard en door de natuur.</p>
+  ${kantFilters(k.filters)}
+  ${groepen.length ? groepen.map((p) => `<section class="blok" aria-labelledby="kp-${esc(p.provincie)}"><h3 id="kp-${esc(p.provincie)}">${esc(p.provincie)}</h3>
+    <ul class="kantlijst">${p.gebieden.map((g) => `<li class="kantrij"><button type="button" class="kantknop gebiedknop" data-actie="kant-gebied" data-id="${esc(g.id)}"><span class="kanttitel">${esc(g.naam)}</span><span class="zacht">${g.passend === 1 ? '1 tocht' : `${g.passend} tochten`}</span></button></li>`).join('')}</ul></section>`).join('')
+    : `<p class="leeg">Geen tocht met deze keuze. <button type="button" class="tekstknop" data-actie="kant-wis">Alle tochten tonen</button></p>`}
+  <p class="klein">${totaal === 1 ? '1 tocht' : `${totaal} tochten`} in ${groepen.reduce((s, p) => s + p.gebieden.length, 0)} gebieden. Parkgrenzen: PDOK, Nationale Parken. Gekeurd op ${datumTekst(d.gemaakt, { kort: true })}.</p>`
+}
+
+/** Leeg na filteren in een gebied: zeg het, en wijs naar gebieden waar de keuze wel kan. */
+function kantLeegGebied(d, k, g, K) {
+  const elders = d.gebieden.filter((x) => x.id !== g.id && d.tochten.some((t) => t.gebied === x.id && K.past(t, k.filters))).slice(0, 3)
+  return `<p class="leeg">Hier is geen tocht met deze keuze. <button type="button" class="tekstknop" data-actie="kant-wis">Alle tochten in dit gebied</button></p>
+  ${elders.length ? `<p class="klein">Wel in:</p><ul class="kantlijst">${elders.map((x) => `<li class="kantrij"><button type="button" class="kantknop gebiedknop" data-actie="kant-gebied" data-id="${esc(x.id)}"><span class="kanttitel">${esc(x.naam)}</span></button></li>`).join('')}</ul>` : ''}`
+}
+
+function kantTochtHtml(st, K) {
+  const k = st.kant
+  const d = k.data
+  const t = k.tocht
+  const g = d.gebieden.find((x) => x.id === t.gebied)
+  const terug = `<button type="button" class="terug" data-actie="kant-gebied" data-id="${esc(g.id)}">${ico('terug')}${esc(g.naam)}</button>`
+  const s = K.seizoenTekst(t.seizoen)
+  const perId = new Map(t.slaapplekken.map((p) => [p.id, p]))
+  const nachtIds = t.trip.etappes.map((e) => e.slaapplek)
+  const dagen = t.dagen.map((dag, i) => {
+    const p = nachtIds[i] ? perId.get(nachtIds[i]) : null
+    return `<li class="dag"><div class="dagknop kantdag"><span class="dagnr"><small>dag</small><b>${i + 1}</b></span><span class="dagtitel">${esc(dag.van)} naar ${esc(dag.naar)}</span><span class="dagkm">${nl(dag.km, 1)} km</span>
+      <span class="dagcijfers">${pct(dag.onverhard)} onverhard${dag.natuur != null ? `, ${pct(dag.natuur)} natuur` : ''}${dag.gebieden.length ? `: ${esc(dag.gebieden.join(', '))}` : ''}</span></div>
+      ${p ? `<div class="nacht">${ico('tent')}<b>Nacht ${i + 1}: ${esc(p.naam)}</b><span class="status">${esc(SOORT_KORT[p.categorie] || p.categorie)}</span>${p.website ? `<a href="${esc(p.website)}" target="_blank" rel="noopener">Website<span class="sr"> van ${esc(p.naam)}</span></a>` : ''}</div>` : ''}
+      ${dag.waarschuwingen.length ? `<ul class="waarsch">${dag.waarschuwingen.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}</li>`
+  }).join('')
+  return `${terug}
+  <h2 class="kop">${esc(K.soortNaam(t))}</h2>
+  <p class="uitleg">${esc(K.beginTekst(t))}, door ${esc(g.naam)}.</p>
+  <div class="totaal"><div><b>${nl(t.km, 0)}</b><span>km</span></div><div><b>${pct(t.onverhard)}</b><span>onverhard</span></div><div><b>${pct(t.natuur)}</b><span>natuur</span></div><div><b>${pct(t.inPark)}</b><span>in het park</span></div></div>
+  ${dagstrookHtml(t)}
+  <ol class="dagen">${dagen}</ol>
+  ${t.meldingen.map((m) => `<div class="melding">${ico('let-op')}<div><p>${esc(m)}</p></div></div>`).join('')}
+  <p class="${s.zeker ? 'klein' : 'klein let'}">${esc(s.tekst)}${t.slaapplekken.some((p) => p.natuurkampeerkaart) ? ' Voor het Groene Boekje heb je een Natuurkampeerkaart nodig.' : ''}</p>
+  <button type="button" class="hoofdknop" data-actie="kant-lopen">Deze tocht lopen</button>
+  <div class="knoppen"><button type="button" class="knop" data-actie="kant-gpx">${ico('gpx')}GPX</button><button type="button" class="knop" data-actie="kant-link">${ico('link')}Link</button></div>
+  <p class="klein">"Deze tocht lopen" zet hem in de planner: daar kies je je data, zie je of de slaapplekken dan open zijn, boek je en pas je alles aan. Gekeurd op ${datumTekst(t.keuring.datum, { kort: true })}.</p>`
 }

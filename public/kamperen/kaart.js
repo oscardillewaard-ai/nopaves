@@ -203,5 +203,14 @@ export function routeLaag(kaart, { opDag, opNacht, opVoorstel }) {
     L.marker(s.coords, { icon: pin('<svg><use href="#i-station"/></svg>', 'stationpin', [26, 26]), pane: 'pinnen', title: s.naam }).bindTooltip(esc(s.naam)).addTo(pinnen)
   }
 
-  return { wis, neutraal, dag, licht, startEind, nacht, greep, station, opVoorstel }
+  /** Kant-en-klare tochten: de grens van een tochtgebied (gestippeld in inkt, heel licht gevuld), aantikbaar. */
+  function gebied(vlakken, { naam = '', opKlik = null, nadruk = false } = {}) {
+    const ringen = vlakken.map((v) => v.map((r) => r.map(([la, lo]) => [la, lo])))
+    const vlak = L.polygon(ringen, { color: css('--inkt-2'), weight: nadruk ? 2 : 1.5, dashArray: '4 4', fillColor: css('--onverhard'), fillOpacity: nadruk ? 0.04 : 0.1, pane: 'voorstellen', interactive: !!opKlik })
+    if (opKlik) vlak.on('click', opKlik)
+    if (naam) vlak.bindTooltip(esc(naam), { sticky: true })
+    vlak.addTo(onder)
+  }
+
+  return { wis, neutraal, dag, licht, startEind, nacht, greep, station, gebied, opVoorstel }
 }

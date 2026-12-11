@@ -1,9 +1,9 @@
 // Network-first: haal altijd de nieuwste versie op als er internet is, val
 // terug op de cache als je offline bent. Plannen zelf heeft internet nodig
 // (BRouter en PDOK); offline zie je alleen de app en je bewaarde punten.
-// Paadjes: nieuwe naam (was nopaves-app-v63). De datacache (datacache.js) houdt zijn naam: kaartdata opnieuw
+// Paadjes: nieuwe naam (was nopaves-app-v63; v2: kant-en-klare tochten). De datacache (datacache.js) houdt zijn naam: kaartdata opnieuw
 // ophalen kost alleen bandbreedte, en kopiëren duurt lang. Caches met 'onverhard-' raken we nooit aan (Tezt).
-const CACHE = 'paadjes-app-v1'
+const CACHE = 'paadjes-app-v2'
 const SHELL = [
   './',
   'index.html',
@@ -44,6 +44,10 @@ const SHELL = [
   'kamperen/geo.js',
   'kamperen/gpx.js',
   'kamperen/kaart.js',
+  'kamperen/kant.js',
+  'tochten/lijn.js',
+  'tochten/actueel.json',
+  'tochten/gebieden.json',
   'kamperen/koppeling.js',
   'kamperen/lus.js',
   'kamperen/model.js',

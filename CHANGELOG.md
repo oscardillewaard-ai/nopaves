@@ -15,6 +15,10 @@ Alle noemenswaardige wijzigingen aan Paadjes (tot december 2026 Nopav.es), in ge
   keek, en na het plannen klapt het planblok in met één knop Aanpassen.
 - **Routelijnen beter te zien** op elke kaart en voor kleurenblinden: elke soort ondergrond een eigen dikte en
   streep, en een rand die bij elk thema past.
+- **Kant-en-klare tochten per nationaal park.** In Kamperen kies je een tocht die al klaarstaat: 20 tochten in 9
+  parken, van 1 nacht heen en terug tot 3 nachten rond of van station naar station. Elke tocht is uitgerekend,
+  gekeurd (zo veel mogelijk natuur en onverhard, dagen van 10 tot 22 km) en met de hand bekeken. Met GPX, een link
+  om te delen en "Deze tocht lopen", waarna je hem in de planner verder aanpast.
 
 ## v1.4.0 (2026-12-09): Kampeertocht
 
