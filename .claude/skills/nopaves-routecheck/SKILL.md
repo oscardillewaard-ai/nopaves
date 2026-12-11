@@ -39,7 +39,11 @@ een kwaliteitsrapport (`public/kamperen/kwaliteit.js`) en maakt kaartbeelden die
    Bekijk elk beeld echt (Read-tool). Rood is drukke weg, rode ringen zijn keerpunten (heen en weer).
 5. **Tabel**: `node tools/routecheck/tabel.mjs /tmp/rc/voor /tmp/rc/na` geeft de markdown voor/na-tabel en de
    lijst fouten. Zet die in de PR en in `docs/KAMPEERPLANNER.md`.
-6. **Eerlijk vergelijken (zelfde punten)**: kiest de nieuwe versie andere nachten, dan zijn de dagen anders en zegt
+6. **Poort (hard)**: `node tools/routecheck/poort.mjs /tmp/rc/na` toetst de tochten met een `poort` in
+   `tochten.json` (nu Brabant, op de criteria van de routegids: 15–23 km per dag, natuur, verhard, bebouwd, drukke
+   wegen, door de Kampina en de Loonse en Drunense Duinen). Code 1 = FOUT: dan geen PR en geen merge, ook niet als
+   de rest goed is. Bekijk ook de kaartbeelden van die tocht: de poort meet, maar ziet niet alles (een dorp door).
+7. **Eerlijk vergelijken (zelfde punten)**: kiest de nieuwe versie andere nachten, dan zijn de dagen anders en zegt
    een voor/na-beeld weinig over de route zelf. Draai de oude versie (worktree van main, met deze
    `tools/routecheck/` erin) met de nachten van "na" vast en zet beide tabellen in de PR:
    ```bash

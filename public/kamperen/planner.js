@@ -412,6 +412,7 @@ export async function rekenEtappes(trip, etappes, ctx, { vanaf = 1, tot = Infini
         if (anders) route = (route.andere && route.andere[e.keuze || 0]) || route
         if (v === 'groen') route = await groeneOmweg(van.coords, naar.coords, route, trip.omweg || 0.5, ctx, { doelKm: e.doel || null })
         else if (v === 'standaard' && !(e.via && e.via.length) && moetAanvullen(trip, route, e.doel)) route = await aanvullen(van.coords, naar.coords, route, e.doel, ctx)
+        if (v === 'standaard' && !(e.via && e.via.length) && !route.aangevuld && trip.modus === 'ab') route = await natuurlijker(van.coords, naar.coords, route, e.doel, ctx)
       }
       route = await metNatuur(ctx, route)
       route = { ...route, kwaliteit: Q.rapport(route, { van: van.coords, naar: naar.coords, via: e.via, doelKm: e.doel || null, groen: v === 'groen' || !!route.aangevuld, omweg: route.aangevuld ? REK - 1 : trip.omweg || 0.5, rondje: !!e.rondje }) }
@@ -558,6 +559,131 @@ export async function aanvullen(a, b, route, doelKm, ctx) {
 }
 
 /**
+ * Tussenpunten midden in natuurgebieden langs een dag (natuur.js, gebieden()): per gebied het punt dat binnen de
+ * ellips van het doel valt en die het best vult, de grootste gebieden eerst, hooguit vier.
+ */
+async function gebiedPunten(a, b, doelKm, f, ctx) {
+  if (typeof ctx.natuurRaster !== 'function') return []
+  let raster = null
+  try {
+    raster = await ctx.natuurRaster(Geo.omhullende([a, b], Math.max(2000, (doelKm * 1000) / 3)))
+  } catch (fout) {
+    if (ctx.signal && ctx.signal.aborted) throw fout
+  }
+  const d = Geo.afstand(a, b)
+  const max = (doelKm * 1000) / f
+  const punten = []
+  const somVan = (p) => Geo.afstand(a, p) + Geo.afstand(p, b)
+  const midden = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  for (const g of (raster && raster.gebieden ? raster.gebieden() : [])) {
+    const lijst = []
+    for (const p0 of g.punten) {
+      let p = p0
+      // ligt het punt te ver weg, schuif het dan naar het midden van de dag tot de omweg past, zolang het in de
+      // natuur blijft (dan loop je wel door het gebied, maar niet tot het verste puntje)
+      if (somVan(p) > max) {
+        let lo = 0
+        let hi = 1
+        for (let k = 0; k < 20; k++) {
+          const t = (lo + hi) / 2
+          if (somVan([p0[0] + (midden[0] - p0[0]) * t, p0[1] + (midden[1] - p0[1]) * t]) > 0.97 * max) lo = t
+          else hi = t
+        }
+        p = [p0[0] + (midden[0] - p0[0]) * hi, p0[1] + (midden[1] - p0[1]) * hi]
+        if (raster.soort(p) !== 'natuur') continue
+      }
+      const som = somVan(p)
+      if (som > max || som < d * 1.02) continue
+      lijst.push({ p, som })
+    }
+    // twee per gebied: een kortere en een die de omweg vult (de paden in een natuurgebied kronkelen, dus de
+    // lengte langs de weg is vooraf niet precies te zeggen)
+    const bij = (doel) => lijst.reduce((x, y) => (!x || Math.abs(y.som - doel) < Math.abs(x.som - doel) ? y : x), null)
+    const kies = [bij(0.8 * max), bij(0.97 * max)].filter((x, i, arr) => x && arr.indexOf(x) === i)
+    for (const x of kies) punten.push(x.p)
+    if (punten.length >= 6) break
+  }
+  return punten
+}
+
+/** Paren tussenpunten in twee verschillende natuurgebieden langs een dag (zie gebiedPunten), hooguit zes. */
+async function gebiedParen(a, b, doelKm, f, ctx) {
+  if (typeof ctx.natuurRaster !== 'function') return []
+  let raster = null
+  try {
+    raster = await ctx.natuurRaster(Geo.omhullende([a, b], Math.max(2000, (doelKm * 1000) / 3)))
+  } catch (fout) {
+    if (ctx.signal && ctx.signal.aborted) throw fout
+  }
+  if (!raster || !raster.gebieden) return []
+  const max = ((doelKm * 1000) / f) * 1.1
+  const langs = (p) => Geo.afstand(a, p) / (Geo.afstand(a, p) + Geo.afstand(p, b))
+  const gebieden = raster.gebieden().slice(0, 8)
+  const paren = []
+  for (let i = 0; i < gebieden.length; i++) {
+    for (let j = i + 1; j < gebieden.length; j++) {
+      let beste = null
+      for (const p of gebieden[i].punten) {
+        for (const q of gebieden[j].punten) {
+          const [x, y] = langs(p) <= langs(q) ? [p, q] : [q, p]
+          if (Geo.afstand(x, y) < 1500) continue
+          const som = Geo.afstand(a, x) + Geo.afstand(x, y) + Geo.afstand(y, b)
+          if (som > max) continue
+          if (!beste || som < beste.som) beste = { via: [x, y], som, km2: gebieden[i].km2 + gebieden[j].km2 }
+        }
+      }
+      if (beste) paren.push(beste)
+    }
+  }
+  return paren.sort((x, y) => y.km2 - x.km2).slice(0, 6).map((x) => x.via)
+}
+
+/**
+ * Ronde 2 (de routegids als leidraad): gaat een dag van gewone lengte weinig door de natuur (onder 35%), dan zoekt de
+ * planner een omweg door een of twee natuurgebieden langs de dag, hooguit 20% boven je dagafstand. Alleen als die echt meer
+ * natuur heeft (minstens 10 procentpunt); anders blijft de gewone route.
+ */
+export async function natuurlijker(a, b, route, doelKm, ctx) {
+  if (typeof ctx.natuurRaster !== 'function' || typeof ctx.natuur !== 'function' || !(doelKm > 0) || !route || veerKm(route) > 0) return route
+  await metNatuur(ctx, route)
+  const nat = (r) => (r.natuur && r.natuur.compleet !== false ? r.natuur.natuur : null)
+  const n0 = nat(route)
+  if (n0 === null || n0 >= 0.35) return route
+  // hooguit 20% boven je dagafstand, of boven de dag zelf als die al langer is (de vermoeidheid maakt het doel van
+  // latere dagen korter, maar een dag door de natuur van 19 km is beter dan een van 17 km door de polder)
+  const max = Math.min(Math.max(doelKm, route.km) * 1.2, route.km * 1.5)
+  const d = Geo.afstand(a, b)
+  if (d < 500) return route
+  const f = Math.max(1.1, (route.km * 1000) / d)
+  const opties = { soort: 'etappe', variant: 'standaard', signal: ctx.signal, meld: ctx.meld }
+  let beste = null
+  const enkel = await gebiedPunten(a, b, max, f, ctx)
+  // ook twee gebieden achter elkaar (bv. eerst de Kampina, dan de Loonse en Drunense Duinen), in de volgorde langs
+  // de dag: zo loopt een dag van natuurgebied naar natuurgebied in plaats van door het dorp ertussen
+  const paren = await gebiedParen(a, b, max, f, ctx)
+  for (const via of [...enkel.map((p) => [p]), ...paren]) {
+    const punten = [a, ...via, b]
+    let r
+    try {
+      r = await routeerGecached(ctx, punten, opties)
+      r = await metNatuur(ctx, await zonderUitstulping(r, punten, ctx, opties))
+    } catch (fout) {
+      if (ctx.signal && ctx.signal.aborted) throw fout
+      continue
+    }
+    if (r.km > max || (r.zacht || 0) < (route.zacht || 0) - 0.02 || nat(r) === null) continue
+    const rap = Q.rapport(r, { van: a, naar: b, groen: true, omweg: max / route.km - 1 })
+    if (rap.fouten.some((x) => x.code !== 'te lang' && x.code !== 'omweg')) continue
+    // natuur telt, verharding telt anderhalf keer zo zwaar tegen (de routegids: onverhard waar het kan)
+    const score = nat(r) - 1.5 * (rap.verhard || 0)
+    if (!beste || score > beste.score) beste = { score, ...r, omweg: { doelKm: max, via: r.viaVerschoven ? r.viaVerschoven[0] : via[0] } }
+  }
+  if (!beste || nat(beste) < n0 + 0.1) return route
+  delete beste.score
+  return { ...beste, aangevuld: true, meldingen: [...(beste.meldingen || []), `Door de natuur: ${Math.round(nat(beste) * 100)}% natuur in plaats van ${Math.round(n0 * 100)}% (direct is ${nl(route.km, 1)} km).`] }
+}
+
+/**
  * Groene omweg (B5, herschreven in Ronde 2): een route van a naar b die 'factor' langer is dan de gewone (0,5 =
  * +50%), maar nooit langer dan je dagafstand (doelKm). Kandidaten: een tussenpunt links of rechts van de rechte
  * lijn, op de helft en op een derde en twee derde, dichtbij en verder weg. Elke kandidaat zonder uitstulping
@@ -596,7 +722,9 @@ export async function groeneOmweg(a, b, basis, factor, ctx, { doelKm = null, sti
   const proef = async (frac, schaal, kant) => {
     const h = hoogte(frac) * schaal
     if (h < 200) return null
-    const via = Geo.verplaats(Geo.puntLangs([a, b], d * frac), peil + kant, h)
+    return proefVia(Geo.verplaats(Geo.puntLangs([a, b], d * frac), peil + kant, h))
+  }
+  const proefVia = async (via) => {
     let r
     try {
       r = await routeerGecached(ctx, [a, via, b], opties)
@@ -607,10 +735,19 @@ export async function groeneOmweg(a, b, basis, factor, ctx, { doelKm = null, sti
     }
     const rap = Q.rapport(r, { van: a, naar: b, groen: true, omweg: doel / basis.km - 1 })
     const fout = rap.fouten.some((x) => x.code !== 'te lang' && x.code !== 'omweg')
-    const score = (r.zacht || 0) + 0.6 * (rap.natuur ?? 0) - 0.8 * (rap.bebouwd || 0) - Math.abs(r.km - doel) / doel - 0.6 * rap.straten - (0.15 * rap.drukKm) / Math.max(1, r.km / 10) - (fout ? 1 : 0)
+    const score = (r.zacht || 0) + 1.0 * (rap.natuur ?? 0) - 0.8 * (rap.bebouwd || 0) - Math.abs(r.km - doel) / doel - 0.6 * rap.straten - (0.15 * rap.drukKm) / Math.max(1, r.km / 10) - (fout ? 1 : 0)
     return { r: { ...r, omweg: { doelKm: doel, via: r.viaVerschoven ? r.viaVerschoven[0] : via, dubbel: rap.dubbelM / 1000 / Math.max(0.1, r.km) } }, score, fout }
   }
   let kandidaten = (await Promise.all([[0.5, 1, 90], [0.5, 1, -90]].map(([x, y, z]) => proef(x, y, z)))).filter(Boolean)
+  // Ronde 2: ook een tussenpunt midden in een natuurgebied langs de dag (de routegids loopt dóór de Kampina en de
+  // Loonse en Drunense Duinen, niet erlangs)
+  {
+    const punten = await gebiedPunten(a, b, doel, f, ctx)
+    for (const p of punten) {
+      const k = await proefVia(p)
+      if (k) kandidaten.push(k)
+    }
+  }
   const goed = (k) => k && !k.fout && Math.abs(k.r.km - doel) / doel < 0.2
   if (!kandidaten.some(goed)) {
     for (const [x, y, z] of [[0.5, 0.6, 90], [0.5, 0.6, -90], [0.33, 0.85, 90], [0.33, 0.85, -90], [0.67, 0.85, 90], [0.67, 0.85, -90]]) {
@@ -619,7 +756,8 @@ export async function groeneOmweg(a, b, basis, factor, ctx, { doelKm = null, sti
       if (goed(k)) break
     }
   }
-  kandidaten = kandidaten.filter((k) => !k.fout).sort((x, y) => y.score - x.score)
+  // hooguit 10% boven het doel (paden door een natuurgebied kronkelen; precies op het doel lukt zelden)
+  kandidaten = kandidaten.filter((k) => !k.fout && k.r.km <= doel * 1.1).sort((x, y) => y.score - x.score)
   const beste = kandidaten[0]
   if (!beste || (beste.r.zacht || 0) < (basis.zacht || 0) - 0.05 || beste.r.km <= basis.km * 1.05) {
     return melding('Geen groene omweg gevonden die meer onverhard heeft zonder drukke wegen of heen en weer; dit is de gewone route.')
