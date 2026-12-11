@@ -100,6 +100,12 @@ Na elke wijziging aan de router, de kostenfunctie, de etappeverdeling, de groene
 elke pull request daarover: de skill `nopaves-routecheck` (`.claude/skills/nopaves-routecheck/`). Die draait de
 vaste testset (`tools/routecheck/`), maakt kaartbeelden om echt te bekijken en een voor/na-tabel voor de PR.
 
+Daarnaast de doorlopende lus (docs/ROUTEKWALITEIT-LUS.md): een brede vaste set over heel NL en een verkenner met
+elke week nieuwe plekken (`tools/routekwaliteit/`), de ratel bij elke PR die routering raakt (workflow
+`routekwaliteit`) en een wekelijkse meting (`routekwaliteit-week`, data op de branch `routekwaliteit-data`). Eén
+verbeterronde: de skill `nopaves-routelus`. De ratel mag nooit rood worden; gewichten en sets pas je niet aan om
+groen te worden.
+
 ## Meten
 
 Volgens VOORTGANG stap 0: `tools/onverhard/benchmark_snelheid.mjs`, 5× koud en 5× warm, mediaan per

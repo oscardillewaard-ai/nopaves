@@ -1,10 +1,36 @@
 # Routekwaliteit: een lus die blijft testen en verbeteren
 
-Voorstel, 11 dec 2026. Nog niets gebouwd dat vanzelf of herhaald draait: fase B, C en D hieronder vragen eerst
-Oscars akkoord. Gebouwd bovenop ronde 2 (PR 42, `claude/project-thread-mgm2df`); de routercode die ronde 2 nog
-verandert (`public/kamperen/*`, `graaf.js`, `bronnen.js`) raakt dit voorstel niet aan.
+Voorstel en eerste bouw, 11 dec 2026. Oscar koos de hele lus (fase A tot en met D): "op steeds andere plekken
+andere routes testen met verschillende parameters, kijken wat er niet goed gaat, en dat net zo lang doen tot hij
+perfect is." Gebouwd bovenop ronde 2 (PR 42); de routercode zelf raakt dit werk niet aan.
 
 Bij elke bewering staat of hij **gecontroleerd** is (gemeten, gelezen in de code of de bron) of een **aanname**.
+
+## 0. Kort: hoe de lus werkt
+
+```
+ elke week (zondagnacht, GitHub Actions)              elke week daarna (Claude, geplande taak)
+ ┌───────────────────────────────────────┐            ┌──────────────────────────────────────────┐
+ │ vaste set: 226 gevallen + gevonden    │──trend──▶  │ vondsten lezen, promoveren naar de set   │
+ │ verkenner: 80 nieuwe plekken/instell. │──vondsten▶ │ grootste winst kiezen, oorzaak zoeken    │
+ └───────────────────────────────────────┘            │ één oplossing, ratel groen → één PR      │
+              ▲                                       └──────────────────────────────────────────┘
+              │ bij elke PR die routering raakt: kern + Brabant-poort + ratel (basis tegen PR)   │
+              └──────────────────────── Oscar voegt samen ◀────────────────────────────────────┘
+```
+
+| Onderdeel | Bestand |
+| --- | --- |
+| Gidsscore (0–100, `gidsscore-v1`) | `tools/routekwaliteit/score.mjs` |
+| Vaste set uit Natura 2000 (`natura2000-v1`: 72 gebieden, 226 gevallen, 51 controle) | `maakset.mjs`, `sets/natura2000-v1.json` |
+| Verkenner (seed per run; rondje 5–30 km, A naar B 4–18 km, kampeertocht 2–3 nachten, met en zonder groene omweg) | `verken.mjs` |
+| Runner (rapport, natuur, natuuraanbod en natuurgat, deel door het gebied, router) | `draai.mjs` |
+| Tabel, ratel, trend, prioriteit | `tabel.mjs` |
+| Vondsten naar de vaste set | `promoveer.mjs`, `sets/gevonden.json` |
+| Per PR: kern, Brabant-poort, ratel | `.github/workflows/routekwaliteit.yml` |
+| Wekelijks: meten, verkennen, trend op `routekwaliteit-data` | `.github/workflows/routekwaliteit-week.yml` |
+| Eén verbeterronde (voor de wekelijkse Claude-taak) | `.claude/skills/nopaves-routelus/SKILL.md` |
+| Unit-tests | `tests/test_routekwaliteit.mjs` |
 
 ## 1. Waarom: wat Brabant liet zien
 
@@ -138,7 +164,7 @@ Gecontroleerd in `public/bronnen.js` (`maakPlan` en de functies die `br` meekrij
 
 | # | Waar | Wanneer | Hoe vaak nu |
 | --- | --- | --- | --- |
-| 1 | A naar B (`planRoute`) | buiten de graaf, of als de Nopave-router geen route vindt ("Nopave-router vond geen route; via BRouter gerekend") | 2 van 29 dagen in de kernset: Caitwickerzand → Beek en Hei (Nopave vond niets) en Harlingen → West-Terschelling (veer) |
+| 1 | A naar B (`planRoute`) | buiten de graaf, of als de Nopave-router geen route vindt ("Nopave-router vond geen route; via BRouter gerekend") | 2 van 29 dagen in de kernset: Caitwickerzand → Beek en Hei (Nopave vond niets) en Harlingen → West-Terschelling (veer). In de brede set 6 van 71 etappes, alle zes bij de grens (Buurserzand, Maasduinen, Brunssummerheide, Geuldal, Springendal, Engbertsdijksvenen): de controle `nopaveDekt` eist dat de hele strook tussen A en B in de graaf ligt, en die stopt bij de grens |
 | 2 | LAW-voorkeur (`law` ≠ 1) | elke route met een LAW-voorkeur: "die kent alleen BRouter" | niet in de testset (aanname: weinig gebruikt, de teller zegt het niet) |
 | 3 | Rondje met een keerpunt (`planLus`, `bredeLus`) en de terugval van het eigen rondje (`planRondjeLussen`, `planRondje`) | rondje met twee punten, of als de eigen paden niet op te halen zijn | niet in de testset |
 | 4 | Stranden en stukken zonder toegang mijden (`zonderOngewenst`, `routeMetUitwijk`) | alleen bij BRouter-routes; de Nopave-router markeert ze zelf | volgt uit 1–3 |
@@ -187,3 +213,45 @@ Gecontroleerd in `public/bronnen.js` (`maakPlan` en de functies die `br` meekrij
 
 Fase A wacht met de runner op de wijzigingen van ronde 2 aan de planner: de tools lezen die code alleen, en
 draaien opnieuw zodra PR 42 is samengevoegd.
+
+## 7. Nulmeting (11 dec 2026, cloudomgeving)
+
+Graaf `nl20261209-r4`, branch van PR 42 op f667087, set `natura2000-v1`, score `gidsscore-v1`. Drie processen
+tegelijk: 221 gevallen in 3,8 minuten (gemeten).
+
+| Maat | oefen | controle | alles |
+|---|---:|---:|---:|
+| Gevallen | 171 | 50 | 221 |
+| Geen route | 0 | 0 | 0 |
+| Gidsscore (mediaan) | 57,1 | 60,3 | 57,5 |
+| Gidsscore (slechtste 10%) | 27,1 | 28,8 | 27,1 |
+| Natuur (mediaan) | 21% | 25% | 22% |
+| Etappe door het gebied zelf (mediaan) | 21% | 21% | 21% |
+| Natuurgat: aanbod min route (mediaan) | -6% | -1% | -4% |
+| Gevallen met een natuurgat > 15% | 13 | 5 | 18 |
+| Gevallen met een fout (kwaliteit.js) | 14 | 3 | 17 |
+| Via BRouter | 5 | 1 | 6 |
+
+Wat opvalt (gemeten, de oorzaken zijn nog aannames):
+
+- **De mediane route pakt iets méér natuur dan er in de buurt ligt** (natuurgat -4%): de router zoekt de natuur al
+  op. Maar 18 gevallen laten meer dan 15% liggen, zoals het rondje van 10 km in het Fochteloërveen (13% natuur,
+  66% in de buurt). Kanttekening: het aanbod weet niet of je er mag lopen; het Fochteloërveen is voor een deel
+  afgesloten.
+- **Het natuurgat is nog te mild.** De etappe door de Kampina scoort 56 met 33% natuur, maar het aanbod in de
+  ellips eromheen is maar 16% (veel boerenland), dus volgens het natuurgat doet de route het goed. Het aanbod is een
+  gemiddelde; wat we willen weten is wat de beste haalbare route pakt. Daarvoor is de referentie (3.2, OSM-
+  wandelroutes) of een tweede router-run met een sterke natuurvoorkeur nodig. Dat is de eerste verbetering aan de
+  meetlat zelf.
+- **Drukke wegen in de polders**: de meeste fouten zijn rondjes en etappes in veenweide- en merengebieden
+  (Lauwersmeer, Leekstermeer, Lingegebied, Oudegaasterbrekken) met 3–7 km over drukke wegen. Daar is weinig keus,
+  maar 4,9 km rijbaan in een rondje van 20 km is te veel.
+- **BRouter alleen nog bij de grens.** Een eerste versie van de set had 24 etappes via BRouter, maar dat kwam
+  door eindpunten in de Noordzee. Nu liggen begin en eind altijd op land bij een parkeerplaats of station, en zijn
+  het er 6, alle aan de grens.
+- **Etappes lopen voor 21% door het Natura 2000-gebied zelf** (mediaan). De begin- en eindpunten liggen 6,5 km van
+  het midden, dus voor kleine gebieden is dat de bovengrens. Een maat om naast de natuur te volgen.
+
+Eerste gevallen voor de verbeterlus, in deze volgorde: Brabant dag 3 (door Helvoirt, uit de kernset), de etappe
+door de Kampina, het Fochteloërveen, de drukke wegen in de polders.
+

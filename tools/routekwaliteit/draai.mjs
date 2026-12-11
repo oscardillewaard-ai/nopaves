@@ -1,0 +1,153 @@
+// De brede set (sets/natura2000-v1.json) draaien met dezelfde router als de app, op de graaf van heel NL, en per
+// geval het rapport (kamperen/kwaliteit.js), de natuurmaat, het deel door het gebied zelf en de gidsscore
+// (score.mjs) wegschrijven. Zie docs/ROUTEKWALITEIT-LUS.md.
+//
+//   NODE_USE_ENV_PROXY=1 node --max-old-space-size=6000 tools/routekwaliteit/draai.mjs <set.json> <uitmap> [deel/aantal] [filter]
+//
+// 'deel/aantal' (bv. 2/4) draait elk vierde geval, zodat vier processen (of vier CI-runners) de set samen doen.
+// Per geval: <uitmap>/gevallen/<id>.json (met de lijn, voor kaartbeelden) en één regel in <uitmap>/uitslag-<deel>.jsonl.
+// Alleen lezen: deze tool verandert niets aan de router.
+import fs from 'node:fs'
+import path from 'node:path'
+import * as Q from '../../public/kamperen/kwaliteit.js'
+import * as Geo from '../../public/kamperen/geo.js'
+import { maakRouteer } from '../../public/kamperen/koppeling.js'
+import { zetGraafSoort, natuurTegel } from '../../public/bronnen.js'
+import { natuurLangs, natuurRaster, monsters } from '../../public/kamperen/natuur.js'
+import { gidsscore, VERSIE as SCORE_VERSIE } from './score.mjs'
+import { inGebied } from './maakset.mjs'
+import { planTocht, beoordeelTocht } from '../routecheck/draai.mjs'
+import { laadPlekken } from '../routecheck/plekken.mjs'
+
+globalThis.__geenWerker = true
+zetGraafSoort('nl')
+
+/** Deel van de lijn (0..1) binnen het gebied, om de 50 m bemonsterd. */
+export function deelInGebied(coords, ringen) {
+  const pts = monsters(coords)
+  if (!pts.length || !ringen) return null
+  return pts.filter((p) => inGebied(p, ringen)).length / pts.length
+}
+
+let plekken = null
+
+/** Een kampeertocht (verkenner): plannen zoals de app, elke dag beoordelen; de score is het gemiddelde. */
+async function draaiTocht(g, { routeer, t0 }) {
+  plekken ||= laadPlekken()
+  const kop = { id: g.id, gebied: g.gebied, gebiedNaam: g.gebiedNaam, deel: g.deel, soort: g.soort }
+  let u
+  try {
+    u = await planTocht({ id: g.id, naam: g.id, doelKm: g.doelKm, trip: { ...g.trip, kmPerDag: null } }, { plekken, routeer })
+  } catch (fout) {
+    return { ...kop, fout: String(fout.message || fout).slice(0, 200), ms: Math.round(performance.now() - t0) }
+  }
+  if (!u.dagen.length) return { ...kop, fout: `geen voorstel: ${(u.meldingen || []).join('; ').slice(0, 160)}`, ms: Math.round(performance.now() - t0) }
+  for (const d of u.dagen) if (d.route) d.route.natuur = await natuurLangs(d.route.coords, natuurTegel)
+  const b = beoordeelTocht(u)
+  const dagen = u.dagen.map((d, i) => {
+    const r = b.rapporten[i]
+    if (!r) return { dag: i + 1, fout: 'geen route' }
+    return { dag: i + 1, km: r.loopKm, score: gidsscore(r, { doelKm: d.doel || g.doelKm }).score, natuur: r.natuur, van: d.van.coords, naar: d.naar.coords, verhard: r.verhard, oordeel: r.oordeel, router: d.route.router || null, fouten: r.fouten.map((f) => f.tekst), waarschuwingen: r.waarschuwingen.map((f) => f.tekst), coords: d.route.coords.map(([a, c]) => [+a.toFixed(5), +c.toFixed(5)]) }
+  })
+  for (const d of dagen) if (d.van) { d.aanbod = await natuurAanbod(d.van, d.naar, null); d.natuurGat = d.aanbod == null || d.natuur == null ? null : +(d.aanbod - d.natuur).toFixed(3) }
+  const ok = dagen.filter((d) => d.score != null)
+  const gem = (k) => (ok.length ? ok.reduce((s, d) => s + (d[k] || 0), 0) / ok.length : null)
+  return {
+    ...kop, ms: Math.round(performance.now() - t0),
+    router: dagen.some((d) => d.router === 'brouter') ? 'brouter' : dagen[0].router,
+    meldingen: (u.voorstel && u.voorstel.voorstellen[0] && u.voorstel.voorstellen[0].meldingen) || [],
+    km: +ok.reduce((s, d) => s + d.km, 0).toFixed(2),
+    score: ok.length ? +Math.min(gem('score'), ...ok.map((d) => d.score + 15)).toFixed(1) : null, // één slechte dag telt zwaar
+    natuur: gem('natuur'), verhard: gem('verhard'), aanbod: gem('aanbod'), natuurGat: ok.length ? Math.max(...ok.map((d) => d.natuurGat ?? -1)) : null,
+    inGebied: null, natuurCompleet: true,
+    oordeel: b.oordeel.oordeel, fouten: dagen.flatMap((d) => (d.fouten || []).map((f) => `dag ${d.dag}: ${f}`)), waarschuwingen: dagen.flatMap((d) => (d.waarschuwingen || []).map((f) => `dag ${d.dag}: ${f}`)),
+    dagen: dagen.map(({ coords: _c, ...rest }) => rest),
+    coords: dagen.flatMap((d) => d.coords || []),
+  }
+}
+
+/**
+ * Het natuuraanbod: hoeveel natuur er ligt in het gebied dat een route redelijkerwijs kan bereiken. Voor A naar B
+ * een ellips met A en B als brandpunten (de route mag 1,4× hemelsbreed zijn), voor een rondje een cirkel rond de
+ * start (straal km / 2π × 1,3). Een raster van 250 m, natuur volgens dezelfde tegels als de natuurmaat.
+ * natuurgat = aanbod − natuur langs de route: groter dan 0 betekent dat de route minder natuur pakt dan er in de
+ * buurt ligt. Zo is een polder zonder bos geen fout van de router, en "langs de Kampina" wel.
+ */
+export async function natuurAanbod(van, naar, km) {
+  const rondje = !naar
+  const hemels = rondje ? 0 : Geo.afstand(van, naar)
+  const straal = rondje ? ((km * 1000) / (2 * Math.PI)) * 1.3 : (hemels * 1.4) / 2
+  const midden = rondje ? van : [(van[0] + naar[0]) / 2, (van[1] + naar[1]) / 2]
+  const dLa = straal / 111320
+  const dLo = straal / (111320 * Math.cos((midden[0] * Math.PI) / 180))
+  const raster = await natuurRaster([midden[0] - dLa, midden[1] - dLo, midden[0] + dLa, midden[1] + dLo], natuurTegel)
+  if (!raster) return null
+  const stap = 250
+  let binnen = 0
+  let natuur = 0
+  for (let y = -straal; y <= straal; y += stap) {
+    for (let x = -straal; x <= straal; x += stap) {
+      const p = [midden[0] + y / 111320, midden[1] + x / (111320 * Math.cos((midden[0] * Math.PI) / 180))]
+      const ok = rondje ? Math.hypot(x, y) <= straal : Geo.afstand(p, van) + Geo.afstand(p, naar) <= hemels * 1.4
+      if (!ok) continue
+      binnen++
+      if (raster.soort(p) === 'natuur') natuur++
+    }
+  }
+  return binnen ? +(natuur / binnen).toFixed(3) : null
+}
+
+export async function draaiGeval(g, { routeer, ringen }) {
+  const t0 = performance.now()
+  if (g.soort === 'tocht') return draaiTocht(g, { routeer, t0 })
+  const punten = g.soort === 'rondje' ? [g.start.coords] : [g.start.coords, g.eind.coords]
+  let route
+  try {
+    route = await routeer(punten, g.soort === 'rondje' ? { rondjeKm: g.km } : {})
+  } catch (fout) {
+    return { id: g.id, gebied: g.gebied, deel: g.deel, soort: g.soort, fout: String(fout.message || fout).slice(0, 200), ms: Math.round(performance.now() - t0) }
+  }
+  route.natuur = await natuurLangs(route.coords, natuurTegel)
+  const rondje = g.soort === 'rondje'
+  const r = Q.rapport(route, { van: g.start.coords, naar: rondje ? g.start.coords : g.eind.coords, doelKm: rondje ? null : g.doelKm, rondje })
+  const s = gidsscore(r, { doelKm: rondje ? null : g.doelKm, rondjeKm: rondje ? g.km : null, rondje, vrijeLengte: !!g.vrijeLengte })
+  const aanbod = await natuurAanbod(g.start.coords, rondje ? null : g.eind.coords, rondje ? g.km : null)
+  return {
+    id: g.id, gebied: g.gebied, gebiedNaam: g.gebiedNaam, deel: g.deel, soort: g.soort,
+    ms: Math.round(performance.now() - t0),
+    router: route.router || null,
+    meldingen: route.meldingen || [],
+    km: r.loopKm,
+    score: s.score, delen: s.delen, ontbreekt: s.ontbreekt,
+    natuur: r.natuur, aanbod, natuurGat: aanbod == null || r.natuur == null ? null : +(aanbod - r.natuur).toFixed(3), park: r.park, bebouwd: r.bebouwd, verhard: r.verhard, straten: r.straten, drukKm: r.drukKm,
+    omweg: r.omwegFactor, uitstulpingM: r.uitstulpingen.reduce((a, u) => Math.max(a, u.lengteM), 0),
+    inGebied: deelInGebied(route.coords, ringen),
+    natuurCompleet: route.natuur ? route.natuur.compleet : false,
+    oordeel: r.oordeel, fouten: r.fouten.map((f) => f.tekst), waarschuwingen: r.waarschuwingen.map((f) => f.tekst),
+    coords: route.coords.map(([a, b]) => [+a.toFixed(5), +b.toFixed(5)]),
+  }
+}
+
+const isMain = import.meta.url === `file://${process.argv[1]}`
+if (isMain) {
+  const [setPad, uit = '/tmp/rk', deelArg = '1/1', filter = ''] = process.argv.slice(2)
+  const set = JSON.parse(fs.readFileSync(setPad, 'utf8'))
+  const [deel, aantal] = deelArg.split('/').map(Number)
+  // de gebieden van de vaste set, ook voor de verkenner (die heeft er zelf geen)
+  const vast = JSON.parse(fs.readFileSync(new URL('sets/natura2000-v1.json', import.meta.url), 'utf8'))
+  const ringen = new Map([...vast.gebieden, ...set.gebieden].map((g) => [g.code, g.ringen]))
+  const routeer = maakRouteer({ graaf: 'nl', router: process.env.ROUTER || 'auto' })
+  fs.mkdirSync(path.join(uit, 'gevallen'), { recursive: true })
+  const regels = path.join(uit, `uitslag-${deel}.jsonl`)
+  fs.writeFileSync(regels, '')
+  const lijst = set.gevallen.filter((g, i) => i % aantal === deel - 1 && (!filter || g.id.includes(filter) || (g.gebiedNaam || '').includes(filter)))
+  const t0 = Date.now()
+  for (const [i, g] of lijst.entries()) {
+    const u = await draaiGeval(g, { routeer, ringen: ringen.get(g.gebied) })
+    fs.writeFileSync(path.join(uit, 'gevallen', `${g.id}.json`), JSON.stringify({ geval: g, uitslag: u }))
+    const { coords: _c, ...kort } = u
+    fs.appendFileSync(regels, JSON.stringify({ ...kort, set: set.versie, scoreVersie: SCORE_VERSIE }) + '\n')
+    console.log(`[${deel}/${aantal}] ${i + 1}/${lijst.length} ${g.id} ${u.fout ? 'FOUT ' + u.fout : `${u.km} km, score ${u.score}, natuur ${u.natuur}, ${u.router}`} (${(u.ms / 1000).toFixed(1)} s)`)
+  }
+  console.log(`klaar: ${lijst.length} gevallen in ${((Date.now() - t0) / 60000).toFixed(1)} min`)
+}
