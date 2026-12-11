@@ -1,23 +1,24 @@
-// Kampeerplanner: de kaart (Leaflet met de vectorkaart van Nopav.es, zoals in app.js) en wat erop getekend
+// Kampeerplanner: de kaart (Leaflet met de vectorkaart van Paadjes, zoals in app.js) en wat erop getekend
 // wordt: slaapplekken, de basisroute, de dagen per ondergrond, nachten, start en eind. Kleuren en diktes alleen
 // uit de tokens (tokens.css, kaarttokens.js).
 
 import { kaartStijl, koppelKorrels, kanWebgl, KAART_BRON } from '../kaartstijl.js'
-import { routeTokens } from '../kaarttokens.js'
+import { routeTokens, kaartTokens, kiesRand } from '../kaarttokens.js'
+import { kaartNu, snelknoppen } from '../weergave.js'
 import { opgeteld, stukLangs, puntLangs } from './geo.js'
 
 /* global L */
 
 const css = (naam) => getComputedStyle(document.documentElement).getPropertyValue(naam).trim()
 const klasseNaam = (klasse) => String(klasse || 'onbekend').split(' ')[0]
-export const isDonker = () => document.documentElement.dataset.theme === 'dark'
+export const isDonker = () => ['donker', 'nacht'].includes(kaartNu())
 
 export function maakKaart(id) {
   const kaart = L.map(id, { maxZoom: 19, zoomSnap: 0.5 }).setView([52.2, 5.6], 8)
   let vector = null
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-tegels', attribution: '© OpenStreetMap-bijdragers' })
   if (kanWebgl() && window.maplibregl && L.maplibreGL) {
-    vector = L.maplibreGL({ style: kaartStijl(isDonker()), attribution: KAART_BRON, interactive: false })
+    vector = L.maplibreGL({ style: kaartStijl(kaartNu()), attribution: KAART_BRON, interactive: false })
     vector.on('add', () => {
       const gl = vector.getMaplibreMap()
       koppelKorrels(gl)
@@ -36,12 +37,20 @@ export function maakKaart(id) {
   ;(vector || osm).addTo(kaart)
   L.control.layers(lagen, {}, { position: 'topright' }).addTo(kaart)
   L.control.scale({ imperial: false, position: 'bottomright' }).addTo(kaart)
+  snelknoppen(L, kaart, 'topright') // Tent en Zon met één tik (leidraad); linksboven staan hier de zoomknoppen
   kaart.attributionControl.addAttribution('Slaapplekken: eigen dataset, OSM (ODbL); openingsdata volgens Staatsbosbeheer en andere bronnen')
   kaart.createPane('voorstellen').style.zIndex = 390
   kaart.createPane('plekken').style.zIndex = 620
   kaart.createPane('pinnen').style.zIndex = 640
+  // alleen een nieuwe stijl als de kaartvariant echt verandert (Veldboek → Heide houdt de lichte kaart); staat de
+  // vectorkaart uit, dan krijgt hij de goede stijl als hij weer aan gaat
+  let variant = kaartNu()
   const wisselThema = () => {
-    if (vector && kaart.hasLayer(vector)) vector.getMaplibreMap().setStyle(kaartStijl(isDonker()))
+    const nu = kaartNu()
+    if (!vector || nu === variant) return
+    variant = nu
+    if (kaart.hasLayer(vector)) vector.getMaplibreMap().setStyle(kaartStijl(nu))
+    else vector.options.style = kaartStijl(nu)
   }
   return { kaart, wisselThema }
 }
@@ -112,13 +121,14 @@ export function routeLaag(kaart, { opDag, opNacht, opVoorstel }) {
   const pinnen = L.layerGroup().addTo(kaart)
   const perDag = new Map() // index -> [polylines]
 
-  const RT = () => routeTokens(isDonker())
+  const RT = () => routeTokens(kaartNu())
+  const KT = () => kaartTokens(kaartNu())
   const kleur = (k) => css(`--${k}`) || css('--onbekend')
   const lijnStijl = (k) => {
     const t = RT().klassen[k] || {}
-    return { color: kleur(k), weight: t.dikte || RT().lijn.dikte, dashArray: t.streep || null, lineCap: t.kap || RT().lijn.kap }
+    return { color: kleur(k), weight: (t.dikte || RT().lijn.dikte) * (KT().lijnSchaal || 1), dashArray: t.streep || null, lineCap: t.kap || RT().lijn.kap }
   }
-  const randStijl = (k) => ({ color: RT().rand.kleur, weight: lijnStijl(k).weight + 2 * RT().rand.breedte, opacity: RT().rand.doorzicht, lineCap: 'round', lineJoin: 'round' })
+  const randStijl = (k) => ({ color: kiesRand(kleur(k), KT()), weight: lijnStijl(k).weight + 2 * RT().rand.breedte, opacity: RT().rand.doorzicht, lineCap: 'round', lineJoin: 'round' })
 
   function wis() {
     onder.clearLayers()

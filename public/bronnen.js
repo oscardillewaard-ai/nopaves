@@ -1335,7 +1335,7 @@ async function rondesMetGraaf({ elementen, opbouw, instel, bgt, meld, signal, te
 }
 
 /**
- * Een rondje met de Nopave-router: haal de paden in de buurt op, zoek
+ * Een rondje met de Paadjes-router: haal de paden in de buurt op, zoek
  * honderden rondjes op de graaf (dat kost minder dan een seconde) en leg de
  * beste langs de officiële kaart. Vindt die strand of afgesloten stukken
  * buiten de natuur die OpenStreetMap niet als zodanig kent, dan zoeken we nog
@@ -1423,9 +1423,9 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
   return { opties, waarschuwingen, doel, uitleg, nopave: true, gezocht, graaf, graafBron: vooraf ? 'vooraf' : 'tegels' }
 }
 
-// ---------- A naar B met de Nopave-router (snelheid, stap 6) ----------
+// ---------- A naar B met de Paadjes-router (snelheid, stap 6) ----------
 /**
- * Dekt de vooraf bewerkte graaf het gebied waarin de Nopave-router eerst zoekt (dezelfde ellips langs elk
+ * Dekt de vooraf bewerkte graaf het gebied waarin de Paadjes-router eerst zoekt (dezelfde ellips langs elk
  * stuk als planRouteNopave: 1,4 × de afstand + 600 m)? Dan is hij daar de standaard voor A naar B.
  */
 export async function nopaveDekt(punten, signal) {
@@ -1439,13 +1439,13 @@ export async function nopaveDekt(punten, signal) {
   }
 }
 
-/** Hoeveel kandidaat-routes de Nopave-router voor A naar B maakt voordat hij kiest. */
+/** Hoeveel kandidaat-routes de Paadjes-router voor A naar B maakt voordat hij kiest. */
 export const AB_KANDIDATEN = 5
 /** Een kandidaat mag hooguit zoveel langer zijn dan de kortste kandidaat (0,15 = 15%). */
 export const AB_LENGTEGRENS = 0.15
 
 /**
- * Kies uit kandidaten [{an, ...}] op de Nopav.es-score (dezelfde score als in de app), als vangnet na de
+ * Kies uit kandidaten [{an, ...}] op de Paadjes-score (dezelfde score als in de app), als vangnet na de
  * kosten: de eerste kandidaat (de goedkoopste volgens de kosten) doet altijd mee; de andere alleen als ze
  * hooguit 'grens' langer zijn dan de kortste kandidaat. Hoogste score eerst, bij gelijke score de kortste.
  */
@@ -1498,7 +1498,7 @@ export async function planRouteNopave(punten, instel, bgt, aantalOpties, meld = 
         const ver = knopen.find((k) => k.knoop < 0 || k.afstand > 400)
         if (ver) throw new BronFout(OSM_BRON, ver.knoop < 0 ? 'geen paden in de buurt van een punt' : `het dichtstbijzijnde pad ligt ${Math.round(ver.afstand)} m van een punt`)
         // Tot AB_KANDIDATEN routes die echt verschillen (stukken die een eerdere kandidaat al gebruikte
-        // worden duurder; meer dan 70% overlap telt niet mee), daarna kiezen op de Nopav.es-score.
+        // worden duurder; meer dan 70% overlap telt niet mee), daarna kiezen op de Paadjes-score.
         const routes = await zoekOp('routesLangs', gr, [knopen.map((k) => k.knoop), { aantal: Math.max(AB_KANDIDATEN, aantalOpties), maxOverlap: 0.7 }], signal)
         if (!routes.length) return []
         if (instel.voorlopig && ronde++ === 0) {
@@ -1520,7 +1520,7 @@ export async function planRouteNopave(punten, instel, bgt, aantalOpties, meld = 
       break
     }
   }
-  if (!gevonden) throw new BronFout('de Nopave-router', 'geen route gevonden tussen deze punten')
+  if (!gevonden) throw new BronFout('de Paadjes-router', 'geen route gevonden tussen deze punten')
   return { opties: gevonden, waarschuwingen, doel: null, uitleg: [], nopave: true, graaf: g, graafBron }
 }
 
@@ -2133,7 +2133,7 @@ export async function pasRouteAan(uitslag, optie, { i0, punt, loslaten = null, w
 }
 
 /**
- * Groene omwegen langs de route van deze optie (alleen waar de route op het netwerk van de Nopave-router ligt: niet
+ * Groene omwegen langs de route van deze optie (alleen waar de route op het netwerk van de Paadjes-router ligt: niet
  * bij BRouter-uitslagen, en niet bij 'elke straat', waar dubbel lopen de bedoeling is). Geeft
  * [{ia, ib, knopen, segs, extraM, winstOnverhardM, puntenWinst, lijn: [[lat, lon], ...]}].
  */
@@ -2310,7 +2310,7 @@ export async function maakPlan(opties) {
       vooraf.push('Paden niet op te halen; via BRouter gerekend')
     }
   }
-  // A naar B met de Nopave-router: op verzoek (?router=nopave), of als standaard ('auto') waar de vooraf
+  // A naar B met de Paadjes-router: op verzoek (?router=nopave), of als standaard ('auto') waar de vooraf
   // bewerkte graaf het hele gebied tussen start en eind dekt (zie nopaveDekt; daarbuiten BRouter); niet met
   // een LAW-voorkeur (die kent alleen BRouter). Mislukt hij, dan alsnog BRouter.
   if (!plan && !opties.modus && !opties.rondjeKm && opties.punten.length >= 2 && (opties.law ?? 1) === 1 && opties.router !== 'brouter' &&
@@ -2320,7 +2320,7 @@ export async function maakPlan(opties) {
       plan.router = 'nopave'
     } catch (fout) {
       if (afgebroken(fout)) throw fout
-      vooraf.push('Nopave-router vond geen route; via BRouter gerekend')
+      vooraf.push('Paadjes-router vond geen route; via BRouter gerekend')
     }
   }
   if (plan) {
@@ -2341,7 +2341,7 @@ export async function maakPlan(opties) {
     if (lijst.some((x) => K.zelfdeTraject(x.traject, o.traject))) continue
     const optie = optieVan(o, LETTERS[i])
     if (o.station) optie.station = o.station
-    // versleepbaar: de route op het netwerk van de Nopave-router (niet bij elke straat), met start en finish vast
+    // versleepbaar: de route op het netwerk van de Paadjes-router (niet bij elke straat), met start en finish vast
     if (plan.graaf && o.knopen && o.knopen.length === o.traject.coords.length) {
       optie.knopen = o.knopen
       optie.segs = o.segs
@@ -2349,7 +2349,7 @@ export async function maakPlan(opties) {
     }
     lijst.push(optie)
   }
-  // Bij een rondje van een bepaalde lengte: de hoogste Nopav.es-score eerst, met een strafpunt per
+  // Bij een rondje van een bepaalde lengte: de hoogste Paadjes-score eerst, met een strafpunt per
   // procent afwijking van de gevraagde lengte (boven de 10%), zodat "aanbevolen" ook echt past.
   if (opties.rondjeKm && (!opties.modus || opties.modus === 'station') && plan.doel && lijst.length > 1) {
     const rang = (o) => o.score - 100 * 0.3 * Math.max(0, Math.abs(o.km * 1000 - plan.doel) / plan.doel - 0.1)

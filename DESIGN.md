@@ -1,4 +1,7 @@
-# Nopav.es: ontwerp (Veldboek)
+# Paadjes: ontwerp (Veldboek en de zes thema's)
+
+Tot december 2026 heette de app Nopav.es. Thema's, logo en toon: docs/MERK-PAADJES.md (leidraad),
+docs/PAADJES.md (keuzes en contrasttabel) en de projectskill `paadjes-huisstijl`.
 
 Een veldgids voor onverharde paden: rustig, aards, de kaart is de hoofdzaak en de route het meest opvallende
 op het scherm. Dit is het naslagwerk bij de huisstijl in CLAUDE.md: welke tokens er zijn, hoe de onderdelen
@@ -29,7 +32,7 @@ dat. Houd `tools/ontwerp/paletten.mjs` (veldboek) gelijk met tokens.css, dan mee
 
 Ondergrond (`--onverhard`, `--half`, `--open`, `--gesloten`, `--onbekend`): licht `#2F7D4A`, `#C98A12`,
 `#A64F86`, `#3D4250`, `#ABA69A`; donker `#4FBF9A`, `#E8B54A`, `#B65A96`, `#BDC2CC`, `#6E7568`.
-Eén accent: mos (donker frisgroen). Heide is alleen voor tekenen, focus en de streep in het woordmerk.
+Eén accent: mos (donker frisgroen). Heide is alleen voor tekenen en focus.
 
 ### Letters
 
@@ -63,9 +66,8 @@ Eén accent: mos (donker frisgroen). Heide is alleen voor tekenen, focus en de s
 
 Geen schaduw in het paneel (`--schaduw: none`). Alleen wat boven de kaart zweeft krijgt `--schaduw-zwevend`:
 het paneel op de pc, kaartknoppen, popups, menu, toast, dialogen, de welkomstregel en de overslaanlink.
-`--schaduw-markering` voor pinnen op de kaart. Geen gekleurde schaduw. Twee randen die technisch een
-`box-shadow` zijn, ook als token: `--woordmerk-rand` (papier rond de streep in het woordmerk) en `--binnen-streep`
-(de streep in heide links van het gebied waarbinnen je plant).
+`--schaduw-markering` voor pinnen op de kaart. Geen gekleurde schaduw. Een rand die technisch een
+`box-shadow` is, ook als token: `--binnen-streep` (de streep in heide links van het gebied waarbinnen je plant).
 
 ## Onderdelen
 
@@ -99,9 +101,8 @@ het paneel op de pc, kaartknoppen, popups, menu, toast, dialogen, de welkomstreg
   (Inzoomen, Uitzoomen, Kaartlagen). Kaartlagen: drinkwater staat aan, winkels en de rest met een tik erbij.
 - **Chips**: de routekeuze A, B, C (knopvlak; gekozen vol in mos met een omgekeerde badge), de badge met de score,
   "binnen dit gebied" (vlak met een heidestreep links en een kruisje), de omwegchip op de kaart.
-- **Woordmerk**: Literata 700, "pav" in `--inkt-3`, doorgestreept met een licht oplopend pad in heide dat met
-  een rand in `--pagina` uit de letters is gesneden (zoals het logo in docs/logo/gekozen). 26 px op de
-  telefoon, 32 px op de pc.
+- **Woordmerk**: Literata 700, "paadj.es" in `--inkt` met de punt in `--route` (`.wmpunt`; de accentkleur van het thema,
+  >= 3:1 op de pagina). Bronbestanden en logo: docs/logo/paadjes/. 26 px op de telefoon, 32 px op de pc.
 - **Overslaanlink**: de eerste Tab, "Naar het planpaneel"; alleen te zien bij focus, zweeft linksboven.
 
 ## Routelijnen

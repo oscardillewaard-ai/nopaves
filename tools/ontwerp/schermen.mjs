@@ -110,7 +110,7 @@ for (const toestel of toestellen) {
     await page.goto(basis + START)
     await rust(page, 1000)
     await page.click('#soortkeuze [data-soort="meer"]')
-    await page.click('#meerlijst [data-meer="mijn"]')
+    await page.click('#mijnKnop')
     await page.waitForTimeout(500)
     await foto('mijnroutes')
     }

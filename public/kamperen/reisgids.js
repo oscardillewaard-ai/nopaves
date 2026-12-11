@@ -168,9 +168,9 @@ ${et.map(dagPagina).join('\n')}
   <h2>Over deze gids</h2>
   <div class="uitleg">
   <p>Openingsperiodes komen uit de bron die bij elke slaapplek staat. Dat is geen garantie: bel of mail vooraf, zeker buiten het hoogseizoen. Staat er "onbekend", dan stond het niet in de bron.</p>
-  <p>Afstand, aandeel onverhard en hoogtemeters: Nopav.es, uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL), de BGT en het AHN van PDOK. Tijden zijn een schatting.</p>
+  <p>Afstand, aandeel onverhard en hoogtemeters: Paadjes, uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL), de BGT en het AHN van PDOK. Tijden zijn een schatting.</p>
   <p>Groene Boekje-terreinen zijn alleen toegankelijk met een geldige Natuurkampeerkaart.</p>
-  ${gemaakt ? `<p>Gemaakt met Nopav.es op ${esc(datumTekst(gemaakt))}.</p>` : '<p>Gemaakt met Nopav.es.</p>'}
+  ${gemaakt ? `<p>Gemaakt met Paadjes op ${esc(datumTekst(gemaakt))}.</p>` : '<p>Gemaakt met Paadjes.</p>'}
   </div>
 </section>
 </body></html>

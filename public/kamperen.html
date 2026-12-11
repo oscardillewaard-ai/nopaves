@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Nopav.es kampeerplanner: een meerdaagse tocht over onverharde paden, met legale slaapplekken (Groene Boekje, trekkersvelden, campings) en etappes op jouw tempo." />
+    <meta name="description" content="Paadjes kampeerplanner: een meerdaagse tocht over zandpaden, bospad en heide, met legale slaapplekken (Groene Boekje, trekkersvelden, campings) en etappes op jouw tempo." />
     <meta name="theme-color" content="#F7F7F1" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#163A28" media="(prefers-color-scheme: dark)" />
     <link rel="manifest" href="manifest.webmanifest" />
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="vendor/leaflet.css" />
     <link rel="stylesheet" href="vendor/maplibre-gl.css" />
     <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="themas.css" />
     <link rel="stylesheet" href="kamperen.css" />
     <script>
       // Ronde 2 (R3): de planner is een modus van de app. Deze pagina los geopend (oude link, bladwijzer)? Dan naar
@@ -20,15 +21,22 @@
         if (q.get('ingebed') !== '1') { q.set('modus', 'kamperen'); location.replace('./?' + q + location.hash) } }
     </script>
     <script>
+      // Thema meteen zetten, vóór de pagina zichtbaar wordt (geen flits). Dezelfde regels als thema.js
+      // (bepaalThema, kaartVariant); daarna houdt weergave.js het bij. Zonder opslag: automatisch.
       try {
-        const k = localStorage.getItem('onverhard.thema') || 'auto'
-        const donker = k === 'donker' || (k === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
-        document.documentElement.dataset.theme = donker ? 'dark' : 'light'
+        const T = ['veldboek', 'bos', 'heide', 'duin', 'tent', 'zon'], s = localStorage
+        let k = s.getItem('paadjes.thema')
+        if (k !== 'auto' && !T.includes(k)) { const o = s.getItem('onverhard.thema'); k = o === 'licht' ? 'veldboek' : o === 'donker' ? 'bos' : 'auto' }
+        const t = T.includes(k) ? k : matchMedia('(prefers-contrast: more)').matches ? 'zon' : matchMedia('(prefers-color-scheme: dark)').matches ? 'bos' : 'veldboek'
+        const kd = s.getItem('paadjes.kaartDonker'), h = document.documentElement
+        h.dataset.thema = t
+        h.dataset.theme = t === 'bos' || t === 'tent' ? 'dark' : 'light'
+        h.dataset.kaart = t === 'tent' ? 'nacht' : t === 'zon' ? 'helder' : kd === 'altijd' ? 'donker' : kd === 'nooit' ? 'licht' : t === 'bos' ? 'donker' : 'licht'
       } catch {
-        // geen opslag: de media-query in de css regelt het
+        // geen opslag: de media-query in tokens.css regelt licht en donker
       }
     </script>
-    <title>Kampeertocht plannen · Nopav.es</title>
+    <title>Kampeertocht plannen · Paadjes</title>
   </head>
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -61,7 +69,7 @@
 
     <div class="kamp" id="kamp" data-links="open" data-rechts="dicht">
       <header class="kamp-balk">
-        <a class="merk" href="./" data-soort="rondje" aria-label="Nopav.es, naar Rondje">No<s>pav</s>.es</a>
+        <a class="merk" href="./" data-soort="rondje" aria-label="Paadjes, naar Rondje">paadj<span class="wmpunt">.</span>es</a>
         <span class="kamp-titel">Kampeertocht</span>
         <nav class="werkbalk" aria-label="Tocht">
           <button type="button" class="ico" data-actie="paneel-links" aria-label="Plan tonen of verbergen" aria-pressed="true"><svg><use href="#i-paneel-l"/></svg><span>Plan</span></button>

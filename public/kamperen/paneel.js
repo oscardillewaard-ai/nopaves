@@ -222,7 +222,7 @@ export function opzetHtml(st) {
     <p class="klein">De vorm op elke knop is die op de kaart. Wild kamperen mag niet in Nederland. Voor het Groene Boekje heb je een Natuurkampeerkaart nodig.</p>
   </section>
   ${st.fout ? `<div class="melding fout" role="alert">${ico('let-op')}<div><p>${esc(st.fout)}</p></div></div>` : ''}
-  <button type="button" class="hoofdknop" data-actie="voorstellen"${nodig ? ' aria-disabled="true" aria-describedby="hint"' : ''}>${t.modus === 'vast' ? 'Rondjes plannen' : 'Voorstellen maken'}</button>
+  <button type="button" class="hoofdknop" data-actie="voorstellen"${nodig ? ' aria-disabled="true" aria-describedby="hint"' : ''}>${t.modus === 'vast' ? 'Plan rondjes' : 'Plan tocht'}</button>
   ${nodig ? `<p class="klein" id="hint">${nodig}</p>` : ''}
   ${t.modus === 'ab' && !nodig ? '<p class="zelf"><button type="button" class="tekstknop" data-actie="zelf">Liever zelf je slaapplekken kiezen</button></p>' : ''}
   ${toetsenHtml()}`
@@ -480,7 +480,7 @@ export function dagDetailsHtml(st, i) {
         <button type="button" class="tekstknop" data-actie="vergelijk-varianten" data-i="${i}" aria-expanded="${!!(st.details && st.details.varianten)}">Varianten naast elkaar</button>`
     delen.push(`<h3>Route</h3>${knoppen}
       ${st.details && st.details.varianten && !e.rondje ? variantenHtml(st, i) : ''}
-      <p class="klein">${r.router === 'nopave' || r.graafBron ? 'Gerekend in je browser op de graaf van Nopav.es' : 'Gerekend met BRouter (brouter.de)'}${r.omweg ? `. Omweg via een punt opzij, doel ${kmTekst(r.omweg.doelKm)}` : ''}${r.meldingen && r.meldingen.length ? `. ${esc(r.meldingen.join(' ').replace(/\.$/, ''))}` : ''}.</p>`)
+      <p class="klein">${r.router === 'nopave' || r.graafBron ? 'Gerekend in je browser op de graaf van Paadjes' : 'Gerekend met BRouter (brouter.de)'}${r.omweg ? `. Omweg via een punt opzij, doel ${kmTekst(r.omweg.doelKm)}` : ''}${r.meldingen && r.meldingen.length ? `. ${esc(r.meldingen.join(' ').replace(/\.$/, ''))}` : ''}.</p>`)
   }
   if (e.slaapplek && !e.rust) {
     const s = e.slaapplek
@@ -557,7 +557,7 @@ export function plekDetailsHtml(st, p, opties) {
 /** Rechts: boekingen per verblijf. */
 export function boekenHtml(st, rijen, telling) {
   if (!rijen.length) return '<p class="leeg">Nog geen nachten om te boeken.</p>'
-  return `<p class="uitleg">Nopav.es ziet niet of er plek is. Vraag het na bij de beheerder: de mail staat klaar met je data en het aantal personen.</p>
+  return `<p class="uitleg">Of er plek is, weet de beheerder. De mail staat klaar met je data en het aantal personen.</p>
   <p class="telling">${BOEKSTATUS.map((b) => `<b>${telling[b]}</b> ${b}`).join(' · ')}</p>
   ${rijen.map((r) => `<section class="blok"><h3>Nacht ${r.nachten.join(' en ')}${r.aankomst ? ` (${bereikTekst(r.aankomst, r.vertrek)})` : ''}: ${esc(r.slaapplek.naam)}</h3>
     <p>${statusPil(r.open, r.openBron)} <span class="klein">${esc(r.openTekst)}${r.openBron ? `, volgens ${esc(r.openBron)}` : ''}</span></p>

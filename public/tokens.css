@@ -1,4 +1,4 @@
-/* Ontwerptokens van Nopav.es, huisstijl Veldboek: alle visuele beslissingen van de interface op één plek.
+/* Ontwerptokens van Paadjes, huisstijl Veldboek: alle visuele beslissingen van de interface op één plek.
    styles.css gebruikt alleen deze namen. De kaart en de routelijnen hebben hun eigen tokens in
    kaarttokens.js; de klassekleuren hieronder gelden voor beide.
 
@@ -46,7 +46,6 @@
   --schaduw-zwevend: 0 4px 16px rgb(38 41 31 / .14);  /* popups, menu, toast, kaartknoppen */
   --schaduw-sheet: none;
   --schaduw-markering: 0 1px 2px rgb(38 41 31 / .3);  /* pinnen op de kaart */
-  --woordmerk-rand: 0 0 0 .024em var(--pagina);        /* papier rond de streep door "pav" */
   --binnen-streep: inset 3px 0 0 var(--heide);          /* het gebied waarbinnen je plant (tekenkleur) */
   --keuze-rand: 4px solid var(--route);               /* streep links bij een gekozen route of soort */
   --doel: 44px;           /* kleinste aanraakdoel */
@@ -55,6 +54,7 @@
   --r-1: 4px; --r-2: 8px; --r-3: 12px; --r-4: 16px; --r-5: 24px; --r-6: 32px;
   --goot: 16px;
   --paneel-breed: 440px;   /* tussenmaat (701-860 px): paneel onder de kaart */
+  --keuze-ring: inset 0 0 0 1.5px var(--route); /* gekozen thema in de voorkeuren: een tweede lijn in de routekleur */
   --zweef-breed: 404px;    /* pc: het paneel zweeft links op de kaart */
   --zweef-marge: 12px;     /* afstand van het zwevende paneel tot de rand van de kaart */
 
@@ -124,6 +124,8 @@
   --gesloten: #3D4250;
   --onbekend: #ABA69A;
   --twijfel: #A8321F;
+  --waarschuwing: #A8321F;   /* icoon en tekst bij een waarschuwing, altijd samen met een icoon */
+  --kaart-variant: licht;    /* licht, donker, nacht (Tent) of helder (Zon); zie kaarttokens.js */
 
   /* korrels als plaatje, over de klassekleur heen (legenda en strook) */
   --k-onverhard: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Cg fill='%2326291F' fill-opacity='.55'%3E%3Ccircle cx='2' cy='2' r='.9'/%3E%3Ccircle cx='7.5' cy='1.5' r='.7'/%3E%3Ccircle cx='5' cy='6.5' r='1'/%3E%3Ccircle cx='10' cy='8.5' r='.7'/%3E%3Ccircle cx='1.5' cy='9' r='.8'/%3E%3C/g%3E%3C/svg%3E");
@@ -155,7 +157,7 @@
     --hoogtelijn: #E5C48F; --omweg: #C6E36A; --omweg-tekst: #0F2418;
     --punt-rand: #163A28; --water-vlak: #1E4550; --station-vlak: #1D4532;
     --tekenschaduw: #000000; --korrel-inkt: #0F2418; --korrel-licht: #0F2418;
-    --onverhard: #4FBF9A; --half: #E8B54A; --open: #B65A96; --gesloten: #BDC2CC; --onbekend: #6E7568; --twijfel: #FF9A88;
+    --onverhard: #4FBF9A; --half: #E8B54A; --open: #B65A96; --gesloten: #BDC2CC; --onbekend: #6E7568; --twijfel: #FF9A88; --waarschuwing: #FF9A88; --kaart-variant: donker;
     --lagen-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EEF3EA' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 8l10 5 10-5-10-5Z'/%3E%3Cpath d='m2 12 10 5 10-5'/%3E%3Cpath d='m2 16 10 5 10-5'/%3E%3C/svg%3E");
     --osm-filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.85) saturate(.6) sepia(.2);
   }
@@ -177,7 +179,7 @@
   --hoogtelijn: #E5C48F; --omweg: #C6E36A; --omweg-tekst: #0F2418;
   --punt-rand: #163A28; --water-vlak: #1E4550; --station-vlak: #1D4532;
   --tekenschaduw: #000000; --korrel-inkt: #0F2418; --korrel-licht: #0F2418;
-  --onverhard: #4FBF9A; --half: #E8B54A; --open: #B65A96; --gesloten: #BDC2CC; --onbekend: #6E7568; --twijfel: #FF9A88;
+  --onverhard: #4FBF9A; --half: #E8B54A; --open: #B65A96; --gesloten: #BDC2CC; --onbekend: #6E7568; --twijfel: #FF9A88; --waarschuwing: #FF9A88; --kaart-variant: donker;
   --lagen-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EEF3EA' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 8l10 5 10-5-10-5Z'/%3E%3Cpath d='m2 12 10 5 10-5'/%3E%3Cpath d='m2 16 10 5 10-5'/%3E%3C/svg%3E");
   --osm-filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.85) saturate(.6) sepia(.2);
 }
