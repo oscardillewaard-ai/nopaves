@@ -599,8 +599,9 @@ op de controleset (mediaan 81,4 → 81,3). Met 4 ook een slechtere staart op de 
 ### Ronde 12: een boog die nodig is, is geen fout (meetlat)
 
 Van de 7 fouten bij de verkenner r10 waren er 3 "route is 2,2–2,5× de afstand hemelsbreed", en op de kaart gaan alle
-drie over water: de pont van Hoek van Holland naar de Maasvlakte, de pont bij Druten, Voornes Duin rond het
-Haringvliet. Daar is geen kortere looproute; de router deed niets fout. Ook in de vaste set (Biesbosch, Goeree).
+drie om water heen: de pont van Hoek van Holland naar de Maasvlakte, de pont bij Druten, en een tweede route bij
+Voornes Duin waar de kortste looproute even lang is (16,7 tegen 16,6 km). Daar is geen kortere looproute; de router
+deed niets fout. Ook in de vaste set (Biesbosch, Goeree).
 
 Nu: komt de boog boven de waarschuwing (1,6× hemelsbreed), dan rekent `draai.mjs` ook de kortste looproute (variant
 `kort`) en telt `kwaliteit.js` de boog vanaf `max(hemelsbreed, kortste / 1,3)` (`kortKm`, `omwegVermijdbaar`); 1,3 is
