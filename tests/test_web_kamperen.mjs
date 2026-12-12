@@ -146,7 +146,7 @@ assert.ok(await page.locator('#rechts-inhoud .profiel, #rechts-inhoud .leeg').co
 await foto('dag1')
 stap('details van dag 1: cijfers, strook en profiel')
 if (await page.locator('#rechts-inhoud h3', { hasText: 'Boodschappen' }).count()) {
-  assert.match(await page.locator('#rechts-inhoud').innerText(), /Boodschappen\n[^\n]+: (km \d+|[\d,]+ km van je slaapplek)/)
+  assert.match(await page.locator('#rechts-inhoud').innerText(), /Boodschappen\n+[^\n]+: (km \d+|[\d,]+ km van je slaapplek)/)
   stap('dag 1: boodschappen langs de route of bij de slaapplek')
 }
 
