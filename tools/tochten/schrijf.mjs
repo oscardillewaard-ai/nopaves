@@ -94,7 +94,7 @@ for (const t of rijen.sort((a, b) => a.id.localeCompare(b.id))) {
       lijn: codeerLijn(d.route.coords), klassen: klassen(d.route.stukken),
       waarschuwingen: (d.rapport.waarschuwingen || []).map((w) => w.tekst),
     })),
-    keuring: { datum: index.gemaakt, oordeel: 'goed', score: t.keuring.score, ...(GIDS ? { gidsscore: gidsTocht(t), scoreVersie: GIDS.VERSIE } : {}) },
+    keuring: { datum: index.gemaakt, oordeel: 'goed', score: t.keuring.score, ...(GIDS ? { gidsscore: gidsTocht(t), scoreVersie: GIDS.VERSIE, meetlat: GIDS.MEET_NAAM } : {}) },
   }
   fs.writeFileSync(new URL(kort.bestand, uitMap), JSON.stringify(vol))
   index.tochten.push(kort)

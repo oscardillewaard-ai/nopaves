@@ -96,7 +96,7 @@ test('promoveren: alleen echte vondsten, de grootste winst eerst', () => {
   assert.deepEqual(kiesVondsten(lijst, 5).map((x) => x.id), ['weg', 'gat', 'br'])
 })
 
-import { advies, tochtScore, laatsteVersie } from '../tools/routekwaliteit/tochten.mjs'
+import { advies, adviesLijnen, tochtScore, laatsteVersie } from '../tools/routekwaliteit/tochten.mjs'
 
 test('tochten: vernieuwen pas bij echte winst, nooit bij een nieuwe fout of een lagere score', () => {
   assert.equal(advies({ oud: 70, nieuw: 74 }), 'vernieuwen')
@@ -105,6 +105,19 @@ test('tochten: vernieuwen pas bij echte winst, nooit bij een nieuwe fout of een 
   assert.equal(advies({ oud: 70, nieuw: 80, oudeFouten: 0, nieuweFouten: 1 }), 'slechter')
   assert.equal(advies({ oud: 70, nieuw: 80, plekWeg: true }), 'slaapplek weg')
   assert.equal(advies({ oud: null, nieuw: 80 }), 'houden')
+})
+
+test('tochten: met een andere meetlat beslissen de lijnen zelf, niet de oude score', () => {
+  const d = (natuur, onverhard) => ({ natuur, onverhard })
+  // bijna gelijke lijnen: houden, ook al zou de score met de nieuwe meetlat veel hoger uitvallen
+  assert.equal(adviesLijnen([d(0.76, 0.75)], [d(0.765, 0.75)]), 'houden')
+  assert.equal(adviesLijnen([d(0.65, 0.86)], [d(0.69, 0.86)]), 'vernieuwen')
+  assert.equal(adviesLijnen([d(0.83, 0.81)], [d(0.76, 0.80)]), 'slechter')
+  // meer natuur maar minder onverhard: geen vervanging
+  assert.equal(adviesLijnen([d(0.71, 0.85)], [d(0.76, 0.835)]), 'houden')
+  assert.equal(adviesLijnen([d(0.7, 0.8)], [null]), 'slechter')
+  assert.equal(adviesLijnen([d(null, 0.8)], [d(0.7, 0.8)]), null)
+  assert.equal(adviesLijnen([d(0.7, 0.8)], [d(0.8, 0.9)], { plekWeg: true }), 'slaapplek weg')
 })
 
 test('tochten: een slechte dag telt zwaar mee in de score van de tocht', () => {

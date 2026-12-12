@@ -12,6 +12,10 @@
 //                   veranderde): eerst uitzoeken, niets vervangen;
 //   - 'slaapplek weg': een slaapplek staat niet meer in de data; de tocht moet opnieuw gemaakt worden (maak.mjs);
 //   - 'houden'.
+// Is de opgeslagen score met een andere meetlat gemaakt (keuring.meetlat of scoreVersie wijkt af van nu), dan zijn de
+// scores niet te vergelijken: een hogere score kan dan alleen van de meetlat komen (gemeten 12 dec: 12 van de 20
+// tochten leken 'vernieuwen', maar natuur en onverhard van oude en nieuwe lijnen waren bijna gelijk). Dan beslist
+// adviesLijnen: de opgeslagen lijnen en de nieuwe, allebei met de meetlat van nu, op natuur en onverhard per dag.
 // Schrijft niets in public/: vervangen gaat altijd via een PR met kaartbeelden (skill nopaves-routelus, stap 9).
 // Bestaan er nog geen tochten (de generator wacht op ronde 2), dan meldt het dat en stopt het netjes.
 import fs from 'node:fs'
@@ -21,7 +25,8 @@ import { laadPlekken } from '../routecheck/plekken.mjs'
 import { maakRouteer } from '../../public/kamperen/koppeling.js'
 import { zetGraafSoort, natuurTegel } from '../../public/bronnen.js'
 import { natuurLangs } from '../../public/kamperen/natuur.js'
-import { gidsscore, VERSIE as SCORE_VERSIE, MEET } from './score.mjs'
+import { leesLijn } from '../../public/tochten/lijn.js'
+import { gidsscore, VERSIE as SCORE_VERSIE, MEET, MEET_NAAM } from './score.mjs'
 
 export const MARGE = 3 // zoveel punten hoger voordat we een gekeurde tocht vervangen (geen ruis, wel echte winst)
 
@@ -32,6 +37,26 @@ export function advies({ oud, nieuw, oudeFouten = 0, nieuweFouten = 0, plekWeg =
   if (oud == null) return 'houden' // nog geen score bij de keuring: alleen vastleggen
   if (nieuweFouten > oudeFouten || nieuw < oud - 0.5) return 'slechter'
   if (nieuw >= oud + MARGE) return 'vernieuwen'
+  return 'houden'
+}
+
+export const LIJN_WINST = 0.03 // zoveel meer natuur of onverhard (gemiddeld per dag) voordat we vervangen
+export const LIJN_VERLIES = 0.02 // zoveel minder van één van de twee is een terugval
+
+/**
+ * Advies uit de lijnen zelf, met dezelfde meetlat gemeten: oude en nieuwe dagen [{ natuur, onverhard }].
+ * Geeft null als een dag een maat mist (dan valt de keuring terug op de score).
+ */
+export function adviesLijnen(oudeDagen, nieuwDagen, { oudeFouten = 0, nieuweFouten = 0, plekWeg = false } = {}) {
+  if (plekWeg) return 'slaapplek weg'
+  if (!nieuwDagen.length || nieuwDagen.some((d) => !d)) return 'slechter'
+  const alle = [...oudeDagen, ...nieuwDagen]
+  if (oudeDagen.length !== nieuwDagen.length || alle.some((d) => d.natuur == null || d.onverhard == null)) return null
+  const gem = (l, k) => l.reduce((a, d) => a + d[k], 0) / l.length
+  const dn = gem(nieuwDagen, 'natuur') - gem(oudeDagen, 'natuur')
+  const dv = gem(nieuwDagen, 'onverhard') - gem(oudeDagen, 'onverhard')
+  if (nieuweFouten > oudeFouten || dn < -LIJN_VERLIES || dv < -LIJN_VERLIES) return 'slechter'
+  if (dn > -0.005 && dv > -0.005 && (dn >= LIJN_WINST || dv >= LIJN_WINST)) return 'vernieuwen'
   return 'houden'
 }
 
@@ -75,6 +100,7 @@ if (isMain) {
     let nieuw = null
     let nieuweFouten = 0
     let dagScores = []
+    let nieuwDagen = []
     if (!plekWeg) {
       const doelKm = f.trip.dagKm || f.trip.kmPerDag || 18
       const def = { id: t.id, naam: t.id, doelKm, trip: { ...f.trip, etappes: [] }, nachtenVast: ids, viaVast: f.trip.etappes.map((e) => e.via || null) }
@@ -86,12 +112,21 @@ if (isMain) {
         // een dag zonder route telt als fout: tochtScore en oordeelTocht slaan hem anders stil over
         nieuweFouten = b.oordeel.fouten + b.rapporten.filter((r) => !r).length
         nieuw = tochtScore(dagScores)
+        nieuwDagen = b.rapporten.map((r) => (r ? { natuur: r.natuur, onverhard: r.verhard == null ? null : +(1 - r.verhard).toFixed(3), km: r.loopKm } : null))
       } catch (fout) {
         console.log(`${t.id}: FOUT ${fout.message}`)
       }
     }
-    const a = advies({ oud, nieuw, oudeFouten, nieuweFouten, plekWeg })
-    lijst.push({ id: t.id, gebied: t.gebied, graafKeuring: f.graaf, oud, nieuw, dagScores, oudeFouten, nieuweFouten, advies: a })
+    // de opgeslagen lijnen met de meetlat van nu (de natuur; onverhard zoals bij het maken): zo is te zien welk deel
+    // van het verschil van de router komt en welk deel van een bijgestelde meetlat
+    const oudeDagen = []
+    for (const d of f.dagen || []) {
+      const nat = d.lijn ? await natuurLangs(leesLijn(d.lijn), natuurTegel, MEET) : null
+      oudeDagen.push({ natuur: nat && nat.compleet ? +nat.natuur.toFixed(3) : null, onverhard: d.onverhard ?? null, km: d.km ?? null })
+    }
+    const vergelijkbaar = f.keuring && f.keuring.meetlat === MEET_NAAM && f.keuring.scoreVersie === SCORE_VERSIE
+    const a = (!vergelijkbaar && adviesLijnen(oudeDagen, nieuwDagen, { oudeFouten, nieuweFouten, plekWeg })) || advies({ oud, nieuw, oudeFouten, nieuweFouten, plekWeg })
+    lijst.push({ id: t.id, gebied: t.gebied, graafKeuring: f.graaf, oud, nieuw, dagScores, oudeFouten, nieuweFouten, advies: a, adviesOp: vergelijkbaar ? 'score' : 'lijnen', oudeDagen, nieuwDagen })
     console.log(`${t.id}: ${oud ?? '–'} → ${nieuw ?? '–'} ${a}`)
   }
   fs.writeFileSync(uit, JSON.stringify({ versie: path.basename(versie), scoreVersie: SCORE_VERSIE, tochten: lijst }, null, 1))
