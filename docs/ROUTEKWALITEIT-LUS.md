@@ -573,3 +573,25 @@ bonus van 0,5 × min(maat, 0,25), op de schaal van het aandeel onverhard (`lusVo
 Ook geprobeerd: 1,5 (smalle lussen 12, maar natuur 58 → 57% en score 71,9). Ratel groen, Brabant-poort goed, kernset
 ongewijzigd. De gidsscore ziet vorm nauwelijks (alleen heen en weer), dus deze ronde staat of valt met keurstapel 3
 (paren `*-r10`): kiest Oscar vaker 'voor', dan gaat `kiesVorm` terug naar 0. `KVORM=0` zet het uit.
+
+### Ronde 11: keuren met "allebei goed" en "allebei slecht", en plekken zonder kans apart
+
+Oscar bij de keurstapels: soms zijn beide routes slecht, soms beide goed, en op sommige plekken is naar onze maatstaf
+geen goede onverharde route te maken. Twee aanpassingen aan de meetlat, geen aan de router:
+
+1. **Keurpagina**: bij een paar vier knoppen (A beter, allebei goed, allebei slecht, B beter; toetsen 1–4 en de
+   pijlen) en de reden "Hier is geen goede onverharde route". Voor de beslisregel van een voor/na-paar tellen alleen A
+   en B; `gelijk-goed` en `gelijk-slecht` houden een ronde niet tegen. Oudere oordelen met `gelijk` blijven geldig.
+2. **Tabel**: twee regels erbij, alleen ter informatie (de ratel kijkt er niet naar): de mediane gidsscore waar
+   natuur in de buurt is (natuuraanbod >= 10%) en het aantal plekken met bijna geen natuur in de buurt (< 10%).
+   Verkenner r10: 48 van de 110 plekken hebben bijna geen natuur in de buurt (stations in steden, polders); waar wel,
+   is de mediaan 86,7 tegen 56,0 over alles. Vaste set oefen: 49 van 171, mediaan 83,3 tegen 72,5. Een lage score zegt
+   daar vooral iets over de plek. Die plekken blijven in de sets: daar toetsen we dat de router geen fouten maakt en
+   drukke wegen mijdt.
+
+Idee voor later (interface, apart werk): de app herkent zo'n plek en zegt dat er weinig onverhard is, met de
+dichtstbijzijnde natuur.
+
+Geprobeerd en niet gehouden: rondjes kiezen zwaarder tegen drukke wegen (`KDR`). Met 2: oefen-rondjes 72,2 → 72,2,
+drukke weg 0,31 → 0,27 km per rondje, nieuwe plekken 67,7 → 68,0 (slechtste 10% 25,3 → 26,5); maar de ratel werd rood
+op de controleset (mediaan 81,4 → 81,3). Met 4 ook een slechtere staart op de oefenset (27,9 → 26,8). Teruggedraaid.

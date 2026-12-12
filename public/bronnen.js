@@ -1216,6 +1216,9 @@ async function voorafGraafVoor(tegels, instel, meld, signal, soort = 'ab') {
 // oefen): 0,5/0,5 71,5 → 71,2, 1/1 71,1, alleen natuur 0,5 71,4, alleen bebouwd 0,5 71,2, ruim raster zoom 13 71,2;
 // bij A naar B kiesNatuur 1: etappes 56,0 → 55,9. Geen winst, dus kiezen op natuur en bebouwing staat uit (0) en de
 // routes zijn dezelfde als in ronde 7. De knoppen blijven, nu ze echt werken, voor een volgende ronde.
+// Ronde 11 (geprobeerd, staat uit): rondjes kiezen zwaarder tegen drukke wegen (kiesDrukRondje 2 in plaats van
+// KIES_DRUK 0,5). Oefen-rondjes 72,2 → 72,2 met minder drukke weg (0,31 → 0,27 km) en nieuwe plekken 67,7 → 68,0, maar
+// de ratel werd rood (controle-mediaan 81,4 → 81,3). KDR=2 zet het aan voor een meting.
 let omgeving = { ruim: false, druk: 1.5, kiesDrukAb: 1.5, rondje: { natuur: 0.85, bebouwd: 1.3, kiesNatuur: 0, kiesBebouwd: 0 }, ab: { natuur: 1, bebouwd: 1, kiesNatuur: 0, kiesBebouwd: 0 } }
 /** De weging voor een soort route ('rondje' of 'ab'), of null als de weging uit staat. */
 function weging(soort) {
@@ -1606,7 +1609,7 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
         for (const r of z.rondjes) {
           const traject = G.maakTraject(g, r.knopen, r.segs, [start, ...r.via.map((v) => [g.lat[v], g.lon[v]]), start])
           const an = await analyseerRoute(traject, null)
-          const sc = waardering(an, instel, 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - kiesStraten * stratenAandeel(traject) + vormBonus(traject) - 3 * Math.max(0, Math.abs(an.lengte - doel) / doel - 0.1)
+          const sc = waardering(an, instel, 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? (omgeving.kiesDrukRondje ?? KIES_DRUK) * drukAandeel(traject) : 0) - raakAftrek(traject) - kiesStraten * stratenAandeel(traject) + vormBonus(traject) - 3 * Math.max(0, Math.abs(an.lengte - doel) / doel - 0.1)
           if (!beste || sc > beste.sc) beste = { sc, traject, an, knopen: r.knopen, segs: r.segs }
         }
         instel.voorlopig(beste, g)
@@ -1617,7 +1620,7 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
         const traject = G.maakTraject(g, r.knopen, r.segs, [start, ...r.via.map((v) => [g.lat[v], g.lon[v]]), start])
         const an = await analyseerRoute(traject, bgt)
         const af = Math.abs(an.lengte - doel) / doel
-        uit.push({ traject, an, lengte: an.lengte, knopen: r.knopen, segs: r.segs, score: waardering(an, instel, bgt ? 'eind' : 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - kiesStraten * stratenAandeel(traject) + vormBonus(traject) - 3 * Math.max(0, af - 0.1) })
+        uit.push({ traject, an, lengte: an.lengte, knopen: r.knopen, segs: r.segs, score: waardering(an, instel, bgt ? 'eind' : 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? (omgeving.kiesDrukRondje ?? KIES_DRUK) * drukAandeel(traject) : 0) - raakAftrek(traject) - kiesStraten * stratenAandeel(traject) + vormBonus(traject) - 3 * Math.max(0, af - 0.1) })
       }
       return uit
     },

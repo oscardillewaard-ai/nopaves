@@ -30,6 +30,10 @@ export function cijfers(lijst) {
     score: mediaan(ok.map((u) => u.score)),
     score10: (() => { const s = ok.map((u) => u.score).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length * 0.1)] : null })(),
     natuur: mediaan(ok.map((u) => u.natuur)),
+    // plekken waar naar onze maatstaf geen goede onverharde route te maken is (natuuraanbod in de buurt < 10%) apart:
+    // daar zegt een lage score iets over de plek, niet over de router (keurstapels, 12 dec)
+    kansloos: ok.filter((u) => u.aanbod != null && u.aanbod < 0.1).length,
+    scoreMetAanbod: mediaan(ok.filter((u) => u.aanbod == null || u.aanbod >= 0.1).map((u) => u.score)),
     inGebied: mediaan(ok.filter((u) => u.soort === 'etappe').map((u) => u.inGebied)),
     natuurGat: mediaan(ok.map((u) => u.natuurGat)),
     groteGaten: ok.filter((u) => u.natuurGat > 0.15).length,
@@ -44,6 +48,8 @@ const RIJEN = [
   ['geenRoute', 'Geen route', (x) => String(x)],
   ['score', 'Gidsscore (mediaan)', (x) => getal(x)],
   ['score10', 'Gidsscore (slechtste 10%)', (x) => getal(x)],
+  ['scoreMetAanbod', 'Gidsscore (mediaan) waar natuur in de buurt is (aanbod >= 10%)', (x) => getal(x)],
+  ['kansloos', 'Plekken met bijna geen natuur in de buurt (aanbod < 10%)', (x) => String(x)],
   ['natuur', 'Natuur (mediaan)', pct],
   ['inGebied', 'Etappe door het gebied zelf (mediaan)', pct],
   ['natuurGat', 'Natuurgat: referentie (of aanbod) min route (mediaan)', pct],

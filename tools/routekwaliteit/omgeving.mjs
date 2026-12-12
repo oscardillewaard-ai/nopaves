@@ -12,6 +12,8 @@ export function omgevingUitEnv(tekst = process.env.OMGEVING) {
   if (process.env.KSTR != null) zetKiesStraten(+process.env.KSTR)
   // KVORM=0.5: rondjes kiezen met een bonus voor een ronde vorm (ronde 10)
   if (process.env.KVORM != null) zetKiesVorm(+process.env.KVORM)
+  // KDR=1: rondjes kiezen zwaarder tegen drukke wegen (standaard KIES_DRUK)
+  if (process.env.KDR != null && omgevingNu()) zetOmgeving({ ...omgevingNu(), kiesDrukRondje: +process.env.KDR })
   // KDAB=1: bij A naar B zwaarder kiezen tegen drukke wegen (standaard 1,5 sinds ronde 5)
   if (process.env.KDAB != null && omgevingNu()) zetOmgeving({ ...omgevingNu(), kiesDrukAb: +process.env.KDAB })
   // WIJK=uit: het raster van de router telt een wijk (place=suburb e.d.) niet als bebouwd, zoals de meetlat (ronde 9)

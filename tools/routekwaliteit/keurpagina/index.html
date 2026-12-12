@@ -39,7 +39,7 @@ figcaption{position:absolute;left:8px;top:8px;background:var(--vlak);color:var(-
 .chip{font:600 15px Karla,sans-serif;min-height:44px;padding:8px 14px;border-radius:4px;border:1.5px solid var(--lijn);background:var(--vlak);color:var(--inkt);cursor:pointer}
 .chip[aria-pressed=true]{background:var(--inkt);color:var(--vlak)}
 .keuze{position:fixed;inset-inline:0;bottom:0;background:var(--papier);border-top:1.5px solid var(--lijn);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
-.keuze div{max-width:1240px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.keuze div{max-width:1240px;margin:auto;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:10px}
 .keuze button{min-height:56px;font-size:18px;font-weight:700;border-radius:4px;border:1.5px solid var(--lijn);background:var(--vlak);color:var(--inkt);cursor:pointer}
 .keuze button.hoofd{background:var(--mos);color:var(--op-mos);border-color:var(--mos)}
 .keuze small{display:block;font:400 12px Karla,sans-serif;opacity:.75}
@@ -55,7 +55,7 @@ button:focus-visible,.chip:focus-visible,img:focus-visible{outline:3px solid var
 .melding{background:var(--vlak);border-radius:6px;padding:20px;max-width:640px}
 .melding h2{margin:0 0 8px;font-size:24px}
 #opslag{font-size:13px;color:var(--zacht);margin-top:10px}
-@media(max-width:600px){h1{font-size:22px}#vraag{font-size:19px}.beelden{gap:6px}figcaption{font-size:16px;padding:4px 8px}}
+@media(max-width:600px){h1{font-size:22px}.keuze button{font-size:16px}#vraag{font-size:19px}.beelden{gap:6px}figcaption{font-size:16px;padding:4px 8px}}
 @media(prefers-reduced-motion:reduce){.balk i{transition:none}}
 </style>
 </head>
@@ -70,11 +70,11 @@ button:focus-visible,.chip:focus-visible,img:focus-visible{outline:3px solid var
 <script>
 {
 const REDENEN = {
-  vergelijk: ['Meer door de natuur', 'Minder asfalt', 'Niet door het dorp', 'Geen drukke weg', 'Logischer vorm', 'Betere lengte'],
-  oordeel: ['Langs de natuur, niet erdoor', 'Door een dorp', 'Drukke weg', 'Te veel asfalt', 'Rare omweg', 'Heen en weer', 'Lengte klopt niet'],
+  vergelijk: ['Meer door de natuur', 'Minder asfalt', 'Niet door het dorp', 'Geen drukke weg', 'Logischer vorm', 'Betere lengte', 'Hier is geen goede onverharde route'],
+  oordeel: ['Langs de natuur, niet erdoor', 'Door een dorp', 'Drukke weg', 'Te veel asfalt', 'Rare omweg', 'Heen en weer', 'Lengte klopt niet', 'Hier is geen goede onverharde route'],
 }
 const KNOPPEN = {
-  vergelijk: [['A', 'A is beter', '← of 1'], ['gelijk', 'Even goed', '↓ of 2'], ['B', 'B is beter', '→ of 3']],
+  vergelijk: [['A', 'A is beter', '← of 1'], ['gelijk-goed', 'Allebei goed', '2'], ['gelijk-slecht', 'Allebei slecht', '3'], ['B', 'B is beter', '→ of 4']],
   oordeel: [['goed', 'Goed', '1'], ['twijfel', 'Twijfel', '2'], ['slecht', 'Slecht', '3']],
 }
 const $ = (id) => document.getElementById(id)
@@ -116,6 +116,7 @@ function render() {
     <p id="opslag"></p>`
   opslagTekst()
   $('knoppen').innerHTML = KNOPPEN[it.soort].map(([w, t, s], k) => `<button data-w="${w}" class="${eerder && eerder.keuze === w ? 'hoofd' : ''}">${t}<small>${s}</small></button>`).join('')
+  $('knoppen').style.setProperty('--n', KNOPPEN[it.soort].length)
   $('keuze').hidden = false
 }
 
@@ -180,8 +181,8 @@ document.addEventListener('keydown', (e) => {
   const it = items[i]
   if (!it || e.target.closest('input,textarea')) return
   const w = KNOPPEN[it.soort].map((x) => x[0])
-  const map = { 1: 0, 2: 1, 3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }
-  if (e.key in map && !(it.soort === 'oordeel' && e.key.startsWith('Arrow'))) { e.preventDefault(); kies(w[map[e.key]]) }
+  const map = it.soort === 'vergelijk' ? { 1: 0, 2: 1, 3: 2, 4: 3, ArrowLeft: 0, ArrowRight: 3 } : { 1: 0, 2: 1, 3: 2 }
+  if (e.key in map) { e.preventDefault(); kies(w[map[e.key]]) }
 })
 
 async function start() {
