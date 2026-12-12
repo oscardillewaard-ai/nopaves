@@ -1351,7 +1351,7 @@ async function metOmgeving(g, signal, soort = 'ab') {
     let raster = null
     try {
       // ruim: natuur zoals de meetlat die telt (zie hierboven; staat uit)
-      raster = await natuurRaster([zuid, west, noord, oost], (zz, x, y) => natuurTegel(zz, x, y, signal), { ruim: !!omgeving?.ruim, zoom: omgeving?.rasterZoom || 12 })
+      raster = await natuurRaster([zuid, west, noord, oost], (zz, x, y) => natuurTegel(zz, x, y, signal), { ruim: !!omgeving?.ruim, zoom: omgeving?.rasterZoom || 12, wijken: omgeving?.wijken !== false })
     } catch (fout) {
       if (afgebroken(fout)) throw fout
     }

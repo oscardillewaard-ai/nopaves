@@ -523,3 +523,34 @@ Daarna nagemeten wat de knoppen nu echt doen (vaste set, oefen-rondjes 116, voor
 Geen enkele variant wint: de kosten sturen al naar de natuur, en extra kiezen op natuur ruilt vooral drukke weg in
 (druk per rondje 0,31 naar 0,32 tot 0,35 km). Dus staan beide op 0, en zijn de routes precies die van ronde 7
 (vaste set: 0 van 221 veranderd, ratel groen). De knoppen werken nu wel, voor een volgend idee.
+
+### Ronde 9: een wijknaam is geen bebouwing (meetlat en routerapport)
+
+Nieuwe verkenner: seed r08-20261212, 110 gevallen (55 rondjes, 46 etappes, 9 tochten). Opvallend: twee Veluwe-etappes
+bij Arnhem met 88 en 95% natuuraanbod kregen maar 47 en 51% natuur en 49 en 53% "bebouwd", terwijl de kaart bos, heide
+en onverharde paden laat zien (Schaarsbergen naar Deelen). Oorzaak: de kaarttegels geven ook `place=suburb`,
+`neighbourhood` en `quarter` als landuse. Dat is de naam van een stuk gemeente (rond Arnhem valt half de zuidelijke
+Veluwe binnen zo'n wijk), geen bebouwing; echte woonwijken hebben hun eigen `landuse=residential`. In de ruime
+natuurmaat telt een punt in een Natura 2000-gebied niet als natuur als het "in bebouwing" ligt, dus de wijk drukte
+ook de natuur.
+
+Wat veranderd is: `natuurLangs` (de meetlat, en het rapport dat de app bij een tocht laat zien) telt wijken niet meer
+als bebouwd. Het natuuraanbod en de referentie volgen; de 45 bewaarde referentielijnen zijn opnieuw gemeten (natuur
+gemiddeld +1,1 procentpunt, maat `z14-ruim-zonderwijk`). `MEETWIJK=aan` meet nog zoals daarvoor.
+
+| Effect van alleen de meetlat (zelfde routes) | voor | na |
+|---|---:|---:|
+| Verkenner r08 (101 met natuurmaat): bebouwd / natuur gemiddeld | 22,4% / 39,8% | 15,3% / 41,4% |
+| Vaste set (221): bebouwd / natuur gemiddeld | 10,7% / 51,9% | 7,5% / 52,4% |
+| Routes met meer dan 10 procentpunt minder "bebouwd" | | 19 + 19 |
+| Vaste set: oefen-mediaan / slechtste 10% | 72,1 / 29,8 | 72,5 / 29,9 |
+
+De scores zijn dus niet vergelijkbaar met die van ronde 8 en eerder: de ratel van deze ronde vergelijkt de routes van
+ronde 8 en 9 allebei met de nieuwe meetlat (groen, 0 van 221 routes veranderd).
+
+Geprobeerd en niet gehouden: ook het raster van de router en de planner de wijken laten negeren (`WIJK=uit`). Vaste
+set neutraal (oefen-rondjes 72,1 → 72,1, 6 veranderd), verkenner-rondjes 59,2 → 59,1 (13 veranderd, 8 slechter, meer
+drukke weg bij Lemelerberg en Oisterwijk). In de router werkt de wijk blijkbaar als een ruwe maat voor "dicht bij het
+dorp". Daarom telt `natuurRaster` wijken standaard nog wel mee; de routes van de router zijn ongewijzigd. Let op: de
+planner kiest nachten en varianten mede op het bebouwd-cijfer van `natuurLangs`; de kernset is daarmee nagerekend:
+ongewijzigd, Brabant-poort goed.

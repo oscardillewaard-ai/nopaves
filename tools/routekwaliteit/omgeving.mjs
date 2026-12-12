@@ -12,6 +12,8 @@ export function omgevingUitEnv(tekst = process.env.OMGEVING) {
   if (process.env.KSTR != null) zetKiesStraten(+process.env.KSTR)
   // KDAB=1: bij A naar B zwaarder kiezen tegen drukke wegen (standaard 1,5 sinds ronde 5)
   if (process.env.KDAB != null && omgevingNu()) zetOmgeving({ ...omgevingNu(), kiesDrukAb: +process.env.KDAB })
+  // WIJK=uit: het raster van de router telt een wijk (place=suburb e.d.) niet als bebouwd, zoals de meetlat (ronde 9)
+  if (process.env.WIJK === 'uit' && omgevingNu()) zetOmgeving({ ...omgevingNu(), wijken: false })
   // RUIM=aan: het raster van de router telt natuur zoals de meetlat (ruim); RZOOM=13: op zoom 13 in plaats van 12
   const ruim = process.env.RUIM === 'aan'
   if (!tekst) {

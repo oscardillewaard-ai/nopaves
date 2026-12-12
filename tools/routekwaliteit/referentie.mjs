@@ -84,7 +84,7 @@ export async function referentie(g, eigen, { routeer, haalTegel, dekt = null }) 
   const midden = rondje ? A : [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]
   const dLa = straal / 111320
   const dLo = straal / (111320 * Math.cos((midden[0] * Math.PI) / 180))
-  const raster = await natuurRaster([midden[0] - dLa, midden[1] - dLo, midden[0] + dLa, midden[1] + dLo], haalTegel)
+  const raster = await natuurRaster([midden[0] - dLa, midden[1] - dLo, midden[0] + dLa, midden[1] + dLo], haalTegel, { wijken: false })
   const beste = { natuur: eigen.natuur ?? 0, km: eigen.km, via: null, eigen: true }
   if (!raster) return { ...beste, maat: MEET_NAAM, kandidaten: 0, geldig: 0, onvolledig: true }
   // een rondje: tussenpunten op een ring rond de start (een driehoek S-P-Q-S van ±0,8 × de gevraagde lengte)

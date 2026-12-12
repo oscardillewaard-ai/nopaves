@@ -235,3 +235,23 @@ test('stratenAandeel: woonstraat telt, onverharde landweg en bospad niet', () =>
   assert.ok(Math.abs(a - 0.25) < 0.01, `aandeel ${a}`)
   assert.equal(stratenAandeel({ coords: [], segs: [] }), 0)
 })
+
+// --- ronde 9: een wijk (place=suburb) is geen bebouwing ---
+test('wijk telt in de meetlat niet als bebouwd, een woonwijk wel; de router telt hem nog mee', async () => {
+  const vierkant = (z, w, n, o) => [[[z, w], [z, o], [n, o], [n, w], [z, w]].map(([lat, lon]) => ({ lat, lon }))]
+  const gebied = { type: 'park', klasse: 'Natura 2000-gebied', naam: 'Veluwe', ringen: vierkant(52.0, 5.8, 52.1, 6.0) }
+  const wijk = { type: 'bebouwd', klasse: 'suburb', ringen: vierkant(52.0, 5.8, 52.1, 5.9) }
+  const woonwijk = { type: 'bebouwd', klasse: 'residential', ringen: vierkant(52.0, 6.0, 52.1, 6.1) }
+  const haal = async () => [gebied, wijk, woonwijk]
+  const lijn = Array.from({ length: 21 }, (_, i) => [52.05, 5.8 + i * 0.005]) // in de wijk, dan in het gebied
+  const nu = await natuurLangs(lijn, haal, { zoom: 14, ruim: true })
+  const oud = await natuurLangs(lijn, haal, { zoom: 14, ruim: true, wijken: true })
+  assert.equal(nu.bebouwd, 0)
+  assert.ok(nu.natuur > 0.95, `natuur ${nu.natuur}`)
+  assert.ok(oud.bebouwd > 0.4, `oud ${oud.bebouwd}`)
+  const r = await natuurRaster([52.04, 5.81, 52.06, 6.05], haal, { ruim: true, wijken: false })
+  assert.equal(r.soort([52.05, 5.85]), 'natuur')
+  assert.equal(r.soort([52.05, 6.05]), 'bebouwd')
+  const router = await natuurRaster([52.04, 5.81, 52.06, 6.05], haal, { ruim: true }) // de router: ongewijzigd
+  assert.equal(router.soort([52.05, 5.85]), 'bebouwd')
+})

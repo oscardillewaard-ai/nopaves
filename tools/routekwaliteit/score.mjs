@@ -13,8 +13,10 @@ export const VERSIE = 'gidsscore-v1'
 export const MEET_ZOOM = 14
 // De opties voor natuurLangs in de meetlat: zoom 14 en de ruime maat (natuur.js RUIM_GEBIED; open duin in een
 // natuurgebied telt mee, een natuurgebied over weilanden niet). Gemeten 11 dec 2026 na de eerste keurstapel.
-export const MEET = { zoom: MEET_ZOOM, ruim: true }
-export const MEET_NAAM = `z${MEET_ZOOM}-ruim` // in referenties: met welke maat de natuur gemeten is
+// sinds ronde 9 telt een wijk (place=suburb, neighbourhood, quarter) niet als bebouwd (natuur.js, WIJK);
+// MEETWIJK=aan meet nog zoals daarvoor, om een oude meting na te rekenen
+export const MEET = { zoom: MEET_ZOOM, ruim: true, ...(process.env.MEETWIJK === 'aan' ? { wijken: true } : {}) }
+export const MEET_NAAM = `z${MEET_ZOOM}-ruim${MEET.wijken ? '' : '-zonderwijk'}` // in referenties: met welke maat de natuur gemeten is
 
 // Elk deel: [gewicht, waarde waarbij het hele gewicht telt, waarde waarbij het nul is] (lineair ertussen).
 export const DELEN = Object.freeze({

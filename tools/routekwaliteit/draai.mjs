@@ -91,7 +91,7 @@ export async function natuurAanbod(van, naar, km) {
   let mislukt = 0
   const haal = async (z, x, y) => { const v = await natuurTegel(z, x, y); if (!v) mislukt++; return v }
   // water telt niet mee (zee, wad, meer: daar loop je niet; bij Harlingen was 42% aanbod de Waddenzee)
-  const raster = await natuurRaster([midden[0] - dLa, midden[1] - dLo, midden[0] + dLa, midden[1] + dLo], haal, { water: true })
+  const raster = await natuurRaster([midden[0] - dLa, midden[1] - dLo, midden[0] + dLa, midden[1] + dLo], haal, { water: true, wijken: false })
   if (!raster || mislukt) return null
   const stap = 250
   let binnen = 0
