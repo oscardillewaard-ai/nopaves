@@ -1158,3 +1158,15 @@ test('kiesOpScore: hoogste Nopav.es-score binnen de lengtegrens, de goedkoopste 
   assert.equal(kiesOpScore([goedkoopst, kortSlecht], 0.1)[0].naam, 'goedkoopst')
   assert.deepEqual(kiesOpScore([]), [])
 })
+
+test('graaf: kenmerken (fiets, MTB, wandelroutes) splitsen een route niet in andere stukken', () => {
+  assert.equal(G.zonderKenmerken('highway=track surface=sand bicycle=designated mtb:scale=1 route_hiking_rwn=yes route_mtb=yes'), 'highway=track surface=sand')
+  assert.equal(G.zonderKenmerken('highway=path'), 'highway=path')
+  const g = {
+    lon: [4, 4.001, 4.002, 4.003], lat: [52, 52, 52, 52],
+    tagLijst: ['highway=track surface=sand', 'highway=track surface=sand route_hiking_rwn=yes', 'highway=path bicycle=designated'],
+    segTags: [0, 1, 2],
+  }
+  const tr = G.maakTraject(g, [0, 1, 2, 3], [0, 1, 2])
+  assert.deepEqual(tr.segs, [[0, 2, 'highway=track surface=sand'], [2, 3, 'highway=path']])
+})

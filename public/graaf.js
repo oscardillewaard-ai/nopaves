@@ -472,14 +472,33 @@ export function pad(boom, doel) {
   return { knopen, segs }
 }
 
+// Kenmerken die de graaf vanaf graaf-nl20261212 per weg meedraagt (fiets, MTB, wandel- en MTB-routes): alleen voor de
+// kosten (bronnen.js metOmgeving). Bij het opdelen van een route in stukken tellen ze niet: anders splitst een pad
+// in stukken die alleen in zo'n kenmerk verschillen, en krijgt het een ander eindoordeel en een andere keuze
+// (gemeten op de vaste set: Oostvaardersplassen-rondje20 81,1 → 67,0 alleen door de kenmerken).
+const KENMERK = /(?:^|\s)(?:bicycle|mtb|mtb:scale|route_mtb|route_hiking_(?:lwn|rwn|nwn|iwn))=\S*/g
+export const zonderKenmerken = (t) => (t ? t.replace(KENMERK, '').trim() : t)
+const stukTags = new WeakMap() // graaf -> { lijst: tags zonder kenmerken, idx: per tagindex de index van die tekst }
+function stukSleutels(g) {
+  let s = stukTags.get(g)
+  if (!s || s.n !== g.tagLijst.length) {
+    const lijst = g.tagLijst.map(zonderKenmerken)
+    const eerst = new Map()
+    s = { n: g.tagLijst.length, lijst, idx: lijst.map((t, i) => (eerst.has(t) ? eerst.get(t) : (eerst.set(t, i), i))) }
+    stukTags.set(g, s)
+  }
+  return s
+}
+
 /** Zet een rij knopen + segmenten om in een traject zoals BRouter het geeft. */
 export function maakTraject(g, knopen, segs, punten = []) {
   const coords = knopen.map((i) => [g.lon[i], g.lat[i], null])
   const uit = []
+  const { lijst, idx } = stukSleutels(g)
   let begin = 0
   for (let i = 1; i <= segs.length; i++) {
-    if (i === segs.length || g.segTags[segs[i]] !== g.segTags[segs[begin]]) {
-      uit.push([begin, i, g.tagLijst[g.segTags[segs[begin]]]])
+    if (i === segs.length || idx[g.segTags[segs[i]]] !== idx[g.segTags[segs[begin]]]) {
+      uit.push([begin, i, lijst[g.segTags[segs[begin]]]])
       begin = i
     }
   }
@@ -1336,7 +1355,7 @@ export function tagsLangs(g, xy, max = 15) {
         beste = s
       }
     }
-    return beste >= 0 ? g.tagLijst[g.segTags[beste]] : ''
+    return beste >= 0 ? stukSleutels(g).lijst[g.segTags[beste]] : ''
   })
   const segs = []
   let begin = 0
