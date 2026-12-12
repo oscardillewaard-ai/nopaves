@@ -344,3 +344,28 @@ in een volgende ronde, samen met de keuze van de nachten.
 
 Ratel groen, Brabant-poort goed. Kernset: drukke wegen omlaag in Friesland (6,7 naar 3,9 km), Brabant (1,3 naar 0,3),
 Heuvelrug (1,9 naar 0,7); Ermelo-Nijmegen koos andere nachten (drukke wegen 2,0 naar 2,8 km, natuur 67% naar 78%).
+
+Op 110 nieuwe routes van de verkenner (zaad r01-20261211, 50 rondjes, 40 etappes, 20 tochten): gidsscore mediaan
+43,7 naar 47,3, fouten 16 naar 14, BRouter 3 naar 2. Eén tocht in Zeeland (over de Westerschelde) rekent langer dan
+4 minuten, ook zonder deze ronde: de Nopave-router vindt geen route over het water en bouwt dan drie keer een
+grotere graaf voordat BRouter het overneemt. De meting draait elke tocht daarom in een eigen proces met een harde
+tijdslimiet (`MAX_S`); het geval telt als "te traag". Kandidaat voor een latere ronde.
+
+### Ronde 2: rondjes kiezen ook op natuur, bebouwing en drukke wegen
+
+Gevonden (oefenset en verkenner): rondjes in een natuurgebied die toch langs de rand of door een dorp liepen. De
+router koos tussen kandidaat-rondjes alleen op de ondergrond. Verbetering, alleen voor rondjes (die raken de keuze van
+de nachten in de kampeerplanner niet): in de kosten natuur 0,85 op onverhard en bebouwing 1,3, en bij het kiezen punten
+voor het aandeel natuur (0,5) en tegen bebouwing (0,5) en drukke weg (0,5), op de schaal van het aandeel onverhard.
+Voor A naar B telt bij het kiezen nu ook het aandeel drukke weg (een verkenner-etappe ging in ronde 1 van 0,4 naar
+2,4 km drukke weg doordat de mooiste ondergrond langs de provinciale weg lag).
+
+| Maat (vaste set, ruime maat) | oefen r1 | oefen r2 | controle r1 | controle r2 |
+|---|---:|---:|---:|---:|
+| Gidsscore (mediaan) | 69,5 | 72,1 | 80,3 | 80,8 |
+| Gidsscore (slechtste 10%) | 29,3 | 29,6 | 29,5 | 30,7 |
+| Natuur (mediaan) | 47% | 48% | 66% | 66% |
+| Gevallen met een fout | 6 | 4 | 2 | 2 |
+
+Ratel groen, Brabant-poort goed. Verkenner (dezelfde 110): gidsscore 47,3 naar 48,0, natuur 24% naar 28%. Kernset:
+Ermelo-Nijmegen drukke wegen 2,8 naar 0,5 km (natuur 78% naar 66%); rondje Valkenburg 360 m heen en weer (was 120).

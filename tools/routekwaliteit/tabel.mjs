@@ -54,7 +54,9 @@ const RIJEN = [
 ]
 
 export function tabel(voor, na = null) {
-  const delen = ['oefen', 'controle']
+  // de delen die in de runs voorkomen (de verkenner heeft 'verkennen'); zonder deel: oefen en controle
+  const aanwezig = ['oefen', 'controle', 'verkennen'].filter((d) => [...voor, ...(na || [])].some((u) => u.deel === d))
+  const delen = aanwezig.length ? aanwezig : ['oefen', 'controle']
   const kop = na ? `| Maat | ${delen.map((d) => `${d} voor | ${d} na`).join(' | ')} |` : `| Maat | ${delen.join(' | ')} | alles |`
   const streep = `|---|${(na ? delen.flatMap(() => ['---:', '---:']) : [...delen, 'alles'].map(() => '---:')).join('|')}|`
   const c = (lijst, d) => cijfers(d ? lijst.filter((u) => u.deel === d) : lijst)

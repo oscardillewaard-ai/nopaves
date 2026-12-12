@@ -8,6 +8,9 @@
 // Per geval: <uitmap>/gevallen/<id>.json (met de lijn, voor kaartbeelden) en één regel in <uitmap>/uitslag-<deel>.jsonl.
 // Alleen lezen: deze tool verandert niets aan de router.
 import fs from 'node:fs'
+import os from 'node:os'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import * as Q from '../../public/kamperen/kwaliteit.js'
 import * as Geo from '../../public/kamperen/geo.js'
@@ -171,18 +174,29 @@ if (isMain) {
   fs.mkdirSync(path.join(uit, 'gevallen'), { recursive: true })
   const regels = path.join(uit, `uitslag-${deel}.jsonl`)
   fs.writeFileSync(regels, '')
-  const lijst = set.gevallen.filter((g, i) => i % aantal === deel - 1 && (!filter || g.id.includes(filter) || (g.gebiedNaam || '').includes(filter)))
+  const lijst = set.gevallen.filter((g, i) => (process.env.PRECIES ? g.id === filter : i % aantal === deel - 1 && (!filter || g.id.includes(filter) || (g.gebiedNaam || '').includes(filter))))
   const t0 = Date.now()
   for (const [i, g] of lijst.entries()) {
     // een geval dat langer duurt dan MAX_S (standaard 240 s) telt als fout "te traag": in de app wacht niemand zo
-    // lang, en de meting moet doorlopen (het werk zelf loopt op de achtergrond af)
+    // lang, en de meting moet doorlopen. Een tocht draait daarom in een eigen proces dat we na MAX_S stoppen (de
+    // router rekent synchroon, dus een timer in hetzelfde proces komt niet aan de beurt).
     const maxMs = (+process.env.MAX_S || 240) * 1000
-    let wekker = null
-    const u = await Promise.race([
-      draaiGeval(g, { routeer, ringen: ringen.get(g.gebied), ref: referenties[g.id] || null }),
-      new Promise((klaar) => { wekker = setTimeout(() => klaar({ id: g.id, soort: g.soort, gebied: g.gebied || null, deel: g.deel, fout: `te traag (meer dan ${maxMs / 1000} s)`, ms: maxMs }), maxMs) }),
-    ])
-    clearTimeout(wekker)
+    const traag = { id: g.id, soort: g.soort, gebied: g.gebied || null, deel: g.deel, fout: `te traag (meer dan ${maxMs / 1000} s)`, ms: maxMs }
+    let u
+    if (g.soort === 'tocht' && !process.env.PRECIES) {
+      const kind = fs.mkdtempSync(path.join(os.tmpdir(), 'rk-tocht-'))
+      const r = spawnSync(process.execPath, ['--max-old-space-size=3000', fileURLToPath(import.meta.url), setPad, kind, '1/1', g.id], { env: { ...process.env, PRECIES: '1' }, timeout: maxMs, killSignal: 'SIGKILL', stdio: 'ignore' })
+      const pad = path.join(kind, 'gevallen', `${g.id}.json`)
+      u = r.error || r.status !== 0 || !fs.existsSync(pad) ? (r.error && r.error.code === 'ETIMEDOUT' ? traag : { ...traag, fout: `tocht-proces stopte (${r.signal || r.status})` }) : JSON.parse(fs.readFileSync(pad, 'utf8')).uitslag
+      fs.rmSync(kind, { recursive: true, force: true })
+    } else {
+      let wekker = null
+      u = await Promise.race([
+        draaiGeval(g, { routeer, ringen: ringen.get(g.gebied), ref: referenties[g.id] || null }),
+        new Promise((klaar) => { wekker = setTimeout(() => klaar(traag), maxMs) }),
+      ])
+      clearTimeout(wekker)
+    }
     fs.writeFileSync(path.join(uit, 'gevallen', `${g.id}.json`), JSON.stringify({ geval: g, uitslag: u }))
     const { coords: _c, stukken: _s, keerpunten: _k, ...kort } = u
     fs.appendFileSync(regels, JSON.stringify({ ...kort, set: set.versie, scoreVersie: SCORE_VERSIE }) + '\n')
