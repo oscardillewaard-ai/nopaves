@@ -1,0 +1,122 @@
+# Wekelijkse meting van de routekwaliteit op main (docs/ROUTEKWALITEIT-LUS.md, fase C):
+#  - de vaste set (natura2000-v1 plus wat de verkenner eerder vond, sets/gevonden.json) in vier delen;
+#  - de verkenner: 80 nieuwe gevallen op nieuwe plekken met wisselende instellingen (seed = de datum);
+#  - de kant-en-klare tochten opnieuw keuren met de router van nu (tochten.mjs; vervangen gaat via een PR);
+#  - de trend en de vondsten op de databranch 'routekwaliteit-data' (alleen data, geen PR naar main).
+# De wekelijkse Claude-routine (fase D) leest de vondsten daar, kiest de grootste winst en maakt één verbeter-PR.
+# Niets hier verandert main of de site.
+name: routekwaliteit-week
+
+on:
+  schedule:
+    - cron: '23 2 * * 0' # zondag 02:23 UTC (03:23 in Nederland in de winter)
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Seed voor de verkenner (leeg = de datum)'
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: routekwaliteit-week
+  cancel-in-progress: false
+
+env:
+  NODE_USE_ENV_PROXY: '1'
+
+jobs:
+  # Eén seed voor de hele run: rekent elk deel hem zelf uit, dan kan een deel na middernacht (UTC) een andere set
+  # verkennen dan de rest.
+  zaad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      seed: ${{ steps.s.outputs.seed }}
+    steps:
+      - id: s
+        env:
+          SEED_IN: ${{ github.event.inputs.seed }}
+        run: echo "seed=${SEED_IN:-$(date -u +%Y%m%d)}" >> "$GITHUB_OUTPUT"
+
+  meet:
+    needs: zaad
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        deel: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Graaf heel NL uit de release (167 MB, de goedgekeurde versie)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/graaf/haal_release.sh public/graaf-nl
+      - name: Vaste set, deel ${{ matrix.deel }} van 4
+        run: |
+          node --max-old-space-size=6000 tools/routekwaliteit/draai.mjs tools/routekwaliteit/sets/natura2000-v1.json uit/vast ${{ matrix.deel }}/4
+          if [ -f tools/routekwaliteit/sets/gevonden.json ]; then
+            node --max-old-space-size=6000 tools/routekwaliteit/draai.mjs tools/routekwaliteit/sets/gevonden.json uit/gevonden ${{ matrix.deel }}/4
+          fi
+      - name: Verkennen, deel ${{ matrix.deel }} van 4
+        run: |
+          SEED="${{ needs.zaad.outputs.seed }}"
+          node tools/routekwaliteit/verken.mjs "$SEED" 80 uit/verken-set.json
+          node --max-old-space-size=6000 tools/routekwaliteit/draai.mjs uit/verken-set.json uit/verken ${{ matrix.deel }}/4
+      - name: Kant-en-klare tochten keuren (alleen deel 1; niets als er nog geen tochten zijn)
+        if: matrix.deel == 1
+        run: node --max-old-space-size=6000 tools/routekwaliteit/tochten.mjs uit/tochten-keuring.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: week-${{ matrix.deel }}
+          path: |
+            uit/*/uitslag-*.jsonl
+            uit/verken-set.json
+            uit/tochten-keuring.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+  trend:
+    needs: meet
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # alleen voor de databranch
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: week-*
+          path: uit
+          merge-multiple: true
+      - name: Tabel, vondsten en trend
+        run: |
+          DATUM=$(date -u +%Y-%m-%d)
+          git fetch origin routekwaliteit-data || true
+          if git rev-parse -q --verify origin/routekwaliteit-data >/dev/null; then
+            git worktree add data origin/routekwaliteit-data
+            (cd data && git checkout -B routekwaliteit-data)
+          else
+            git worktree add --detach data && (cd data && git checkout --orphan routekwaliteit-data && git rm -rfq .)
+          fi
+          mkdir -p "data/runs/$DATUM"
+          cp -r uit/vast uit/verken uit/verken-set.json "data/runs/$DATUM/"
+          [ -f uit/tochten-keuring.json ] && cp uit/tochten-keuring.json "data/runs/$DATUM/"
+          [ -d uit/gevonden ] && cp -r uit/gevonden "data/runs/$DATUM/"
+          {
+            echo "## Routekwaliteit, week van $DATUM"; echo
+            echo "### Vaste set"; node tools/routekwaliteit/tabel.mjs uit/vast --trend data/trend.csv; echo
+            echo "### Verkenner"; node tools/routekwaliteit/tabel.mjs uit/verken
+          } | tee "data/runs/$DATUM/samenvatting.md" >> "$GITHUB_STEP_SUMMARY"
+          cd data
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "routekwaliteit: run $DATUM (${{ github.sha }})"
+          git push origin routekwaliteit-data

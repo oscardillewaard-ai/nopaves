@@ -48,6 +48,11 @@ en `?router=eigen` werken ook), `?stations=ringen` en
 sinds v1.1.0 de standaard, buiten de regio valt de app vanzelf terug op de tegels). **Elke nieuwe handeling krijgt een Playwright-test die via de knoppen werkt**, niet via
 `window.onverhard`.
 
+**Wanneer Playwright draaien** (Oscar, 11 dec 2026): alleen vlak voor online zetten, niet bij elke stap. Verbeterrondes
+van de router (routekwaliteitslus) draaien de unit-tests, de routecheck en de ratel; Playwright pas als de PR klaar
+is voor review. CI doet hetzelfde: bij een concept-PR alleen unit-tests en lint, Playwright zodra de PR klaar is
+voor review (en op main). Raakt een stap de interface, dan wel Playwright (en de stappen onder "Skills en werkwijze").
+
 ## De graaf
 
 `tools/graaf/bouw.mjs` bouwt de vooraf bewerkte routegraaf (nu alleen regio Delft, 48 blokken) uit
@@ -109,6 +114,12 @@ Na elke wijziging aan de router, de kostenfunctie, de etappeverdeling, de groene
 elke pull request daarover: de skill `paadjes-routecheck` (`.claude/skills/paadjes-routecheck/`; heette tot de
 naamswissel `nopaves-routecheck`). Die draait de
 vaste testset (`tools/routecheck/`), maakt kaartbeelden om echt te bekijken en een voor/na-tabel voor de PR.
+
+Daarnaast de doorlopende lus (docs/ROUTEKWALITEIT-LUS.md): een brede vaste set over heel NL en een verkenner met
+elke week nieuwe plekken (`tools/routekwaliteit/`), de ratel bij elke PR die routering raakt (workflow
+`routekwaliteit`) en een wekelijkse meting (`routekwaliteit-week`, data op de branch `routekwaliteit-data`). Eén
+verbeterronde: de skill `nopaves-routelus`. De ratel mag nooit rood worden; gewichten en sets pas je niet aan om
+groen te worden.
 
 ## Meten
 

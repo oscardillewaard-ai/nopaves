@@ -191,6 +191,9 @@ export function leesOsmTegel(bytes, x, y, idStart = 0, { zoom = TEGEL_ZOOM, lage
         if (p.surface) t.surface = p.surface
         if (p.access) t.access = p.access
         if (p.foot) t.foot = p.foot
+        // fiets en mountainbike (ronde 13): alleen om te meten hoeveel van een route over een MTB-pad gaat
+        if (p.bicycle) t.bicycle = p.bicycle
+        if (p.mtb_scale != null) t['mtb:scale'] = String(p.mtb_scale)
         if (p.service) t.service = p.service
         if (p.brunnel === 'bridge') t.bridge = 'yes'
         if (p.brunnel === 'tunnel') t.tunnel = 'yes'
@@ -217,10 +220,20 @@ export function leesOsmTegel(bytes, x, y, idStart = 0, { zoom = TEGEL_ZOOM, lage
         // alleen met { natuur: true }: vlakken bos, heide, duin, moeras voor de natuurmaat (geen routegraaf)
         const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))
         if (ringen.length) uit.push({ type: 'natuurvlak', id: fid, klasse: p.subclass || p.class, ringen })
+      } else if (natuur && naam === 'landcover' && soort === 3 && (p.class === 'farmland' || p.class === 'grass')) {
+        // boerenland en gewoon gras (weiland, gazon): een natuurgebied dat over weilanden ligt (Vogelrichtlijn) is
+        // daar geen natuur; de ruime natuurmaat (natuur.js, { ruim: true }) gebruikt dit
+        const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))
+        if (ringen.length) uit.push({ type: 'landbouw', id: fid, klasse: p.subclass || p.class, ringen })
       } else if (natuur && naam === 'landuse' && soort === 3 && BEBOUWD.has(p.class)) {
         // en bebouwd gebied (woonwijk, bedrijventerrein): "zo weinig mogelijk bewoonde wereld"
         const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))
         if (ringen.length) uit.push({ type: 'bebouwd', id: fid, klasse: p.class, ringen })
+      } else if (natuur && naam === 'water' && soort === 3) {
+        // water (zee, wad, meer, rivier): daar kun je niet lopen; de verkenner telt het niet mee in het natuuraanbod
+        // (bij Harlingen was 42% "aanbod" de Waddenzee)
+        const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))
+        if (ringen.length) uit.push({ type: 'water', id: fid, klasse: p.class || '', ringen })
       } else if (naam === 'landcover' && soort === 3 && p.subclass === 'beach') {
         for (const st of stukken) if (st.length >= 4) uit.push({ type: 'way', id: ++id, tags: { natural: 'beach' }, geometry: st.map(([gx, gy]) => naarLatLon(gx, gy)), bron: 'tegel' })
       }

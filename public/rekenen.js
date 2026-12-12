@@ -112,6 +112,16 @@ export async function vooraf(urls, opbouw, { signal, tegels = null } = {}) {
   return g
 }
 
+/**
+ * Kostenfactoren van een graaf met een factor per wegstuk vermenigvuldigen (de omgeving: natuur goedkoper,
+ * bebouwing duurder; zie bronnen.js metOmgeving). In de worker als die de graaf heeft, en altijd in de kopie hier.
+ */
+export async function vermenigvuldig(g, maal, { signal } = {}) {
+  if (g.__gid && kanWerker()) await vraag('factor', { gid: g.__gid, maal }, { signal })
+  for (let s = 0; s < maal.length; s++) g.factor[s] *= maal[s]
+  Object.defineProperty(g, 'maal', { value: maal, enumerable: false, configurable: true })
+}
+
 /** Een zoekfunctie uit graaf.js op de graaf: in de worker als die de graaf heeft, anders hier. */
 export async function zoek(naam, g, args, { signal } = {}) {
   if (!g.__gid || !kanWerker()) return G[naam](g, ...args)
