@@ -10,6 +10,7 @@ import * as G from './graaf.js'
 import * as T from './osmtegels.js'
 import * as H from './hoogte.js'
 import * as BG from './blokgraaf.js'
+import { natuurRaster } from './kamperen/natuur.js'
 
 const BROUTER_URL = 'https://brouter.de/brouter'
 const BGT_BRON = 'de officiële kaart (PDOK)'
@@ -1178,12 +1179,125 @@ async function voorafGraafVoor(tegels, instel, meld, signal) {
     const urls = await voorafBlokUrls(tegels, signal)
     if (!urls) return null
     meld('Paden laden (vooraf bewerkt)')
-    return await R.vooraf(urls, { trail: instel.trail, alles: instel.alles, kaartje: instel.kaartje, strandMijden: instel.strandMijden }, { signal, tegels })
+    const g = await R.vooraf(urls, { trail: instel.trail, alles: instel.alles, kaartje: instel.kaartje, strandMijden: instel.strandMijden }, { signal, tegels })
+    if (!instel.alles) await metOmgeving(g, signal)
+    return g
   } catch (fout) {
     if (afgebroken(fout)) throw fout
     console.warn('vooraf bewerkte graaf niet gebruikt:', fout.message) // terugval: de gewone werking
     return null
   }
+}
+
+// ---------- De omgeving in de kosten (routekwaliteitslus, ronde 1) ----------
+// De router koos per stap alleen op de ondergrond: een onverhard pad door een dorp woog even zwaar als een
+// onverhard pad door het bos. De routegids wil zoveel mogelijk natuur en zo weinig mogelijk bebouwing. Daarom
+// weegt elk wegstuk ook naar zijn omgeving (de natuur- en bebouwingsvlakken van de kaarttegels, zoom 12, per cel
+// van ±100 m): in de natuur goedkoper, in bebouwd gebied duurder. De ondergrond blijft de hoofdzaak: asfalt in
+// het bos (3 × natuur) is nog altijd duurder dan een zandpad door de weilanden (1,3).
+// Daarnaast kiest de router tussen kandidaten (rondjes, A naar B) ook op het aandeel natuur en bebouwing langs de
+// route (kiesNatuur, kiesBebouwd: punten op dezelfde schaal als het aandeel onverhard), niet alleen op de ondergrond.
+// Drukke wegen (highway=primary, secondary, tertiary: wat kwaliteit.js als drukke weg telt) kosten ook extra, anders
+// duwt de toeslag voor bebouwing de route het dorp uit en de provinciale weg op (zo gemeten in de polders).
+// Stand ronde 1 (11 dec 2026): alleen de drukke wegen staan aan. Natuur en bebouwing (0,85 / 1,3 / 0,5 / 0,5) gaven op
+// de brede set meer natuur en minder fouten, maar de planner kiest er bij de Brabant-tocht andere nachten door en
+// dan faalt de poort; dat volgt in een volgende ronde (docs/ROUTEKWALITEIT-LUS.md, "20 rondes").
+let omgeving = { natuur: 1, bebouwd: 1, druk: 1.5, kiesNatuur: 0, kiesBebouwd: 0 }
+const DRUKKE_WEG = /(?:^|\s)highway=(?:primary|secondary|tertiary)(?:_link)?(?:\s|$)/
+const omgevingRasters = new WeakMap() // graaf -> { raster, cellen }
+const CEL_LA = 0.0009 // ±100 m
+const CEL_LO = 0.0015
+function celSoort(o, la, lo) {
+  const ci = Math.round(la / CEL_LA)
+  const cj = Math.round(lo / CEL_LO)
+  const k = ci * 100000 + cj
+  let soort = o.cellen.get(k)
+  if (soort === undefined) {
+    soort = o.raster.soort([ci * CEL_LA, cj * CEL_LO])
+    o.cellen.set(k, soort)
+  }
+  return soort
+}
+/** Aandeel natuur en bebouwd langs een traject (coords [lon, lat], zoals G.maakTraject) volgens het omgevingsraster van de graaf, of null. */
+export function omgevingLangs(g, coords) {
+  const o = g && omgevingRasters.get(g)
+  if (!o || !omgeving || !coords || coords.length < 2) return null
+  let natuur = 0
+  let bebouwd = 0
+  let n = 0
+  let rest = 0
+  for (let i = 1; i < coords.length; i++) {
+    const a = [coords[i - 1][1], coords[i - 1][0]] // [lat, lon]
+    const b = [coords[i][1], coords[i][0]]
+    const d = Math.hypot((b[0] - a[0]) * 111320, (b[1] - a[1]) * 68000)
+    rest += d
+    while (rest >= 50) {
+      rest -= 50
+      const t = d ? 1 - rest / d : 0
+      const s = celSoort(o, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+      n++
+      if (s === 'natuur') natuur++
+      else if (s === 'bebouwd') bebouwd++
+    }
+  }
+  return n ? { natuur: natuur / n, bebouwd: bebouwd / n } : null
+}
+/** Punten voor de omgeving bij het kiezen tussen kandidaten (0 zonder raster). */
+export function omgevingPunten(omg) {
+  if (!omg || !omgeving) return 0
+  return (omgeving.kiesNatuur ?? 0) * omg.natuur - (omgeving.kiesBebouwd ?? 0) * omg.bebouwd
+}
+/** De weging instellen ({ natuur, bebouwd, kiesNatuur, kiesBebouwd }) of uitzetten (null); voor metingen. */
+export function zetOmgeving(w) {
+  omgeving = w
+}
+export const omgevingNu = () => omgeving
+
+async function metOmgeving(g, signal) {
+  if (!omgeving || !g || g.__omgeving || !g.n) return
+  // de natuur- en bebouwingsvlakken alleen ophalen als ze meetellen (in kosten of bij het kiezen)
+  const vlakNodig = (omgeving.natuur ?? 1) !== 1 || (omgeving.bebouwd ?? 1) !== 1 || !!omgeving.kiesNatuur || !!omgeving.kiesBebouwd
+  let og = null
+  if (vlakNodig) {
+    let [z, w, n, o] = [90, 180, -90, -180]
+    for (let i = 0; i < g.n; i++) {
+      if (g.lat[i] < z) z = g.lat[i]
+      if (g.lat[i] > n) n = g.lat[i]
+      if (g.lon[i] < w) w = g.lon[i]
+      if (g.lon[i] > o) o = g.lon[i]
+    }
+    let raster = null
+    try {
+      raster = await natuurRaster([z, w, n, o], (zz, x, y) => natuurTegel(zz, x, y, signal))
+    } catch (fout) {
+      if (afgebroken(fout)) throw fout
+    }
+    if (raster) { // anders (te groot gebied, geen tegels): alleen de drukke wegen
+      og = { raster, cellen: new Map() }
+      omgevingRasters.set(g, og)
+    }
+  }
+  const m = g.van.length
+  const maal = new Float32Array(m).fill(1)
+  const kl = (g.vooraf && g.vooraf.klasse) || g.klasse // eindoordeel per wegstuk, K.KLASSEN: 0 onverhard, 1 half
+  const zacht = (s) => (kl ? kl[s] <= 1 : true)
+  const drukTag = (omgeving.druk ?? 1) !== 1 && g.tagLijst && g.segTags ? g.tagLijst.map((t) => DRUKKE_WEG.test(t || '')) : null
+  let veranderd = false
+  for (let s = 0; s < m; s++) {
+    if (og) {
+      const a = g.van[s]
+      const b = g.naar[s]
+      const soort = celSoort(og, (g.lat[a] + g.lat[b]) / 2, (g.lon[a] + g.lon[b]) / 2)
+      // de korting voor natuur alleen op onverhard en half verhard: een fietspad van asfalt langs een drukke weg
+      // door het bos werd anders goedkoper (meer kilometers langs drukke wegen in de meting)
+      if (soort === 'natuur' && zacht(s)) maal[s] = omgeving.natuur
+      else if (soort === 'bebouwd') maal[s] = omgeving.bebouwd
+    }
+    if (drukTag && drukTag[g.segTags[s]]) maal[s] *= omgeving.druk
+    if (maal[s] !== 1) veranderd = true
+  }
+  if (veranderd) await R.vermenigvuldig(g, maal, { signal })
+  Object.defineProperty(g, '__omgeving', { value: { ...omgeving }, enumerable: false })
 }
 
 /** Stations uit het manifest als alle stationstegels (zoom 12) binnen de regio vallen, anders null. */
@@ -1382,7 +1496,7 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
         for (const r of z.rondjes) {
           const traject = G.maakTraject(g, r.knopen, r.segs, [start, ...r.via.map((v) => [g.lat[v], g.lon[v]]), start])
           const an = await analyseerRoute(traject, null)
-          const sc = waardering(an, instel, 'osm') - 3 * Math.max(0, Math.abs(an.lengte - doel) / doel - 0.1)
+          const sc = waardering(an, instel, 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - 3 * Math.max(0, Math.abs(an.lengte - doel) / doel - 0.1)
           if (!beste || sc > beste.sc) beste = { sc, traject, an, knopen: r.knopen, segs: r.segs }
         }
         instel.voorlopig(beste, g)
@@ -1393,7 +1507,7 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
         const traject = G.maakTraject(g, r.knopen, r.segs, [start, ...r.via.map((v) => [g.lat[v], g.lon[v]]), start])
         const an = await analyseerRoute(traject, bgt)
         const af = Math.abs(an.lengte - doel) / doel
-        uit.push({ traject, an, lengte: an.lengte, knopen: r.knopen, segs: r.segs, score: waardering(an, instel, bgt ? 'eind' : 'osm') - 3 * Math.max(0, af - 0.1) })
+        uit.push({ traject, an, lengte: an.lengte, knopen: r.knopen, segs: r.segs, score: waardering(an, instel, bgt ? 'eind' : 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - 3 * Math.max(0, af - 0.1) })
       }
       return uit
     },
@@ -1449,12 +1563,21 @@ export const AB_LENGTEGRENS = 0.15
  * kosten: de eerste kandidaat (de goedkoopste volgens de kosten) doet altijd mee; de andere alleen als ze
  * hooguit 'grens' langer zijn dan de kortste kandidaat. Hoogste score eerst, bij gelijke score de kortste.
  */
+// Hoeveel langer een route door de weging naar de omgeving mag worden dan de route zonder die weging. Zonder grens
+// liep de route soms een derde om (Brabant: om Helvoirt heen van 18,7 naar 24,4 km, en een dag van 20 naar 27 km).
+export const OMGEVING_MAX_LANGER = 0.12
+
 export function kiesOpScore(kandidaten, grens = AB_LENGTEGRENS) {
   if (!kandidaten.length) return kandidaten
+  const gewoon = kandidaten.find((k) => k.gewoon)
+  if (gewoon) {
+    const max = (1 + OMGEVING_MAX_LANGER) * Math.min(gewoon.an.lengte, gewoon.gewoonLengte || Infinity) + 1
+    kandidaten = kandidaten.filter((k) => k.gewoon || k.an.lengte <= max)
+  }
   const kortste = Math.min(...kandidaten.map((k) => k.an.lengte))
   return kandidaten
     .filter((k, i) => i === 0 || k.an.lengte <= (1 + grens) * kortste + 1)
-    .map((k) => ({ k, score: K.nopavesScore(k.an).score }))
+    .map((k) => ({ k, score: K.nopavesScore(k.an).score + 100 * omgevingPunten(k.omg) }))
     .sort((a, b) => b.score - a.score || a.k.an.lengte - b.k.an.lengte)
     .map(({ k }) => k)
 }
@@ -1501,6 +1624,19 @@ export async function planRouteNopave(punten, instel, bgt, aantalOpties, meld = 
         // worden duurder; meer dan 70% overlap telt niet mee), daarna kiezen op de Nopav.es-score.
         const routes = await zoekOp('routesLangs', gr, [knopen.map((k) => k.knoop), { aantal: Math.max(AB_KANDIDATEN, aantalOpties), maxOverlap: 0.7 }], signal)
         if (!routes.length) return []
+        // met de weging naar de omgeving: ook de route zonder die weging, als maat voor hoeveel langer het mag
+        // worden (kiesOpScore, OMGEVING_MAX_LANGER); is hij nieuw, dan doet hij ook mee als kandidaat
+        if (gr.maal) {
+          const [g0] = await zoekOp('routesLangs', gr, [knopen.map((k) => k.knoop), { aantal: 1, zonderOmgeving: true }], signal)
+          if (g0) {
+            // bijna dezelfde als een kandidaat (meer dan 70% gedeeld, zoals routesLangs): die kandidaat is de maat
+            const lengte = (segs) => segs.reduce((a, sg) => a + gr.lengte[sg], 0)
+            const l0 = lengte(g0.segs) || 1
+            const zelfde = routes.find((r) => { const set = new Set(r.segs); return lengte(g0.segs.filter((sg) => set.has(sg))) / l0 > 0.7 })
+            if (zelfde) Object.assign(zelfde, { gewoon: true, gewoonLengte: l0 })
+            else routes.push({ ...g0, gewoon: true })
+          }
+        }
         if (instel.voorlopig && ronde++ === 0) {
           const t0 = G.maakTraject(gr, routes[0].knopen, routes[0].segs, punten)
           instel.voorlopig({ traject: t0, an: await analyseerRoute(t0, null), knopen: routes[0].knopen, segs: routes[0].segs, vast: routes[0].vast }, gr)
@@ -1509,7 +1645,7 @@ export async function planRouteNopave(punten, instel, bgt, aantalOpties, meld = 
         for (const [i, rt] of routes.entries()) {
           meld(`Ondergrond van route ${LETTERS[Math.min(i, aantalOpties - 1)]} controleren`)
           const traject = G.maakTraject(gr, rt.knopen, rt.segs, punten)
-          uit.push({ traject, an: await analyseerRoute(traject, bgt), knopen: rt.knopen, segs: rt.segs, vast: rt.vast })
+          uit.push({ traject, an: await analyseerRoute(traject, bgt), knopen: rt.knopen, segs: rt.segs, vast: rt.vast, omg: omgevingLangs(gr, traject.coords), gewoon: !!rt.gewoon, gewoonLengte: rt.gewoonLengte })
         }
         return kiesOpScore(uit, instel.lengteGrens ?? AB_LENGTEGRENS).slice(0, Math.max(1, aantalOpties))
       },

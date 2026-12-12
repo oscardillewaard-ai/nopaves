@@ -281,3 +281,66 @@ BRouter (gemeten). Wat bovenkomt zijn vooral kampeertochten met een dag over dru
 die 35% te lang is, en een A-naar-B over de Veluwe met 63% verhard. Die gaan bij de eerste wekelijkse ronde naar
 de vaste set.
 
+
+## 8. De meetlat bijgesteld (11 dec 2026, avond)
+
+Voordat de rondes begonnen is de meetlat zelf nagelopen.
+
+- **Natuur op zoom 14.** De natuurmaat las de kaarttegels op zoom 12. Daar vallen kleine bos-, duin- en heidevlakken
+  weg: een rondje in het Bargerveen telde 10% natuur, op zoom 14 23%; Solleveld 10% tegen 19%. De meetlat
+  (`MEET_ZOOM` in `score.mjs`) meet nu op 14. De app zelf rekent nog op 12. De tegels worden acht tegelijk
+  opgehaald (`natuur.js`), dus de vaste set kost nog steeds ongeveer 4 minuten.
+- **Referentie in plaats van aanbod.** Het natuurgat meet nu tegen de natuurlijkste geldige route die onze eigen router
+  kan maken via punten in dichte natuur (`referentie.mjs`, `sets/referentie-natura2000-v1.json`). Geldig betekent:
+  lengte binnen de marge, niet heen en weer en niet drukker. Bij 45 van de 221 gevallen vond hij een natuurlijkere
+  route. Voor rondjes vindt hij vaak geen kandidaten (51 gevallen); daar is de referentie zwak (open punt).
+- **Keurpagina.** Waar de meetlat twijfelt, keurt een mens: `stapel.mjs` kiest paren (onze route tegen de referentie,
+  minstens 5 punt verschil) en losse routes uit het grijze midden (score 35 tot 70), `keuring.mjs` maakt de
+  kaartbeelden, `keurpagina/` is de pagina. Links en rechts staan door elkaar, vast per geval.
+- **Eerste keurstapel (30 kaartjes, 29 gekeurd).** Losse routes: wat de eigenaar *goed* vond had een gidsscore met
+  mediaan 70, *twijfel* 41, *slecht* 30. De score loopt dus de goede kant op, met overlap tussen 40 en 60. Vier keer
+  werd "rare omweg" aangetikt; de vorm weegt nu maar 10 punten (open punt voor een ronde). Paren (onze route tegen
+  de referentie): de referentie had steeds minstens 5 punt meer natuur, maar werd maar 7 van de 14 keer beter
+  gevonden, 5 keer even goed en 2 keer slechter. Natuur alleen voorspelt de keuze dus maar half; asfalt en dorpen
+  wegen mee.
+- **Ruime natuurmaat.** Het duidelijkste geval: een rondje door het Noordhollands Duinreservaat telde 8% natuur, en
+  de eigenaar vond het juist het natuurlijkst. Open duin heeft daar geen eigen landbedekking in de tegels, alleen het
+  vlak van het Natura 2000-gebied, en dat telde niet. De meetlat telt nu ook Natura 2000, het Natuurnetwerk,
+  nationale parken en `conservation`, maar alleen waar geen boerenland, gewoon gras of bebouwing ligt
+  (`RUIM_GEBIED` in `natuur.js`, `MEET` in `score.mjs`; de tegels leveren daarvoor ook `landbouw`). Duinreservaat nu
+  97% tegen 89% voor de referentie: de keuze van de eigenaar. Twee andere paren werden daarmee gelijk, waar de
+  eigenaar de referentie beter vond. De app zelf meet nog als vroeger.
+
+Nieuwe nulmeting (vaste set, zoom 14, ruime maat, referentie): gidsscore mediaan 68,4 oefen en 74,7 controle, natuur
+49% en 62%, fouten 14 en 3, BRouter 5 en 1.
+
+## 9. 20 rondes
+
+Elke ronde: minstens 100 nieuwe routes van de verkenner, de grootste oorzaak kiezen (op de oefenset en de verkenner,
+nooit op de controleset), één verbetering, dan de ratel op de vaste set, de kernset en de Brabant-poort. Alleen met een
+groene ratel en een goede poort blijft een ronde staan. Alles op één branch; aan het eind één PR.
+
+### Ronde 1: drukke wegen in de kosten
+
+Gevonden: van de 14 fouten in de oefenset waren er 12 "meer dan 3 km over drukke wegen", vooral in de polders van
+Noord-Holland. De router woog een provinciale weg (`highway=tertiary`) even zwaar als een stille straat. Verbetering:
+de weging naar de omgeving (`metOmgeving` in `bronnen.js`) geeft wegen die kwaliteit.js als druk telt (`primary`,
+`secondary`, `tertiary`) een factor 1,5 op hun kosten.
+
+Geprobeerd en (nog) niet gehouden: natuur goedkoper (0,85 op onverhard), bebouwing duurder (1,3) en bij het kiezen
+tussen kandidaten punten voor natuur en tegen bebouwing. Op de brede set gaf dat het meeste (natuur mediaan 32% naar 35% op de oude maat,
+fouten 14 naar 5), maar bij de Brabant-tocht koos de planner er andere nachten door en faalde de poort (Kampina 1,4 km,
+dag 3 bebouwd 12%). Zonder grens maakte de router soms een derde langere omweg om een dorp heen (Helvoirt: 18,7 naar
+24,4 km); daarvoor is er nu een grens (`OMGEVING_MAX_LANGER`, 12% langer dan de route zonder weging). Dit komt terug
+in een volgende ronde, samen met de keuze van de nachten.
+
+| Maat (vaste set, ruime maat) | oefen voor | oefen na | controle voor | controle na |
+|---|---:|---:|---:|---:|
+| Gidsscore (mediaan) | 68,4 | 69,5 | 74,7 | 80,3 |
+| Gidsscore (slechtste 10%) | 28,5 | 29,3 | 29,5 | 29,5 |
+| Natuur (mediaan) | 49% | 47% | 62% | 66% |
+| Gevallen met een fout | 14 | 6 | 3 | 2 |
+| Via BRouter | 5 | 5 | 1 | 1 |
+
+Ratel groen, Brabant-poort goed. Kernset: drukke wegen omlaag in Friesland (6,7 naar 3,9 km), Brabant (1,3 naar 0,3),
+Heuvelrug (1,9 naar 0,7); Ermelo-Nijmegen koos andere nachten (drukke wegen 2,0 naar 2,8 km, natuur 67% naar 78%).

@@ -14,13 +14,15 @@ import * as Geo from '../../public/kamperen/geo.js'
 import { maakRouteer } from '../../public/kamperen/koppeling.js'
 import { zetGraafSoort, natuurTegel } from '../../public/bronnen.js'
 import { natuurLangs, natuurRaster, monsters } from '../../public/kamperen/natuur.js'
-import { gidsscore, VERSIE as SCORE_VERSIE, MEET_ZOOM } from './score.mjs'
+import { omgevingUitEnv } from './omgeving.mjs'
+import { gidsscore, VERSIE as SCORE_VERSIE, MEET } from './score.mjs'
 import { inGebied } from './maakset.mjs'
 import { planTocht, beoordeelTocht } from '../routecheck/draai.mjs'
 import { laadPlekken } from '../routecheck/plekken.mjs'
 
 globalThis.__geenWerker = true
 zetGraafSoort('nl')
+omgevingUitEnv()
 
 /** Deel van de lijn (0..1) binnen het gebied, om de 50 m bemonsterd. */
 export function deelInGebied(coords, ringen) {
@@ -37,12 +39,12 @@ async function draaiTocht(g, { routeer, t0 }) {
   const kop = { id: g.id, gebied: g.gebied, gebiedNaam: g.gebiedNaam, deel: g.deel, soort: g.soort }
   let u
   try {
-    u = await planTocht({ id: g.id, naam: g.id, doelKm: g.doelKm, trip: { ...g.trip, kmPerDag: null } }, { plekken, routeer })
+    u = await planTocht({ id: g.id, naam: g.id, doelKm: g.doelKm, trip: { ...g.trip, kmPerDag: null } }, { plekken, routeer, log: process.env.MELD ? (...a) => console.log("  meld:", ...a) : () => {} })
   } catch (fout) {
     return { ...kop, fout: String(fout.message || fout).slice(0, 200), ms: Math.round(performance.now() - t0) }
   }
   if (!u.dagen.length) return { ...kop, fout: `geen voorstel: ${(u.meldingen || []).join('; ').slice(0, 160)}`, ms: Math.round(performance.now() - t0) }
-  for (const d of u.dagen) if (d.route) d.route.natuur = await natuurLangs(d.route.coords, natuurTegel, { zoom: MEET_ZOOM })
+  for (const d of u.dagen) if (d.route) d.route.natuur = await natuurLangs(d.route.coords, natuurTegel, MEET)
   const b = beoordeelTocht(u)
   const dagen = u.dagen.map((d, i) => {
     const r = b.rapporten[i]
@@ -112,7 +114,7 @@ export async function draaiGeval(g, { routeer, ringen, ref = null }) {
   } catch (fout) {
     return { id: g.id, gebied: g.gebied, deel: g.deel, soort: g.soort, fout: String(fout.message || fout).slice(0, 200), ms: Math.round(performance.now() - t0) }
   }
-  route.natuur = await natuurLangs(route.coords, natuurTegel, { zoom: MEET_ZOOM })
+  route.natuur = await natuurLangs(route.coords, natuurTegel, MEET)
   const rondje = g.soort === 'rondje'
   const r = Q.rapport(route, { van: g.start.coords, naar: rondje ? g.start.coords : g.eind.coords, doelKm: rondje ? null : g.doelKm, rondje })
   const s = gidsscore(r, { doelKm: rondje ? null : g.doelKm, rondjeKm: rondje ? g.km : null, rondje, vrijeLengte: !!g.vrijeLengte })
@@ -172,11 +174,20 @@ if (isMain) {
   const lijst = set.gevallen.filter((g, i) => i % aantal === deel - 1 && (!filter || g.id.includes(filter) || (g.gebiedNaam || '').includes(filter)))
   const t0 = Date.now()
   for (const [i, g] of lijst.entries()) {
-    const u = await draaiGeval(g, { routeer, ringen: ringen.get(g.gebied), ref: referenties[g.id] || null })
+    // een geval dat langer duurt dan MAX_S (standaard 240 s) telt als fout "te traag": in de app wacht niemand zo
+    // lang, en de meting moet doorlopen (het werk zelf loopt op de achtergrond af)
+    const maxMs = (+process.env.MAX_S || 240) * 1000
+    let wekker = null
+    const u = await Promise.race([
+      draaiGeval(g, { routeer, ringen: ringen.get(g.gebied), ref: referenties[g.id] || null }),
+      new Promise((klaar) => { wekker = setTimeout(() => klaar({ id: g.id, soort: g.soort, gebied: g.gebied || null, deel: g.deel, fout: `te traag (meer dan ${maxMs / 1000} s)`, ms: maxMs }), maxMs) }),
+    ])
+    clearTimeout(wekker)
     fs.writeFileSync(path.join(uit, 'gevallen', `${g.id}.json`), JSON.stringify({ geval: g, uitslag: u }))
     const { coords: _c, stukken: _s, keerpunten: _k, ...kort } = u
     fs.appendFileSync(regels, JSON.stringify({ ...kort, set: set.versie, scoreVersie: SCORE_VERSIE }) + '\n')
     console.log(`[${deel}/${aantal}] ${i + 1}/${lijst.length} ${g.id} ${u.fout ? 'FOUT ' + u.fout : `${u.km} km, score ${u.score}, natuur ${u.natuur}, ${u.router}`} (${(u.ms / 1000).toFixed(1)} s)`)
   }
   console.log(`klaar: ${lijst.length} gevallen in ${((Date.now() - t0) / 60000).toFixed(1)} min`)
+  process.exit(0) // werk van een te traag geval loopt anders op de achtergrond door
 }

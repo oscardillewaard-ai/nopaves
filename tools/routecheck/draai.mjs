@@ -23,11 +23,13 @@ import { openOp } from '../../public/kamperen/seizoen.js'
 import { helejaar } from '../../public/kamperen/seizoen.js'
 import { maakRouteer } from '../../public/kamperen/koppeling.js'
 import { zetGraafSoort, natuurTegel } from '../../public/bronnen.js'
+import { omgevingUitEnv } from '../routekwaliteit/omgeving.mjs'
 import { natuurLangs, natuurRaster } from '../../public/kamperen/natuur.js'
 import { laadPlekken, station } from './plekken.mjs'
 
 globalThis.__geenWerker = true
 zetGraafSoort('nl')
+omgevingUitEnv()
 
 const TOCHTEN = JSON.parse(fs.readFileSync(new URL('tochten.json', import.meta.url), 'utf8'))
 

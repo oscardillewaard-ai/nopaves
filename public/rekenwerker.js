@@ -37,6 +37,12 @@ self.onmessage = async ({ data }) => {
       const t1 = performance.now()
       const g = BG.bouwVoorafGraaf(blokken, data.opbouw, data.tegels)
       uit = { gid: bewaar(grafen, g, 2), g, ms: { blokken: t1 - t0, graaf: performance.now() - t1 } }
+    } else if (taak === 'factor') {
+      const g = grafen.get(data.gid)
+      if (!g) throw new Error('rekenwerker: onbekende graaf')
+      for (let s = 0; s < data.maal.length; s++) g.factor[s] *= data.maal[s]
+      g.maal = data.maal
+      uit = true
     } else if (taak === 'zoek') {
       const g = grafen.get(data.gid)
       if (!g) throw new Error('rekenwerker: onbekende graaf')

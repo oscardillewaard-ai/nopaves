@@ -526,8 +526,10 @@ export function routeLangs(g, knopen, strafFactor = 1) {
  * zijn aan een eerdere (meer dan 'maxOverlap' van de lengte gedeeld) vallen af. Geeft [{knopen, segs, vast}]
  * met in 'vast' de plek van elke opgegeven knoop in de route (voor verslepen).
  */
-export function routesLangs(g, knopen, { aantal = 2, straf = 1.8, maxOverlap = 0.8 } = {}) {
-  const strafArr = new Float32Array(g.lengte.length).fill(1)
+export function routesLangs(g, knopen, { aantal = 2, straf = 1.8, maxOverlap = 0.8, zonderOmgeving = false } = {}) {
+  // zonderOmgeving: rekenen alsof de weging naar de omgeving (g.maal, bronnen.js metOmgeving) er niet is
+  const basis = zonderOmgeving && g.maal ? Float32Array.from(g.maal, (m) => 1 / m) : null
+  const strafArr = basis ? basis.slice() : new Float32Array(g.lengte.length).fill(1)
   const uit = []
   for (let poging = 0; poging < aantal + 2 && uit.length < aantal; poging++) {
     const alle = [knopen[0]]
@@ -535,7 +537,7 @@ export function routesLangs(g, knopen, { aantal = 2, straf = 1.8, maxOverlap = 0
     const vast = [0]
     let gelukt = true
     for (let i = 1; i < knopen.length; i++) {
-      const b = dijkstra(g, knopen[i - 1], { straf: poging ? strafArr : null, doel: knopen[i] })
+      const b = dijkstra(g, knopen[i - 1], { straf: poging || basis ? strafArr : null, doel: knopen[i] })
       if (!Number.isFinite(b.kosten[knopen[i]])) {
         gelukt = false
         break
