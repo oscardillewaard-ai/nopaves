@@ -400,3 +400,33 @@ naar 23,5. Verkenner: niets veranderd (de ene tocht die eerst veranderde, door d
 Kleine ronde; de grote les zit in 1 en 2: voor A naar B ligt de winst niet in nog meer natuur in de kosten, maar in
 de keuze van de nachten (die nu bij elke routerwijziging omvalt) en in de grens met Duitsland en België (5 van de 55
 oefen-etappes gaan nog via BRouter, allemaal bij de grens).
+
+### Ronde 4: rondjes zonder lusjes en achtjes (en de meetlat telt geen zee meer als aanbod)
+
+Nieuwe verkenner: seed r04-20261212, 110 gevallen (53 rondjes, 48 etappes, 9 tochten).
+
+**Meetlat.** Het natuuraanbod (de natuur die in de buurt te halen is, maat voor het natuurgat als er geen referentie
+is) telde zee en wad mee: bij Harlingen was 42% "aanbod" de Waddenzee (een beschermd gebied over open water en
+droogvallend wad). De kaarttegels leveren nu ook de waterlaag (`osmtegels.js`, alleen voor de natuurmaat) en het
+aanbod telt punten in het water niet mee (`natuurRaster` met `{ water: true }`; de app gebruikt dat niet). Harlingen
+42% naar 0%; in de verkenner van ronde 3 zakten de gevallen met een natuurgat boven 15% van 5 naar 3.
+
+**Router.** In de eerste keurstapel kregen vier routes "rare omweg". Bij de rondjes daarvan loopt de route later
+terug over een plek waar hij al was, zonder daar heen en weer te gaan: een lusje, een acht, een lob. Nieuwe maat
+`raakpunten` (`kamperen/kwaliteit.js`): elk rondje met "rare omweg" had er minstens één (de vierde had 390 m heen en
+weer), van de rondjes zonder die opmerking één op de vier. Op de vaste set had de helft van de rondjes er een. Bij
+het kiezen van een rondje gaat er nu per raakpunt 0,05 af (op de schaal van het aandeel onverhard; `RAAK=0` zet het
+uit).
+
+| Maat | voor | na (0,05) | na (0,10, niet gekozen) |
+|---|---:|---:|---:|
+| Raakpunten, oefen-rondjes vaste set (116) | 84 | 62 | 48 |
+| Rondjes met een raakpunt | 56 | 46 | 38 |
+| Gidsscore rondjes oefen (gemiddeld) | 71,4 | 71,1 | 70,9 |
+| Raakpunten, verkenner-rondjes (53) | 39 | 26 | |
+| Gidsscore verkenner (gemiddeld, 110) | 59,4 | 59,2 | |
+
+Ratel groen (mediaan oefen 72,1 blijft 72,1), Brabant-poort goed, kernset alleen rondje Valkenburg anders: heen en
+weer 360 naar 120 m, natuur 36% naar 39%. Eerlijk: de gidsscore zakt een fractie, want die telt de vorm van een
+rondje nauwelijks (alleen heen en weer). De keuring zegt dat lusjes storen; de score zegt het niet. Daarom gaan in
+de volgende keurstapel paren voor/na van deze ronde mee: valt het oordeel tegen, dan gaat de aftrek terug naar 0.

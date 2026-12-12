@@ -188,3 +188,39 @@ test('router-raster ruim: open duin in een Natura 2000-gebied is natuur, het wei
   assert.equal(ruim.soort([52.05, 4.25]), 'bebouwd')
   assert.equal(ruim.gebieden().length, 0) // de groene omweg ziet alleen echte natuurgebieden, zoals eerst
 })
+
+// --- ronde 4: raakpunten (lusjes en achtjes) en water buiten het natuuraanbod ---
+import { raakpunten } from '../public/kamperen/kwaliteit.js'
+
+test('raakpunten: een acht telt één keer, een gewoon rondje en heen en weer niet', () => {
+  const m = 1 / 111320
+  const lo = 1 / 68500
+  const lijn = (pts) => pts.map(([x, y]) => [52 + y * m, 5 + x * lo])
+  const vul = (pts, stap = 20) => {
+    const uit = [pts[0]]
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = [pts[i - 1], pts[i]]
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / stap)
+      for (let k = 1; k <= n; k++) uit.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n])
+    }
+    return uit
+  }
+  const rondje = vul([[0, 0], [1000, 0], [1000, 1000], [0, 1000], [0, 0]])
+  // een acht: door het midden (500, 1000) twee keer, haaks
+  const acht = vul([[0, 0], [500, 0], [500, 2000], [1000, 2000], [1000, 1000], [0, 1000], [0, 0]])
+  const heenWeer = vul([[0, 0], [1000, 0], [1000, 600], [1500, 600], [1000, 600], [1000, 1000], [0, 1000], [0, 0]])
+  assert.equal(raakpunten(lijn(rondje)), 0)
+  assert.equal(raakpunten(lijn(acht)), 1)
+  assert.equal(raakpunten(lijn(heenWeer)), 0)
+})
+
+test('natuurRaster met water: zee telt als water, niet als natuur', async () => {
+  const vierkant = (z, w, n, o) => [[[z, w], [z, o], [n, o], [n, w], [z, w]].map(([lat, lon]) => ({ lat, lon }))]
+  const wad = { type: 'park', klasse: 'protected_area', naam: 'Waddenzee', ringen: vierkant(53.0, 5.0, 53.2, 5.4) }
+  const zee = { type: 'water', klasse: 'ocean', ringen: vierkant(53.1, 5.0, 53.2, 5.4) }
+  const r = await natuurRaster([53.05, 5.1, 53.15, 5.3], async () => [wad, zee], { water: true })
+  assert.equal(r.soort([53.15, 5.2]), 'water')
+  assert.equal(r.soort([53.05, 5.2]), 'natuur')
+  const zonder = await natuurRaster([53.05, 5.1, 53.15, 5.3], async () => [wad, zee])
+  assert.equal(zonder.soort([53.15, 5.2]), 'natuur') // zoals de app het kent: ongewijzigd
+})

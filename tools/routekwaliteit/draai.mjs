@@ -90,7 +90,8 @@ export async function natuurAanbod(van, naar, km) {
   // liever geen aanbod dan een verkeerd aanbod.
   let mislukt = 0
   const haal = async (z, x, y) => { const v = await natuurTegel(z, x, y); if (!v) mislukt++; return v }
-  const raster = await natuurRaster([midden[0] - dLa, midden[1] - dLo, midden[0] + dLa, midden[1] + dLo], haal)
+  // water telt niet mee (zee, wad, meer: daar loop je niet; bij Harlingen was 42% aanbod de Waddenzee)
+  const raster = await natuurRaster([midden[0] - dLa, midden[1] - dLo, midden[0] + dLa, midden[1] + dLo], haal, { water: true })
   if (!raster || mislukt) return null
   const stap = 250
   let binnen = 0
@@ -100,8 +101,10 @@ export async function natuurAanbod(van, naar, km) {
       const p = [midden[0] + y / 111320, midden[1] + x / (111320 * Math.cos((midden[0] * Math.PI) / 180))]
       const ok = rondje ? Math.hypot(x, y) <= straal : Geo.afstand(p, van) + Geo.afstand(p, naar) <= hemels * 1.4
       if (!ok) continue
+      const soort = raster.soort(p)
+      if (soort === 'water') continue
       binnen++
-      if (raster.soort(p) === 'natuur') natuur++
+      if (soort === 'natuur') natuur++
     }
   }
   return binnen ? +(natuur / binnen).toFixed(3) : null
@@ -141,7 +144,7 @@ export async function draaiGeval(g, { routeer, ringen, ref = null }) {
     natuurGat: r.natuur == null ? null : ref ? (ref.natuur == null ? 0 : +(ref.natuur - r.natuur).toFixed(3)) : aanbod == null ? null : +(aanbod - r.natuur).toFixed(3),
     gatBron: ref ? 'referentie' : 'aanbod',
     park: r.park, bebouwd: r.bebouwd, verhard: r.verhard, straten: r.straten, drukKm: r.drukKm,
-    omweg: r.omwegFactor, uitstulpingM: r.uitstulpingen.reduce((a, u) => Math.max(a, u.lengteM), 0),
+    omweg: r.omwegFactor, uitstulpingM: r.uitstulpingen.reduce((a, u) => Math.max(a, u.lengteM), 0), raakpunten: Q.raakpunten(route.coords),
     inGebied: deelInGebied(route.coords, ringen),
     natuurCompleet: route.natuur ? route.natuur.compleet : false,
     oordeel: r.oordeel, fouten: r.fouten.map((f) => f.tekst), waarschuwingen: r.waarschuwingen.map((f) => f.tekst),

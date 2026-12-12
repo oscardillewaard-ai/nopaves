@@ -73,6 +73,49 @@ function monsters(coords, stap = 10) {
 }
 
 /**
+ * Raakpunten: plekken waar de route later terugkomt op een plek waar hij al was, zonder daar heen en weer te gaan
+ * (dat is een uitstulping): een lusje in het rondje, een acht, een lob die vastzit aan de rest. In de eerste
+ * keurstapel (11 dec 2026) had elk rondje dat "rare omweg" kreeg er minstens één, en de rondjes zonder die opmerking
+ * meestal geen (3 van 4 tegen 1 van 4).
+ * @param coords [[lat, lon]]
+ * @returns {number} het aantal plekken (binnen 200 m samengevoegd; niet in de eerste en laatste randM meter)
+ */
+export function raakpunten(coords, { stap = 10, marge = 25, minM = 600, randM = 300 } = {}) {
+  if (!coords || coords.length < 3) return 0
+  const { punten, lengte } = monsters(coords, stap)
+  const n = punten.length
+  const cel = new Map()
+  const sleutel = (cx, cy) => cx * 100003 + cy
+  const bij = (a, b) => a >= 0 && b >= 0 && a < n && b < n && Math.hypot(punten[a].x - punten[b].x, punten[a].y - punten[b].y) < 2 * marge
+  const plekken = []
+  for (let k = 0; k < n; k++) {
+    const p = punten[k]
+    const cx = Math.floor(p.x / marge)
+    const cy = Math.floor(p.y / marge)
+    if (p.s >= randM && lengte - p.s >= randM && !plekken.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 200)) {
+      let raak = false
+      for (let dx = -1; dx <= 1 && !raak; dx++) {
+        for (let dy = -1; dy <= 1 && !raak; dy++) {
+          for (const j of cel.get(sleutel(cx + dx, cy + dy)) || []) {
+            const q = punten[j]
+            if (p.s - q.s < minM || q.s < randM || Math.hypot(p.x - q.x, p.y - q.y) >= marge) continue
+            // heen en weer: het stuk vóór het ene punt ligt bij het stuk ná het andere
+            if (bij(j - 6, k + 6) || bij(j + 6, k - 6)) continue
+            raak = true
+            break
+          }
+        }
+      }
+      if (raak) plekken.push(p)
+    }
+    const kk = sleutel(cx, cy)
+    if (!cel.has(kk)) cel.set(kk, [])
+    cel.get(kk).push(k)
+  }
+  return plekken.length
+}
+
+/**
  * Uitstulpingen: stukken waar de route over hetzelfde pad terugloopt, en hoeveel van de route dubbel is.
  * @returns {{ uitstulpingen: [{ vanM, totM, lengteM, keerpunt: [lat, lon] }], dubbelM }}
  */

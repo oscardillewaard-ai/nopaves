@@ -11,6 +11,7 @@ import * as T from './osmtegels.js'
 import * as H from './hoogte.js'
 import * as BG from './blokgraaf.js'
 import { natuurRaster } from './kamperen/natuur.js'
+import { raakpunten } from './kamperen/kwaliteit.js'
 
 const BROUTER_URL = 'https://brouter.de/brouter'
 const BGT_BRON = 'de officiële kaart (PDOK)'
@@ -1036,7 +1037,7 @@ export function natuurTegel(z, x, y, signal) {
       if (!r.ok) return r.status === 204 || r.status === 404 ? [] : null
       let bytes = new Uint8Array(await r.arrayBuffer())
       if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-      return T.leesOsmTegel(bytes, x, y, 0, { zoom: z, lagen: ['park', 'landcover', 'landuse'], natuur: true })
+      return T.leesOsmTegel(bytes, x, y, 0, { zoom: z, lagen: ['park', 'landcover', 'landuse', 'water'], natuur: true })
     })().catch((fout) => { if (afgebroken(fout)) throw fout; return null })
     natuurCache.set(sleutel, p)
     p.then((v) => { if (!v) natuurCache.delete(sleutel) }, () => natuurCache.delete(sleutel))
@@ -1266,6 +1267,18 @@ export function drukAandeel(traject) {
     if (DRUKKE_WEG.test(tag || '')) druk += l
   }
   return tot ? druk / tot : 0
+}
+
+// Ronde 4: een rondje dat later terugkomt op een plek waar het al was (een lusje, een acht, een lob) kreeg in de
+// keuring "rare omweg". Per zo'n plek gaat er RAAK_STRAF af bij het kiezen (op de schaal van het aandeel onverhard:
+// 0,05 is 5% van de route onverhard).
+let raakStraf = 0.05
+export function zetRaakStraf(w) {
+  raakStraf = w
+}
+function raakAftrek(traject) {
+  if (!raakStraf || !traject || !traject.coords) return 0
+  return raakStraf * raakpunten(traject.coords.map((c) => [c[1], c[0]]))
 }
 
 /** Punten voor de omgeving bij het kiezen tussen kandidaten (0 zonder raster). */
@@ -1524,7 +1537,7 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
         for (const r of z.rondjes) {
           const traject = G.maakTraject(g, r.knopen, r.segs, [start, ...r.via.map((v) => [g.lat[v], g.lon[v]]), start])
           const an = await analyseerRoute(traject, null)
-          const sc = waardering(an, instel, 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - 3 * Math.max(0, Math.abs(an.lengte - doel) / doel - 0.1)
+          const sc = waardering(an, instel, 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - 3 * Math.max(0, Math.abs(an.lengte - doel) / doel - 0.1)
           if (!beste || sc > beste.sc) beste = { sc, traject, an, knopen: r.knopen, segs: r.segs }
         }
         instel.voorlopig(beste, g)
@@ -1535,7 +1548,7 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
         const traject = G.maakTraject(g, r.knopen, r.segs, [start, ...r.via.map((v) => [g.lat[v], g.lon[v]]), start])
         const an = await analyseerRoute(traject, bgt)
         const af = Math.abs(an.lengte - doel) / doel
-        uit.push({ traject, an, lengte: an.lengte, knopen: r.knopen, segs: r.segs, score: waardering(an, instel, bgt ? 'eind' : 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - 3 * Math.max(0, af - 0.1) })
+        uit.push({ traject, an, lengte: an.lengte, knopen: r.knopen, segs: r.segs, score: waardering(an, instel, bgt ? 'eind' : 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - 3 * Math.max(0, af - 0.1) })
       }
       return uit
     },

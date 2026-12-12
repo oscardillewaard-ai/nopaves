@@ -226,6 +226,11 @@ export function leesOsmTegel(bytes, x, y, idStart = 0, { zoom = TEGEL_ZOOM, lage
         // en bebouwd gebied (woonwijk, bedrijventerrein): "zo weinig mogelijk bewoonde wereld"
         const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))
         if (ringen.length) uit.push({ type: 'bebouwd', id: fid, klasse: p.class, ringen })
+      } else if (natuur && naam === 'water' && soort === 3) {
+        // water (zee, wad, meer, rivier): daar kun je niet lopen; de verkenner telt het niet mee in het natuuraanbod
+        // (bij Harlingen was 42% "aanbod" de Waddenzee)
+        const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))
+        if (ringen.length) uit.push({ type: 'water', id: fid, klasse: p.class || '', ringen })
       } else if (naam === 'landcover' && soort === 3 && p.subclass === 'beach') {
         for (const st of stukken) if (st.length >= 4) uit.push({ type: 'way', id: ++id, tags: { natural: 'beach' }, geometry: st.map(([gx, gy]) => naarLatLon(gx, gy)), bron: 'tegel' })
       }

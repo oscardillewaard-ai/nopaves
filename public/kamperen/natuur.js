@@ -140,7 +140,7 @@ export async function natuurLangs(coords, haalTegel, { zoom = NATUUR_ZOOM, ruim 
  * soort([lat, lon]) → 'natuur' | 'bebouwd' | null. Voor de planner, die zo vóór het routeren al ziet of een dag
  * door een stad of door het bos zou gaan (een rechte lijn als eerste schatting).
  */
-export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_ZOOM, ruim = false } = {}) {
+export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_ZOOM, ruim = false, water = false } = {}) {
   const [x0, y0] = tegel([n0, w0], zoom)
   const [x1, y1] = tegel([z0, o0], zoom)
   if ((x1 - x0 + 1) * (y1 - y0 + 1) > 120) return null // te groot gebied: zonder schatting
@@ -150,7 +150,7 @@ export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_
   // acht tegels tegelijk
   for (let i = 0; i < xy.length; i += 8) {
     const delen = await Promise.all(xy.slice(i, i + 8).map(([x, y]) => haalTegel(zoom, x, y)))
-    for (const v of delen) if (v) for (const e of v) if ((e.type === 'park' && (ruim ? RUIM_GEBIED : NATUURGEBIED).has(e.klasse)) || e.type === 'natuurvlak' || e.type === 'bebouwd' || (ruim && e.type === 'landbouw')) vlakken.push({ ...e, bb: omhulling(e.ringen) })
+    for (const v of delen) if (v) for (const e of v) if ((e.type === 'park' && (ruim ? RUIM_GEBIED : NATUURGEBIED).has(e.klasse)) || e.type === 'natuurvlak' || e.type === 'bebouwd' || (ruim && e.type === 'landbouw') || (water && e.type === 'water')) vlakken.push({ ...e, bb: omhulling(e.ringen) })
   }
   const raakt = (p, v) => !(p[0] < v.bb[0] || p[0] > v.bb[2] || p[1] < v.bb[1] || p[1] > v.bb[3]) && inVlak(p, v.ringen)
   // snel genoeg voor duizenden lijnen (de planner vraagt het voor elk paar plekken): de vlakken per vak van
@@ -209,6 +209,11 @@ export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_
       const h = `${p[0]},${p[1]}`
       if (hokjes.has(h)) return hokjes.get(h)
       let uit = null
+      // met { water: true }: 'water' voor een punt in zee, wad, meer of rivier (gaat voor alles)
+      if (water && (vakken.get(vakSleutel(p[0], p[1])) || []).some((v) => v.type === 'water' && raakt(p, v))) {
+        hokjes.set(h, 'water')
+        return 'water'
+      }
       if (ruim) {
         // dezelfde maat als de meetlat (natuurLangs met ruim): een natuurvlak, of een (Natura 2000-)gebied waar op
         // dat punt geen landbouw of bebouwing ligt
@@ -217,7 +222,7 @@ export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_
         let boer = false
         let bebouwd = false
         for (const v of vakken.get(vakSleutel(p[0], p[1])) || []) {
-          if (!raakt(p, v)) continue
+          if (v.type === 'water' || !raakt(p, v)) continue
           if (v.type === 'natuurvlak') vlak = true
           else if (v.type === 'park') gebied = true
           else if (v.type === 'landbouw') boer = true
@@ -228,7 +233,7 @@ export async function natuurRaster([z0, w0, n0, o0], haalTegel, { zoom = NATUUR_
         return uit
       }
       for (const v of vakken.get(vakSleutel(p[0], p[1])) || []) {
-        if (!raakt(p, v)) continue
+        if (v.type === 'water' || !raakt(p, v)) continue
         if (v.type !== 'bebouwd') {
           uit = 'natuur'
           break
