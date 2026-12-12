@@ -1211,7 +1211,12 @@ async function voorafGraafVoor(tegels, instel, meld, signal, soort = 'ab') {
 // een groot Natura 2000-gebied is dan bijna alles natuur en weegt de ondergrond weer zwaarder.
 // Ronde 5: bij A naar B (ook de dagen van een tocht) kiezen tussen kandidaten zwaarder tegen drukke wegen (1,5 in
 // plaats van KIES_DRUK 0,5); in de kosten zwaarder (2 in plaats van 1,5) maakte de ratel rood.
-let omgeving = { ruim: false, druk: 1.5, kiesDrukAb: 1.5, rondje: { natuur: 0.85, bebouwd: 1.3, kiesNatuur: 0.5, kiesBebouwd: 0.5 }, ab: { natuur: 1, bebouwd: 1, kiesNatuur: 0, kiesBebouwd: 0 } }
+// Ronde 8: een fout in metOmgeving (de bbox overschaduwde de weging w) zorgde dat kiesNatuur en kiesBebouwd nooit
+// meetelden; de winst van ronde 2 kwam dus alleen uit de kosten. Na het herstel nagemeten op de vaste set (rondjes,
+// oefen): 0,5/0,5 71,5 → 71,2, 1/1 71,1, alleen natuur 0,5 71,4, alleen bebouwd 0,5 71,2, ruim raster zoom 13 71,2;
+// bij A naar B kiesNatuur 1: etappes 56,0 → 55,9. Geen winst, dus kiezen op natuur en bebouwing staat uit (0) en de
+// routes zijn dezelfde als in ronde 7. De knoppen blijven, nu ze echt werken, voor een volgende ronde.
+let omgeving = { ruim: false, druk: 1.5, kiesDrukAb: 1.5, rondje: { natuur: 0.85, bebouwd: 1.3, kiesNatuur: 0, kiesBebouwd: 0 }, ab: { natuur: 1, bebouwd: 1, kiesNatuur: 0, kiesBebouwd: 0 } }
 /** De weging voor een soort route ('rondje' of 'ab'), of null als de weging uit staat. */
 function weging(soort) {
   if (!omgeving) return null
@@ -1334,17 +1339,19 @@ async function metOmgeving(g, signal, soort = 'ab') {
   const vlakNodig = w.natuur !== 1 || w.bebouwd !== 1 || !!w.kiesNatuur || !!w.kiesBebouwd
   let og = null
   if (vlakNodig) {
-    let [z, w, n, o] = [90, 180, -90, -180]
+    // (de omhullende heette eerst [z, w, n, o]: die w overschaduwde de weging, zodat het raster de westgrens als
+    // weging bewaarde en kiesNatuur en kiesBebouwd bij het kiezen nooit meetelden; gevonden in ronde 8)
+    let [zuid, west, noord, oost] = [90, 180, -90, -180]
     for (let i = 0; i < g.n; i++) {
-      if (g.lat[i] < z) z = g.lat[i]
-      if (g.lat[i] > n) n = g.lat[i]
-      if (g.lon[i] < w) w = g.lon[i]
-      if (g.lon[i] > o) o = g.lon[i]
+      if (g.lat[i] < zuid) zuid = g.lat[i]
+      if (g.lat[i] > noord) noord = g.lat[i]
+      if (g.lon[i] < west) west = g.lon[i]
+      if (g.lon[i] > oost) oost = g.lon[i]
     }
     let raster = null
     try {
       // ruim: natuur zoals de meetlat die telt (zie hierboven; staat uit)
-      raster = await natuurRaster([z, w, n, o], (zz, x, y) => natuurTegel(zz, x, y, signal), { ruim: !!omgeving?.ruim, zoom: omgeving?.rasterZoom || 12 })
+      raster = await natuurRaster([zuid, west, noord, oost], (zz, x, y) => natuurTegel(zz, x, y, signal), { ruim: !!omgeving?.ruim, zoom: omgeving?.rasterZoom || 12 })
     } catch (fout) {
       if (afgebroken(fout)) throw fout
     }

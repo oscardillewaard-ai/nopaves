@@ -500,3 +500,26 @@ zelf. Nu: per procent asfaltstraat 1 punt aftrek (op de schaal van het aandeel o
 Ratel groen, Brabant-poort goed, kernset ongewijzigd voor de rondjes. Kleine maar consistente winst op de vaste set;
 op de verkenner gemengd (gemiddeld iets beter, slechtste 10% iets slechter, raakpunten 33 naar 37). `KSTR=0` zet het
 uit.
+
+### Ronde 8: een fout gevonden, kiezen op natuur telde nooit mee
+
+Bij het uitproberen van kiezen op natuur voor A naar B gaven 0,5, 1,5 en 3 precies dezelfde routes. Oorzaak: in
+`metOmgeving` (bronnen.js) heette de omhullende van de graaf `[z, w, n, o]`, en die `w` overschaduwde de weging. Het
+raster bewaarde zo de westgrens als weging, en `omgevingPunten` gaf altijd 0. Kiezen op natuur en bebouwing
+(`kiesNatuur`, `kiesBebouwd`) telde dus sinds ronde 2 nooit mee, ook niet bij rondjes: de winst van ronde 2 kwam
+helemaal uit de kosten (natuur 0,85 en bebouwing 1,3 per meter). Hersteld door de omhullende anders te noemen.
+
+Daarna nagemeten wat de knoppen nu echt doen (vaste set, oefen-rondjes 116, voor = ronde 7: 71,5 / slechtste 10% 28,1):
+
+| Variant | gemiddeld | slechtste 10% |
+|---|---:|---:|
+| natuur 0,5 en bebouwing 0,5 (de stand die er stond) | 71,2 | 27,1 |
+| natuur 1 en bebouwing 1 | 71,1 | 27,1 |
+| alleen natuur 0,5 | 71,4 | 27,9 |
+| alleen bebouwing 0,5 | 71,2 | 27,1 |
+| 0,5 / 0,5 met het ruime raster op zoom 13 | 71,2 | 27,0 |
+| A naar B kiesNatuur 1 (oefen-etappes 55, voor 56,0) | 55,9 | 22,8 |
+
+Geen enkele variant wint: de kosten sturen al naar de natuur, en extra kiezen op natuur ruilt vooral drukke weg in
+(druk per rondje 0,31 naar 0,32 tot 0,35 km). Dus staan beide op 0, en zijn de routes precies die van ronde 7
+(vaste set: 0 van 221 veranderd, ratel groen). De knoppen werken nu wel, voor een volgend idee.
