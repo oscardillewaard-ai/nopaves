@@ -12,6 +12,10 @@ const STAP_M = 50
 // ook boerenland en dorpen; daar telt alleen het bos, de heide of het natuurreservaat erbinnen. Ook niet de
 // landgoederen van de Natuurschoonwet: daar telt het bos (landbedekking).
 export const NATUURGEBIED = new Set(['nature_reserve', 'protected_area', 'wildlife_refuge'])
+// De ruime maat (routekwaliteitslus): ook Natura 2000, het Natuurnetwerk, nationale parken en 'conservation' tellen,
+// maar een gebied alleen waar geen boerenland, gewoon gras of bebouwing ligt. Zo telt open duin zonder eigen
+// landbedekking in de tegels (Noordhollands Duinreservaat) mee, en een Vogelrichtlijngebied over weilanden niet.
+export const RUIM_GEBIED = new Set([...NATUURGEBIED, 'Natura 2000-gebied', 'Natura 2000', 'conservation', 'national_park', 'Natuurnetwerk Nederland', 'Natuurnetwerk Nederland (NNN)'])
 
 /** Tegel (x, y) op zoom z van een punt. */
 export function tegel([lat, lon], z = NATUUR_ZOOM) {
@@ -68,7 +72,7 @@ const omhulling = (ringen) => {
  *  - gebieden: namen van de natuurgebieden waar de route door gaat, langste eerst; gebiedKm: km per gebied
  * @param {(z: number, x: number, y: number) => Promise<Array|null>} haalTegel
  */
-export async function natuurLangs(coords, haalTegel, { zoom = NATUUR_ZOOM } = {}) {
+export async function natuurLangs(coords, haalTegel, { zoom = NATUUR_ZOOM, ruim = false } = {}) {
   const pts = monsters(coords)
   if (!pts.length) return null
   const perTegel = new Map()
@@ -96,6 +100,8 @@ export async function natuurLangs(coords, haalTegel, { zoom = NATUUR_ZOOM } = {}
     const lijst = vlakken.filter((v) => (v.type === 'park' && NATUURGEBIED.has(v.klasse)) || v.type === 'natuurvlak').map((v) => ({ ...v, bb: omhulling(v.ringen) }))
     const bebouwd = vlakken.filter((v) => v.type === 'bebouwd').map((v) => ({ ...v, bb: omhulling(v.ringen) }))
     const raakt = (p, v) => !(p[0] < v.bb[0] || p[0] > v.bb[2] || p[1] < v.bb[1] || p[1] > v.bb[3]) && inVlak(p, v.ringen)
+    const ruimPark = ruim ? vlakken.filter((v) => v.type === 'park' && RUIM_GEBIED.has(v.klasse)).map((v) => ({ ...v, bb: omhulling(v.ringen) })) : []
+    const landbouw = ruim ? vlakken.filter((v) => v.type === 'landbouw').map((v) => ({ ...v, bb: omhulling(v.ringen) })) : []
     for (const p of t.pts) {
       let natuur = false
       let park = null
@@ -103,6 +109,11 @@ export async function natuurLangs(coords, haalTegel, { zoom = NATUUR_ZOOM } = {}
         if (!raakt(p, v)) continue
         natuur = true
         if (v.type === 'park') { park = v; break }
+      }
+      if (ruim) {
+        const vlak = lijst.some((v) => v.type === 'natuurvlak' && raakt(p, v))
+        const gebied = !!park || ruimPark.some((v) => raakt(p, v))
+        natuur = vlak || (gebied && !landbouw.some((v) => raakt(p, v)) && !bebouwd.some((v) => raakt(p, v)))
       }
       if (natuur) inNatuur++
       else if (bebouwd.some((v) => raakt(p, v))) inBebouwd++

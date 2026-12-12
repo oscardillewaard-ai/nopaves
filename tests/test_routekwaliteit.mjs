@@ -154,3 +154,18 @@ test('keurstapel: losse routes vooral uit het grijze midden, zonder tochten, vas
 test('keurstapel: cijfers in procenten en hele kilometers met één decimaal', () => {
   assert.deepEqual(keurCijfers({ km: 12.345, natuur: 0.456, verhard: 0.2, drukKm: 0.04, score: 61.6 }), { km: 12.3, natuur: 46, onverhard: 80, drukKm: 0, score: 62 })
 })
+
+// --- de ruime natuurmaat (meetlat) ---
+import { natuurLangs } from '../public/kamperen/natuur.js'
+
+test('ruime natuurmaat: open duin in een Natura 2000-gebied telt, een natuurgebied over weilanden niet', async () => {
+  const vierkant = (z, w, n, o) => [[[z, w], [z, o], [n, o], [n, w], [z, w]].map(([lat, lon]) => ({ lat, lon }))]
+  const gebied = { type: 'park', klasse: 'Natura 2000-gebied', naam: 'Duin', ringen: vierkant(52.0, 4.0, 52.1, 4.1) }
+  const wei = { type: 'landbouw', klasse: 'meadow', ringen: vierkant(52.0, 4.05, 52.1, 4.1) }
+  const lijn = Array.from({ length: 21 }, (_, i) => [52.05, 4.0 + i * 0.005]) // west de helft duin, oost de helft wei
+  const haal = async () => [gebied, wei]
+  const smal = await natuurLangs(lijn, haal, { zoom: 14 })
+  const ruim = await natuurLangs(lijn, haal, { zoom: 14, ruim: true })
+  assert.equal(smal.natuur, 0) // 'Natura 2000-gebied' telde niet
+  assert.ok(ruim.natuur > 0.4 && ruim.natuur < 0.6, `ruim ${ruim.natuur}`)
+})

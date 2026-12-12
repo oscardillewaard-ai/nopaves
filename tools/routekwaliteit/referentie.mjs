@@ -21,7 +21,7 @@ import path from 'node:path'
 import * as Geo from '../../public/kamperen/geo.js'
 import * as Q from '../../public/kamperen/kwaliteit.js'
 import { natuurRaster, natuurLangs } from '../../public/kamperen/natuur.js'
-import { MEET_ZOOM } from './score.mjs'
+import { MEET, MEET_NAAM } from './score.mjs'
 import { compactStukken } from './draai.mjs'
 import { zonderUitstulping } from '../../public/kamperen/planner.js'
 
@@ -86,7 +86,7 @@ export async function referentie(g, eigen, { routeer, haalTegel, dekt = null }) 
   const dLo = straal / (111320 * Math.cos((midden[0] * Math.PI) / 180))
   const raster = await natuurRaster([midden[0] - dLa, midden[1] - dLo, midden[0] + dLa, midden[1] + dLo], haalTegel)
   const beste = { natuur: eigen.natuur ?? 0, km: eigen.km, via: null, eigen: true }
-  if (!raster) return { ...beste, zoom: MEET_ZOOM, kandidaten: 0, geldig: 0, onvolledig: true }
+  if (!raster) return { ...beste, maat: MEET_NAAM, kandidaten: 0, geldig: 0, onvolledig: true }
   // een rondje: tussenpunten op een ring rond de start (een driehoek S-P-Q-S van ±0,8 × de gevraagde lengte)
   const binnen = rondje
     ? (p) => { const d = Geo.afstand(p, A); return d > g.km * 1000 * 0.08 && d < g.km * 1000 * 0.4 }
@@ -131,13 +131,13 @@ export async function referentie(g, eigen, { routeer, haalTegel, dekt = null }) 
     const r = Q.rapport(route, { van: A, naar: B, via: reeks.slice(1, -1), rondje })
     if (!geldig(r, { soort: g.soort, routeKm: eigen.km, hemelsKm: hemels / 1000, rondjeKm: g.km, doelKm: g.doelKm, drukKm: eigen.drukKm ?? 0 })) { afgewezen.push(waarom(r, g, eigen, hemels)); continue }
     aantalGeldig++
-    const nat = await natuurLangs(route.coords, haalTegel, { zoom: MEET_ZOOM })
+    const nat = await natuurLangs(route.coords, haalTegel, MEET)
     if (nat && nat.compleet && nat.natuur > beste.natuur) {
       Object.assign(beste, { natuur: +nat.natuur.toFixed(3), km: +r.loopKm.toFixed(2), via: reeks.slice(1, -1), eigen: false, verhard: r.verhard, drukKm: r.drukKm })
       lijn = { coords: route.coords.map(([a, b]) => [+a.toFixed(5), +b.toFixed(5)]), stukken: compactStukken(route.stukken) }
     }
   }
-  return { ...beste, zoom: MEET_ZOOM, kandidaten: Math.min(10, reeksen.length), geldig: aantalGeldig, afgewezen: [...new Set(afgewezen)], lijn }
+  return { ...beste, maat: MEET_NAAM, kandidaten: Math.min(10, reeksen.length), geldig: aantalGeldig, afgewezen: [...new Set(afgewezen)], lijn }
 }
 
 const isMain = import.meta.url === `file://${process.argv[1]}`
@@ -149,20 +149,20 @@ if (isMain) {
     for (const f of fs.readdirSync(map).filter((x) => /^referentie-\d+\.jsonl$/.test(x))) {
       for (const r of fs.readFileSync(path.join(map, f), 'utf8').split('\n').filter(Boolean)) { const o = JSON.parse(r); alles[o.id] = o.ref }
     }
-    // Referenties van vóór MEET_ZOOM (zoom 12) gelijk trekken: een eigen lijn opnieuw meten; viel de referentie samen
+    // Referenties gemeten met een oudere natuurmaat (zoom 12, of zonder de ruime maat) gelijk trekken: een eigen lijn opnieuw meten; viel de referentie samen
     // met de route zelf, dan natuur null (draai.mjs: natuurgat 0, de ratel bewaakt dan de natuur van de route zelf).
     const { natuurTegel } = await import('../../public/bronnen.js')
     let hermeten = 0
     for (const [id, ref] of Object.entries(alles)) {
-      if (ref.zoom === MEET_ZOOM) continue
+      if (ref.maat === MEET_NAAM) continue
       const lijnPad = path.join(map, 'lijnen', `${id}.json`)
       if (!ref.eigen && fs.existsSync(lijnPad)) {
-        const nat = await natuurLangs(JSON.parse(fs.readFileSync(lijnPad, 'utf8')).ref.coords, natuurTegel, { zoom: MEET_ZOOM })
-        alles[id] = { ...ref, natuur: nat && nat.compleet ? +nat.natuur.toFixed(3) : null, natuur12: ref.natuur, zoom: MEET_ZOOM }
+        const nat = await natuurLangs(JSON.parse(fs.readFileSync(lijnPad, 'utf8')).ref.coords, natuurTegel, MEET)
+        alles[id] = { ...ref, natuur: nat && nat.compleet ? +nat.natuur.toFixed(3) : null, natuurOud: ref.natuurOud ?? ref.natuur12 ?? ref.natuur, maat: MEET_NAAM }
         hermeten++
-      } else alles[id] = { ...ref, natuur: null, natuur12: ref.natuur, zoom: MEET_ZOOM }
+      } else alles[id] = { ...ref, natuur: null, natuurOud: ref.natuurOud ?? ref.natuur12 ?? ref.natuur, maat: MEET_NAAM }
     }
-    if (hermeten) console.log(`${hermeten} referentielijnen opnieuw gemeten op zoom ${MEET_ZOOM}`)
+    if (hermeten) console.log(`${hermeten} referentielijnen opnieuw gemeten (${MEET_NAAM})`)
     const m = JSON.parse(fs.readFileSync(new URL('../../public/graaf-nl/actueel.json', import.meta.url), 'utf8'))
     fs.writeFileSync(uit, JSON.stringify({ graaf: m.versie, gemaakt: new Date().toISOString().slice(0, 10), referenties: Object.fromEntries(Object.entries(alles).sort()) }))
     console.log(`${Object.keys(alles).length} referenties → ${uit}`)

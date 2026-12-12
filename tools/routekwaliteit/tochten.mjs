@@ -21,7 +21,7 @@ import { laadPlekken } from '../routecheck/plekken.mjs'
 import { maakRouteer } from '../../public/kamperen/koppeling.js'
 import { zetGraafSoort, natuurTegel } from '../../public/bronnen.js'
 import { natuurLangs } from '../../public/kamperen/natuur.js'
-import { gidsscore, VERSIE as SCORE_VERSIE, MEET_ZOOM } from './score.mjs'
+import { gidsscore, VERSIE as SCORE_VERSIE, MEET } from './score.mjs'
 
 export const MARGE = 3 // zoveel punten hoger voordat we een gekeurde tocht vervangen (geen ruis, wel echte winst)
 
@@ -80,7 +80,7 @@ if (isMain) {
       const def = { id: t.id, naam: t.id, doelKm, trip: { ...f.trip, etappes: [] }, nachtenVast: ids, viaVast: f.trip.etappes.map((e) => e.via || null) }
       try {
         const u = await planTocht(def, { plekken, routeer })
-        for (const d of u.dagen) if (d.route) d.route.natuur = await natuurLangs(d.route.coords, natuurTegel, { zoom: MEET_ZOOM })
+        for (const d of u.dagen) if (d.route) d.route.natuur = await natuurLangs(d.route.coords, natuurTegel, MEET)
         const b = beoordeelTocht(u)
         dagScores = b.rapporten.map((r, i) => (r ? gidsscore(r, { doelKm: u.dagen[i].doel || doelKm }).score : null))
         // een dag zonder route telt als fout: tochtScore en oordeelTocht slaan hem anders stil over

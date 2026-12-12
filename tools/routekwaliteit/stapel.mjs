@@ -8,7 +8,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { toeval } from './maakset.mjs'
-import { MEET_ZOOM } from './score.mjs'
+import { MEET } from './score.mjs'
 import { natuurLangs } from '../../public/kamperen/natuur.js'
 
 const pct = (x) => (x == null ? null : Math.round(x * 100))
@@ -62,7 +62,7 @@ if (isMain) {
     for (const l of lijnen) {
       for (const r of [l.eigen, l.ref]) {
         if (!r.coords) continue
-        const nat = await natuurLangs(r.coords, natuurTegel, { zoom: MEET_ZOOM })
+        const nat = await natuurLangs(r.coords, natuurTegel, MEET)
         if (nat && nat.compleet) r.natuur = nat.natuur
       }
     }

@@ -217,6 +217,11 @@ export function leesOsmTegel(bytes, x, y, idStart = 0, { zoom = TEGEL_ZOOM, lage
         // alleen met { natuur: true }: vlakken bos, heide, duin, moeras voor de natuurmaat (geen routegraaf)
         const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))
         if (ringen.length) uit.push({ type: 'natuurvlak', id: fid, klasse: p.subclass || p.class, ringen })
+      } else if (natuur && naam === 'landcover' && soort === 3 && (p.class === 'farmland' || p.class === 'grass')) {
+        // boerenland en gewoon gras (weiland, gazon): een natuurgebied dat over weilanden ligt (Vogelrichtlijn) is
+        // daar geen natuur; de ruime natuurmaat (natuur.js, { ruim: true }) gebruikt dit
+        const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))
+        if (ringen.length) uit.push({ type: 'landbouw', id: fid, klasse: p.subclass || p.class, ringen })
       } else if (natuur && naam === 'landuse' && soort === 3 && BEBOUWD.has(p.class)) {
         // en bebouwd gebied (woonwijk, bedrijventerrein): "zo weinig mogelijk bewoonde wereld"
         const ringen = stukken.filter((st) => st.length >= 4).map((st) => st.map(([gx, gy]) => naarLatLon(gx, gy)))

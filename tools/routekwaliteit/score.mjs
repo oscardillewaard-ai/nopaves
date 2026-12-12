@@ -11,6 +11,10 @@ export const VERSIE = 'gidsscore-v1'
 // heidevlakken weg: Bargerveen 10% tegen 23% op zoom 14, Solleveld 10% tegen 19% (gemeten 11 dec 2026). De meetlat
 // meet daarom op 14, het fijnste dat OpenFreeMap heeft. Alleen in de tools; de app zelf rekent nog op 12.
 export const MEET_ZOOM = 14
+// De opties voor natuurLangs in de meetlat: zoom 14 en de ruime maat (natuur.js RUIM_GEBIED; open duin in een
+// natuurgebied telt mee, een natuurgebied over weilanden niet). Gemeten 11 dec 2026 na de eerste keurstapel.
+export const MEET = { zoom: MEET_ZOOM, ruim: true }
+export const MEET_NAAM = `z${MEET_ZOOM}-ruim` // in referenties: met welke maat de natuur gemeten is
 
 // Elk deel: [gewicht, waarde waarbij het hele gewicht telt, waarde waarbij het nul is] (lineair ertussen).
 export const DELEN = Object.freeze({

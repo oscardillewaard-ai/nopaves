@@ -46,7 +46,7 @@ const RIJEN = [
   ['score10', 'Gidsscore (slechtste 10%)', (x) => getal(x)],
   ['natuur', 'Natuur (mediaan)', pct],
   ['inGebied', 'Etappe door het gebied zelf (mediaan)', pct],
-  ['natuurGat', 'Natuurgat: aanbod min route (mediaan)', pct],
+  ['natuurGat', 'Natuurgat: referentie (of aanbod) min route (mediaan)', pct],
   ['groteGaten', 'Gevallen met een natuurgat > 15%', (x) => String(x)],
   ['fouten', 'Gevallen met een fout (kwaliteit.js)', (x) => String(x)],
   ['brouter', 'Via BRouter', (x) => String(x)],
