@@ -550,7 +550,7 @@ ronde 8 en 9 allebei met de nieuwe meetlat (groen, 0 van 221 routes veranderd).
 
 Geprobeerd en niet gehouden: ook het raster van de router en de planner de wijken laten negeren (`WIJK=uit`). Vaste
 set neutraal (oefen-rondjes 72,1 → 72,1, 6 veranderd), verkenner-rondjes 59,2 → 59,1 (13 veranderd, 8 slechter, meer
-drukke weg bij Lemelerberg en Oisterwijk). In de router werkt de wijk blijkbaar als een ruwe maat voor "dicht bij het
+drukke weg, vooral bij rondjes aan de rand van een stad: Groote Wielen bij Leeuwarden, Eindhoven, Nijmegen). In de router werkt de wijk blijkbaar als een ruwe maat voor "dicht bij het
 dorp". Daarom telt `natuurRaster` wijken standaard nog wel mee; de routes van de router zijn ongewijzigd. Let op: de
 planner kiest nachten en varianten mede op het bebouwd-cijfer van `natuurLangs`; de kernset is daarmee nagerekend:
 ongewijzigd, Brabant-poort goed.
