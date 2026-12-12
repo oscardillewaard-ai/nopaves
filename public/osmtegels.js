@@ -191,6 +191,9 @@ export function leesOsmTegel(bytes, x, y, idStart = 0, { zoom = TEGEL_ZOOM, lage
         if (p.surface) t.surface = p.surface
         if (p.access) t.access = p.access
         if (p.foot) t.foot = p.foot
+        // fiets en mountainbike (ronde 13): alleen om te meten hoeveel van een route over een MTB-pad gaat
+        if (p.bicycle) t.bicycle = p.bicycle
+        if (p.mtb_scale != null) t['mtb:scale'] = String(p.mtb_scale)
         if (p.service) t.service = p.service
         if (p.brunnel === 'bridge') t.bridge = 'yes'
         if (p.brunnel === 'tunnel') t.tunnel = 'yes'

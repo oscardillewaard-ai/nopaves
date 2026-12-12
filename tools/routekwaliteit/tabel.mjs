@@ -30,6 +30,8 @@ export function cijfers(lijst) {
     score: mediaan(ok.map((u) => u.score)),
     score10: (() => { const s = ok.map((u) => u.score).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length * 0.1)] : null })(),
     natuur: mediaan(ok.map((u) => u.natuur)),
+    // ronde 13: over een mountainbikepad (mtb.mjs), alleen ter informatie
+    mtb: ok.filter((u) => u.mtbKm > 0.2).length,
     // plekken waar naar onze maatstaf geen goede onverharde route te maken is (natuuraanbod in de buurt < 10%) apart:
     // daar zegt een lage score iets over de plek, niet over de router (keurstapels, 12 dec)
     kansloos: ok.filter((u) => u.aanbod != null && u.aanbod < 0.1).length,
@@ -51,6 +53,7 @@ const RIJEN = [
   ['scoreMetAanbod', 'Gidsscore (mediaan) waar natuur in de buurt is (aanbod >= 10%)', (x) => getal(x)],
   ['kansloos', 'Plekken met bijna geen natuur in de buurt (aanbod < 10%)', (x) => String(x)],
   ['natuur', 'Natuur (mediaan)', pct],
+  ['mtb', 'Gevallen met meer dan 200 m mountainbikepad', (x) => String(x)],
   ['inGebied', 'Etappe door het gebied zelf (mediaan)', pct],
   ['natuurGat', 'Natuurgat: referentie (of aanbod) min route (mediaan)', pct],
   ['groteGaten', 'Gevallen met een natuurgat > 15%', (x) => String(x)],

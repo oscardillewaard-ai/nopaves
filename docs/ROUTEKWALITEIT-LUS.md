@@ -621,3 +621,24 @@ niet langer dan nodig; dat is mild maar niet fout.
 
 Idee van de thread over kaartlagen (PR 50, meting B): wandelroutes (lwn/rwn/nwn) als klein voordeel op zachte stukken.
 Vraagt een nieuwe graaf met de wandelrelaties als kenmerk; staat op de lijst voor als de grensstrook-graaf er is.
+
+### Ronde 13: meten hoeveel routes over een mountainbikepad gaan (nulmeting)
+
+Oscar zag bij de keurstapel een kronkelpad bij Wolfheze: in OpenStreetMap is dat MTB-singletrack (`highway=path`,
+`bicycle=designated`, `mtb:scale=1`, `foot=permissive`, deel van de MTB-route Arnhem); de route van vóór ronde 10 liep er
+volgens Overpass 5,2 km over, die van erna 1,7 km. De graaf van de router bewaart `bicycle` en `mtb:scale` niet
+(`tools/graaf/bron_pbf.py`, TAGS), dus de router ziet het verschil tussen een wandelpad en een MTB-pad niet.
+
+Nieuw: `tools/routekwaliteit/mtb.mjs` meet per route de km over een pad met `mtb:scale` dat voor de fiets is
+aangewezen en niet ook voor wandelaars, uit de kaarttegels (zoom 14, laag transportation, die velden heeft
+OpenFreeMap wel). Bij Wolfheze 4,1 en 1,7 km (de tegels vereenvoudigen iets). Veld `mtbKm` in de uitslag en een regel
+in de tabel; geen onderdeel van de gidsscore. `MTB=uit` slaat de meting over.
+
+| Nulmeting | routes met > 200 m MTB-pad | km samen |
+|---|---:|---:|
+| Vaste set (221) | 14 (oefen 7, controle 7) | 12,4 |
+| Verkenner r10 zonder tochten (93) | 5 | 4,6 |
+
+Vooral Veluwe, Sallandse Heuvelrug, Engbertsdijksvenen, Dwingelderveld. De thread van de grensstrook bouwt een graaf
+met deze kenmerken (`bicycle`, `mtb`, `mtb:scale`, `route_mtb`, `route_hiking_*`); daarop volgt de ronde die MTB-paden
+ontmoedigt.

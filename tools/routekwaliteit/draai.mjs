@@ -18,6 +18,7 @@ import { maakRouteer } from '../../public/kamperen/koppeling.js'
 import { zetGraafSoort, natuurTegel } from '../../public/bronnen.js'
 import { natuurLangs, natuurRaster, monsters } from '../../public/kamperen/natuur.js'
 import { omgevingUitEnv } from './omgeving.mjs'
+import { mtbKm } from './mtb.mjs'
 import { gidsscore, VERSIE as SCORE_VERSIE, MEET } from './score.mjs'
 import { inGebied } from './maakset.mjs'
 import { planTocht, beoordeelTocht } from '../routecheck/draai.mjs'
@@ -155,6 +156,7 @@ export async function draaiGeval(g, { routeer, ringen, ref = null }) {
     natuurGat: r.natuur == null ? null : ref ? (ref.natuur == null ? 0 : +(ref.natuur - r.natuur).toFixed(3)) : aanbod == null ? null : +(aanbod - r.natuur).toFixed(3),
     gatBron: ref ? 'referentie' : 'aanbod',
     park: r.park, bebouwd: r.bebouwd, verhard: r.verhard, straten: r.straten, drukKm: r.drukKm,
+    mtbKm: process.env.MTB === 'uit' ? null : await mtbKm(route.coords),
     omweg: r.omwegFactor, omwegVermijdbaar: r.omwegVermijdbaar, kortKm: kortKm == null ? null : +kortKm.toFixed(2), uitstulpingM: r.uitstulpingen.reduce((a, u) => Math.max(a, u.lengteM), 0), raakpunten: Q.raakpunten(route.coords),
     inGebied: deelInGebied(route.coords, ringen),
     natuurCompleet: route.natuur ? route.natuur.compleet : false,
