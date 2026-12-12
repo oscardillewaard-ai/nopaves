@@ -95,6 +95,40 @@ jobs:
             node tools/fase0/poly.mjs ~/osm/poly/$p.poly uit/grens/$p
           done
 
+      # Grensstrook (docs/GRENSSTROOK.md): de blokken tot STROOK_KM over de grens, met OSM uit België, Noordrijn-
+      # Westfalen en Nedersaksen (Geofabrik, anders openstreetmap.fr) plus het NL-extract voor de randblokken, als
+      # dertiende "provincie". Geen BGT en geen AHN over de grens: daar oordeelt de bouw alleen op OSM.
+      - name: Grensstrook (België en Duitsland)
+        env:
+          STROOK_KM: '10'
+        run: |
+          mkdir -p ~/osm/buiten uit/grens/grensstrook
+          haal() { # haal <pad bij Geofabrik> <pad bij openstreetmap.fr> <doel>
+            for URL in "https://download.geofabrik.de/europe/$1" "https://download.openstreetmap.fr/$2"; do
+              if curl -fsSL --retry 3 --retry-delay 30 --retry-all-errors --max-redirs 10 -o "$3" "$URL"; then echo "$URL" >> uit/grens/bron.txt; return 0; fi
+              echo "::warning::$URL niet bereikbaar, volgende bron"
+            done
+            echo "::error::$(basename "$3") niet te halen"; return 1
+          }
+          for L in belgium:belgium germany/nordrhein-westfalen:germany/nordrhein-westfalen germany/niedersachsen:germany/niedersachsen; do
+            G=${L%%:*}; F=${L##*:}; N=$(basename "$G")
+            haal "$G.poly" "polygons/europe/$F.poly" ~/osm/buiten/$N.poly
+            haal "$G-latest.osm.pbf" "extracts/europe/$F-latest.osm.pbf" ~/osm/buiten/$N.osm.pbf
+          done
+          ls -l ~/osm/buiten
+          node tools/graaf/grensstrook.mjs --provincies ~/osm/poly --km $STROOK_KM --uit uit/grens/grensstrook ~/osm/buiten/*.poly
+          # dezelfde strook uit elk extract (hele wegen), samen, en per object de nieuwste versie (time-filter): de
+          # extracten kunnen van een ander moment zijn, en merge houdt dan beide versies
+          for N in nl belgium nordrhein-westfalen niedersachsen; do
+            BRON=~/osm/buiten/$N.osm.pbf; [ "$N" = nl ] && BRON=~/osm/nl.osm.pbf
+            osmium extract --overwrite --strategy complete_ways -p uit/grens/grensstrook/strook.poly -o ~/osm/buiten/strook-$N.osm.pbf "$BRON"
+          done
+          osmium merge --overwrite -o ~/osm/buiten/strook-samen.osm.pbf ~/osm/buiten/strook-*.osm.pbf
+          mkdir -p ~/osm/prov
+          osmium time-filter --overwrite -o ~/osm/prov/grensstrook.osm.pbf ~/osm/buiten/strook-samen.osm.pbf
+          osmium fileinfo -e ~/osm/prov/grensstrook.osm.pbf | grep -E "Number of (nodes|ways)|Largest" || true
+          rm -f ~/osm/buiten/*.osm.pbf
+
       - name: POI-lagen en blokken met een weg (A3, uit het hele NL-extract)
         run: |
           # voorfilter met osmium (zelfde uitkomst, poi_pbf.py hoeft dan niet alle knooppunten van NL te onthouden)
@@ -145,7 +179,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provincie: [drenthe, flevoland, friesland, gelderland, groningen, limburg, noord-brabant, noord-holland, overijssel, utrecht, zeeland, zuid-holland]
+        provincie: [drenthe, flevoland, friesland, gelderland, groningen, limburg, noord-brabant, noord-holland, overijssel, utrecht, zeeland, zuid-holland, grensstrook]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

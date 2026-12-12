@@ -31,7 +31,9 @@ const BGT_URL = 'https://api.pdok.nl/kadaster/bgt/ogc/v1/tiles/NetherlandsRDNewQ
 export function laadRegio(pad = path.join(HIER, 'regio.json')) {
   const r = JSON.parse(fs.readFileSync(pad, 'utf8'))
   r.blokken = []
-  for (let x = r.blokken_x[0]; x <= r.blokken_x[1]; x++) for (let y = r.blokken_y[0]; y <= r.blokken_y[1]; y++) r.blokken.push([x, y])
+  // een losse lijst (grensstrook.mjs: een strook langs de grens past niet in een rechthoek), anders de rechthoek
+  if (r.blokken_lijst) r.blokken = r.blokken_lijst.map(([x, y]) => [x, y])
+  else for (let x = r.blokken_x[0]; x <= r.blokken_x[1]; x++) for (let y = r.blokken_y[0]; y <= r.blokken_y[1]; y++) r.blokken.push([x, y])
   return r
 }
 
@@ -425,7 +427,7 @@ async function hoofd() {
   const som = (k) => lijst.reduce((t, b) => t + b[k], 0)
   const manifest = {
     formaat: 'NPG1', versie, datum, gebouwd: new Date().toISOString(),
-    regio: { naam: regio.naam, zoom: regio.zoom, bbox: regio.bbox_lonlat, blokken_x: regio.blokken_x, blokken_y: regio.blokken_y },
+    regio: { naam: regio.naam, zoom: regio.zoom, bbox: regio.bbox_lonlat, blokken_x: regio.blokken_x, blokken_y: regio.blokken_y, ...(regio.strookKm ? { strookKm: regio.strookKm } : {}) },
     bronnen: [
       { soort: 'osm', ...info },
       bgtMap

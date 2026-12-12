@@ -16,7 +16,10 @@
 //      marge over de landsgrens), buiten alle provinciegrenzen, en waarin het NL-extract geen enkele weg heeft
 //      (wegtegels.py). Zo ziet de app de Noordzee en de Waddenzee als gedekt en leeg; een blok met een weg buiten
 //      de provincies is land in België of Duitsland, en daar valt de app terecht terug op de kaarttegels;
-//   5. de POI-lagen (met --poi, tools/graaf/poi_pbf.py) gaan mee in <versie>/poi/ en in het manifest (veld poi).
+//   5. de POI-lagen (met --poi, tools/graaf/poi_pbf.py) gaan mee in <versie>/poi/ en in het manifest (veld poi);
+//   6. een grensstrook (grensstrook.mjs, een map zoals een provincie, met regio.strookKm in het manifest) gaat mee
+//      als dertiende "provincie": haar blokken vullen de randblokken aan en komen erbij (manifestveld grensstrook).
+//      Een leeg strookblok buiten de provincies valt weg (zoals elk leeg blok buiten NL); de zeeblokken blijven.
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -280,11 +283,14 @@ export function voegSamen(provincies, versie, gebieden = null, { land = null, we
   const ys = lijst.map((b) => b.y)
   const bbox = provincies.reduce((a, p) => { const q = p.manifest.regio.bbox; return [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[2]), Math.max(a[3], q[3])] }, [Infinity, Infinity, -Infinity, -Infinity])
   const som = (k) => lijst.reduce((t, b) => t + b[k], 0)
-  const eerste = provincies[0].manifest
+  const eerste = (provincies.find((p) => !p.manifest.regio.strookKm) || provincies[0]).manifest
+  const strook = provincies.find((p) => p.manifest.regio.strookKm)
   const manifest = {
     formaat: 'NPG1', versie, datum: new Date().toISOString().slice(0, 10), gebouwd: new Date().toISOString(),
     regio: { naam: 'nederland', zoom: 12, bbox, blokken_x: [Math.min(...xs), Math.max(...xs)], blokken_y: [Math.min(...ys), Math.max(...ys)] },
     bronnen: eerste.bronnen,
+    // de grensstrook (grensstrook.mjs): blokken net over de grens, alleen uit OSM (geen BGT of AHN in België en Duitsland)
+    ...(strook ? { grensstrook: { km: strook.manifest.regio.strookKm, blokken: strook.blokken.length, wegstukken: strook.manifest.totaal.wegstukken, osm: strook.manifest.bronnen.find((b) => b.soort === 'osm') || null } } : {}),
     provincies: provincies.map((p) => ({ naam: p.manifest.regio.naam, versie: p.manifest.versie, blokken: p.blokken.length, wegstukken: p.manifest.totaal.wegstukken, bouwtijdSeconden: p.manifest.bouwtijdSeconden })),
     totaal: { blokken: lijst.length, ruw: som('ruw'), gz: som('gz'), knopen: som('knopen'), wegstukken: som('wegstukken'), randblokken: lijst.filter((b) => b.bronnen > 1).length, leeg: lijst.filter((b) => b.wegstukken === 0 && b.pois === 0).length, zee: zee.size },
     blokken: lijst,
