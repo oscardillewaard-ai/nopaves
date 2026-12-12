@@ -5,6 +5,10 @@ Alle noemenswaardige wijzigingen aan Paadjes (tot december 2026 Nopav.es), in ge
 
 ## Komt eraan: Paadjes
 
+- **De eigen router rekent nu ook over de grens.** De kaart van de router loopt tot zo'n 10 km België en Duitsland
+  in. Routes bij de grens (Zuid-Limburg, Twente, de Achterhoek, Zeeuws-Vlaanderen) hoeven daardoor niet meer via
+  BRouter, en kunnen een mooi pad net over de grens pakken. Over de grens kent de app de ondergrond alleen uit
+  OpenStreetMap, en het hoogteprofiel is daar nog een rechte lijn.
 - **Nopav.es heet nu Paadjes.** Zelfde app, nieuwe naam en een nieuw logo: één kronkelend paadje. Je bewaarde
   routes, instellingen, je tocht en offline tochten gaan vanzelf mee, en oude links blijven werken.
 - **Zes thema's**: Veldboek en Bos zoals je ze kent, Heide en Duin, Tent (rood licht, zodat je 's nachts je
