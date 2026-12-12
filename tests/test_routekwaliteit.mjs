@@ -224,3 +224,14 @@ test('natuurRaster met water: zee telt als water, niet als natuur', async () => 
   const zonder = await natuurRaster([53.05, 5.1, 53.15, 5.3], async () => [wad, zee])
   assert.equal(zonder.soort([53.15, 5.2]), 'natuur') // zoals de app het kent: ongewijzigd
 })
+
+// --- ronde 7: aandeel asfaltstraat in een traject ---
+import { stratenAandeel } from '../public/bronnen.js'
+
+test('stratenAandeel: woonstraat telt, onverharde landweg en bospad niet', () => {
+  const coords = [[5, 52], [5.001, 52], [5.002, 52], [5.003, 52], [5.004, 52]]
+  const segs = [[0, 1, 'highway=residential'], [1, 2, 'highway=unclassified surface=gravel'], [2, 4, 'highway=path']]
+  const a = stratenAandeel({ coords, segs })
+  assert.ok(Math.abs(a - 0.25) < 0.01, `aandeel ${a}`)
+  assert.equal(stratenAandeel({ coords: [], segs: [] }), 0)
+})

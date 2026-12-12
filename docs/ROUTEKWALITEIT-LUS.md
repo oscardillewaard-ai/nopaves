@@ -481,3 +481,22 @@ Vier pogingen, alle vier teruggedraaid. Wat ze leerden:
 Ook gemeten: de 5 oefen-etappes die via BRouter gaan, liggen allemaal bij de grens. Met de Nopave-router geforceerd
 lukken ze alle vijf (geen fout), maar 3 van de 5 scoren lager (BRouter loopt door Duitsland of België). Echt
 onafhankelijk worden daar vraagt een graaf met een grensstrook, niet een andere weging.
+
+### Ronde 7: rondjes kiezen ook tegen asfaltstraten
+
+Nieuwe verkenner: seed r07-20261212, 110 gevallen (56 rondjes, 42 etappes, 12 tochten). Gevonden (oefenset): bij rondjes
+kost bebouwing gemiddeld 5,9 punten, en de gids telt daarin ook straten mee (woonstraat, landweg met asfalt:
+`kwaliteit.js`). De keuze tussen kandidaat-rondjes keek alleen naar het bebouwde vlak op de kaart, niet naar de weg
+zelf. Nu: per procent asfaltstraat 1 punt aftrek (op de schaal van het aandeel onverhard). Gemeten 0,3 / 0,6 / 1,0 /
+1,5 op de oefen-rondjes; 1,0 gekozen (de slechtste 10% het best, 1,5 gaf meer drukke weg).
+
+| Maat | voor | na |
+|---|---:|---:|
+| Vaste set, oefen-rondjes (116): gemiddeld / slechtste 10% | 71,1 / 27,6 | 71,5 / 28,1 |
+| Vaste set: oefen-mediaan / slechtste 10% (alle 171) | 72,1 / 29,6 | 72,1 / 29,8 |
+| Verkenner-rondjes (56): gemiddeld / slechtste 10% | 63,6 / 29,9 | 63,8 / 29,5 |
+| Verkenner-rondjes: aandeel straat | 10,8% | 10,3% |
+
+Ratel groen, Brabant-poort goed, kernset ongewijzigd voor de rondjes. Kleine maar consistente winst op de vaste set;
+op de verkenner gemengd (gemiddeld iets beter, slechtste 10% iets slechter, raakpunten 33 naar 37). `KSTR=0` zet het
+uit.

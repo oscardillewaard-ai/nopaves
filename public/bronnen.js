@@ -1293,6 +1293,29 @@ function raakAftrek(traject) {
   return a
 }
 
+// Ronde 7: straten (verharde wegen voor auto's: woonstraat, landweg met asfalt; zoals kwaliteit.js ze telt) tellen in
+// de gids mee als bebouwing. Een rondje kiest nu ook tegen het aandeel straat.
+const STRAAT_WEG = /(?:^|\s)highway=(?:residential|unclassified|living_street|service|road)(?:\s|$)/
+const ONVERHARD_TAG = /(?:^|\s)surface=(?:unpaved|gravel|fine_gravel|dirt|earth|grass|sand|ground|compacted|mud|woodchips)(?:\s|$)/
+let kiesStraten = 1
+export function zetKiesStraten(w) {
+  kiesStraten = w
+}
+/** Aandeel van een traject (G.maakTraject) over straten, op lengte. */
+export function stratenAandeel(traject) {
+  const c = traject && traject.coords
+  if (!c || c.length < 2) return 0
+  let tot = 0
+  let str = 0
+  for (const [van, totI, tag] of traject.segs || []) {
+    let l = 0
+    for (let i = van + 1; i <= totI && i < c.length; i++) l += Math.hypot((c[i][1] - c[i - 1][1]) * 111320, (c[i][0] - c[i - 1][0]) * 68000)
+    tot += l
+    if (STRAAT_WEG.test(tag || '') && !ONVERHARD_TAG.test(tag || '')) str += l
+  }
+  return tot ? str / tot : 0
+}
+
 /** Punten voor de omgeving bij het kiezen tussen kandidaten (0 zonder raster). */
 export function omgevingPunten(omg) {
   if (!omg || !omg.w) return 0
@@ -1549,7 +1572,7 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
         for (const r of z.rondjes) {
           const traject = G.maakTraject(g, r.knopen, r.segs, [start, ...r.via.map((v) => [g.lat[v], g.lon[v]]), start])
           const an = await analyseerRoute(traject, null)
-          const sc = waardering(an, instel, 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - 3 * Math.max(0, Math.abs(an.lengte - doel) / doel - 0.1)
+          const sc = waardering(an, instel, 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - kiesStraten * stratenAandeel(traject) - 3 * Math.max(0, Math.abs(an.lengte - doel) / doel - 0.1)
           if (!beste || sc > beste.sc) beste = { sc, traject, an, knopen: r.knopen, segs: r.segs }
         }
         instel.voorlopig(beste, g)
@@ -1560,7 +1583,7 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
         const traject = G.maakTraject(g, r.knopen, r.segs, [start, ...r.via.map((v) => [g.lat[v], g.lon[v]]), start])
         const an = await analyseerRoute(traject, bgt)
         const af = Math.abs(an.lengte - doel) / doel
-        uit.push({ traject, an, lengte: an.lengte, knopen: r.knopen, segs: r.segs, score: waardering(an, instel, bgt ? 'eind' : 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - 3 * Math.max(0, af - 0.1) })
+        uit.push({ traject, an, lengte: an.lengte, knopen: r.knopen, segs: r.segs, score: waardering(an, instel, bgt ? 'eind' : 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - kiesStraten * stratenAandeel(traject) - 3 * Math.max(0, af - 0.1) })
       }
       return uit
     },
