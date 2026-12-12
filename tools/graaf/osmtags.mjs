@@ -13,7 +13,7 @@ const DOOR = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', '
 const MINOR = new Set(['residential', 'living_street', 'unclassified', 'road'])
 const SERVICE = new Set(['spur', 'yard', 'siding', 'crossover', 'driveway', 'alley', 'parking_aisle'])
 
-/** {highway, surface, access, foot, service, bridge, tunnel, layer} zoals uit de tegels, of null (geen weg voor ons). */
+/** {highway, surface, access, foot, service, bridge, tunnel, layer} zoals uit de tegels, plus de kenmerken (KENMERK), of null (geen weg voor ons). */
 export function tagsVanOsm(o) {
   if (o.natural === 'beach' && !o.highway) return { natural: 'beach' }
   let h = o.highway
@@ -31,8 +31,13 @@ export function tagsVanOsm(o) {
   if (o.bridge && o.bridge !== 'no') t.bridge = 'yes'
   else if (o.tunnel && o.tunnel !== 'no') t.tunnel = 'yes'
   if (o.layer && o.layer !== '0' && /^-?\d+$/.test(o.layer)) t.layer = String(Number(o.layer))
+  // kenmerken voor later (niet in de kaarttegels, en de kosten kijken er niet naar): fiets en MTB, en of de weg in
+  // een wandel- of MTB-route ligt (bron_pbf.py leest de route-relaties)
+  for (const k of KENMERK) if (o[k]) t[k] = o[k]
   return t
 }
+
+const KENMERK = ['bicycle', 'mtb', 'mtb:scale', 'route_hiking_lwn', 'route_hiking_rwn', 'route_hiking_nwn', 'route_hiking_iwn', 'route_mtb']
 
 /**
  * Een veerpont (bron_pbf.py: route=ferry als highway=ferry). Niet in de kaarttegels (de app leest daar alleen

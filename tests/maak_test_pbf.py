@@ -84,6 +84,14 @@ relaties.append(Relation(id=300, members=[('w', 121, 'outer'), ('w', 122, 'inner
                          tags={'type': 'multipolygon', 'tourism': 'camp_site', 'name': 'Kampeerrelatie', 'url': 'https://relatie.example', 'group_only': 'yes'}))
 knoop(219, 52.0150, 4.3600)
 knoop(220, 52.0170, 4.3620)
+# MTB-singletrack (zoals bij Wolfheze) in een MTB-route, en pad West in een LAW (wandelroute, nwn) en een streekpad (rwn)
+knoop(51, 52.020, 4.3012)
+knoop(52, 52.021, 4.3018)
+way(111, [51, 52], highway='path', bicycle='designated', mtb='yes', foot='permissive', **t(mtb__scale='1'))
+relaties.append(Relation(id=310, members=[('w', 111, '')], tags={'type': 'route', 'route': 'mtb', 'name': 'MTB-route Test'}))
+relaties.append(Relation(id=311, members=[('w', 100, '')], tags={'type': 'route', 'route': 'hiking', 'network': 'nwn', 'name': 'LAW Test'}))
+relaties.append(Relation(id=312, members=[('w', 100, ''), ('w', 101, '')], tags={'type': 'route', 'route': 'foot', 'network': 'rwn'}))
+relaties.append(Relation(id=313, members=[('w', 101, '')], tags={'type': 'route', 'route': 'bicycle', 'network': 'lcn'}))  # geen wandelroute
 relaties.append(Relation(id=301, members=[('n', 219, 'entrance'), ('n', 220, '')], tags={'type': 'site', 'tourism': 'camp_site', 'name': 'Siteplek'}))
 
 # ---------- drinkwater ----------

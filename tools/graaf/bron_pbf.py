@@ -11,13 +11,19 @@ ruw mee; bouw.mjs brengt ze terug tot wat de app uit de kaarttegels kent (osmtag
 Veerponten (route=ferry-ways) gaan mee als weg met de synthetische tag highway=ferry, als voetgangers mee
 mogen (zelfde regel als kern.js alleenMetKaartje: niet foot=no/private, en niet access=no/private zonder
 foot=yes/designated/permissive). Zo komen ze in de graaf (kosten: kern.js VEER_FACTOR).
+
+Per weg gaan ook bicycle, mtb en mtb:scale mee, en of hij in een wandelroute (route=hiking/foot/walking, per netwerk
+lwn/rwn/nwn/iwn) of een MTB-route (route=mtb) ligt: route_hiking_<netwerk>=yes en route_mtb=yes. Alleen kenmerken; de
+kosten van de router kijken er (nog) niet naar.
 """
 import json
 import sys
 
 import osmium
 
-TAGS = ('highway', 'surface', 'access', 'foot', 'service', 'bridge', 'tunnel', 'layer', 'area', 'natural')
+TAGS = ('highway', 'surface', 'access', 'foot', 'service', 'bridge', 'tunnel', 'layer', 'area', 'natural', 'bicycle', 'mtb', 'mtb:scale')
+WANDEL = ('hiking', 'foot', 'walking')  # route=... van een wandelroute
+NETWERK = ('lwn', 'rwn', 'nwn', 'iwn')
 VEER_TAGS = ('route', 'foot', 'access', 'bicycle', 'duration', 'seasonal', 'opening_hours')
 POI = {
     ('amenity', 'drinking_water'): 'water', ('amenity', 'cafe'): 'horeca', ('amenity', 'restaurant'): 'horeca',
@@ -49,9 +55,44 @@ def veer_voor_voet(t):
     return t.get('foot') not in ('no', 'private') and (footok or t.get('access') not in ('no', 'private'))
 
 
-class Lezer(osmium.SimpleHandler):
-    def __init__(self, uit, bbox):
+class Routes(osmium.SimpleHandler):
+    """Eerste ronde: welke ways in een wandelroute (per netwerk) of een MTB-route liggen (route-relaties).
+
+    Alleen als kenmerk in de graaf (route_hiking_<netwerk>=yes, route_mtb=yes, zoals de namen in het BRouter-profiel);
+    kern.js isLaw leest route_hiking_nwn/iwn al. Een relatie in een relatie (superroute) telt via haar eigen leden.
+    """
+
+    def __init__(self):
         super().__init__()
+        self.wandel = {n: set() for n in NETWERK}
+        self.mtb = set()
+
+    def relation(self, r):
+        t = r.tags
+        route = t.get('route')
+        if route in WANDEL:
+            doel = self.wandel.get(t.get('network'))
+        elif route == 'mtb':
+            doel = self.mtb
+        else:
+            return
+        if doel is None:
+            return
+        for m in r.members:
+            if m.type == 'w':
+                doel.add(m.ref)
+
+    def kenmerken(self, way_id):
+        uit = {'route_hiking_' + n: 'yes' for n in NETWERK if way_id in self.wandel[n]}
+        if way_id in self.mtb:
+            uit['route_mtb'] = 'yes'
+        return uit
+
+
+class Lezer(osmium.SimpleHandler):
+    def __init__(self, uit, bbox, routes=None):
+        super().__init__()
+        self.routes = routes
         self.uit = uit
         self.w, self.s, self.e, self.n = bbox
         self.aantal = {'way': 0, 'poi': 0, 'station': 0, 'veer': 0}
@@ -98,6 +139,8 @@ class Lezer(osmium.SimpleHandler):
             self.aantal['veer'] += 1
         else:
             tags = {k: t[k] for k in TAGS if k in t}
+            if self.routes:
+                tags.update(self.routes.kenmerken(w.id))
         self.schrijf({'soort': 'way', 'osm': w.id, 'tags': tags, 'geometry': geom})
 
 
@@ -107,10 +150,13 @@ def main():
     kop = osmium.io.Reader(pbf, osmium.osm.osm_entity_bits.NOTHING).header()
     datum = kop.get('osmosis_replication_timestamp') or kop.get('timestamp') or ''
     with open(uitpad, 'w', encoding='utf-8') as uit:
-        lezer = Lezer(uit, bbox)
+        routes = Routes()
+        routes.apply_file(pbf)  # eerst de relaties (snel: zonder knooppuntposities)
+        lezer = Lezer(uit, bbox, routes)
         lezer.apply_file(pbf, locations=True, idx='flex_mem')
     with open(uitpad.rsplit('.', 1)[0] + '.json', 'w') as f:
-        json.dump({'bestand': pbf.split('/')[-1], 'datum': datum, 'bbox': bbox, 'aantal': lezer.aantal}, f)
+        routeWays = {**{'wandel_' + n: len(v) for n, v in routes.wandel.items()}, 'mtb': len(routes.mtb)}
+        json.dump({'bestand': pbf.split('/')[-1], 'datum': datum, 'bbox': bbox, 'aantal': lezer.aantal, 'routeWays': routeWays}, f)
     print(lezer.aantal, datum)
 
 

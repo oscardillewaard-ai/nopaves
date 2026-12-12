@@ -230,3 +230,36 @@ test('veerpont door bron_pbf.py en bouw.mjs: in de graaf, 2x de lengte, en de ro
   assert.deepEqual(v.rle, [[segMeetpunten(g, veerSegs[0]).length, 0]])
   assert.deepEqual(oordelen, [VEER_OORDEEL])
 })
+
+test('kenmerken door bron_pbf.py en osmtags: fiets, MTB en wandel- en MTB-routes in de tags van de graaf', metPython, async () => {
+  const nd = path.join(tmp, 'kenmerken.ndjson')
+  py(path.join(GRAAF, 'bron_pbf.py'), pbf, nd, '4.1309', '51.8358', '4.6582', '52.2682')
+  const regels = fs.readFileSync(nd, 'utf8').trim().split('\n').map((r) => JSON.parse(r))
+  const way = (id) => regels.find((e) => e.soort === 'way' && e.osm === id)
+  assert.deepEqual(way(111).tags, { highway: 'path', foot: 'permissive', bicycle: 'designated', mtb: 'yes', 'mtb:scale': '1', route_mtb: 'yes' })
+  assert.equal(way(100).tags.route_hiking_nwn, 'yes')
+  assert.equal(way(100).tags.route_hiking_rwn, 'yes')
+  assert.equal(way(101).tags.route_hiking_rwn, 'yes')
+  assert.equal(way(101).tags.route_hiking_nwn, undefined)
+  assert.equal(way(101).tags.route_mtb, undefined) // een fietsroute is geen wandel- of MTB-route
+  assert.equal(way(102).tags.route_hiking_rwn, undefined)
+  const kop = JSON.parse(fs.readFileSync(nd.replace('.ndjson', '.json'), 'utf8'))
+  assert.deepEqual(kop.routeWays, { wandel_lwn: 0, wandel_rwn: 2, wandel_nwn: 1, wandel_iwn: 0, mtb: 1 })
+  // door osmtags (bouw.mjs) en de graaf: de kenmerken staan in de tags-tekst, het oordeel blijft gelijk
+  const { elementen, snap } = await laadElementen(null, nd)
+  const g = G.bouwGraaf(elementen, { kaartje: true, strandMijden: true, snap, metBron: true, trail: true })
+  const tekst = (osm) => { for (let s = 0; s < g.van.length; s++) if (elementen[g.segBron[s]].osm === osm) return g.tagLijst[g.segTags[s]] }
+  const t111 = K.tagsObject(tekst(111))
+  assert.equal(t111['mtb:scale'], '1')
+  assert.equal(t111.route_mtb, 'yes')
+  assert.equal(t111.bicycle, 'designated')
+  assert.equal(K.osmKlasse(tekst(111)).klasse, K.osmKlasse('highway=path').klasse)
+  assert.equal(K.alleenMetKaartje(tekst(111)), false)
+  assert.ok(K.isLaw(tekst(100)))
+  assert.ok(!K.isLaw(tekst(101)))
+})
+
+test('osmtags: kenmerken gaan mee, andere tags niet', () => {
+  assert.deepEqual(tagsVanOsm({ highway: 'path', bicycle: 'designated', 'mtb:scale': '2', mtb: 'yes', route_mtb: 'yes', route_hiking_lwn: 'yes', horse: 'no', name: 'Singletrack' }),
+    { highway: 'path', bicycle: 'designated', mtb: 'yes', 'mtb:scale': '2', route_mtb: 'yes', route_hiking_lwn: 'yes' })
+})
