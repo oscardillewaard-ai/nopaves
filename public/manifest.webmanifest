@@ -1,7 +1,7 @@
 {
-  "name": "Nopav.es",
-  "short_name": "Nopav.es",
-  "description": "Plan een hardlooproute over zo veel mogelijk onverharde paden, met een score, routes naar stations en groene omwegen.",
+  "name": "Paadjes",
+  "short_name": "Paadjes",
+  "description": "Plan een hardlooproute over zandpaden, bospad, heide en duin, met een score, routes naar stations en groene omwegen.",
   "lang": "nl",
   "id": "./",
   "start_url": "./",

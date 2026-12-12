@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!-- KLAAR OM TE GEBRUIKEN, NIET ONLINE. Doorverwijzing van /nopaves/ naar het nieuwe adres van Paadjes,
+     voor als de repo hernoemd wordt (zie ../DOORVERWIJZING.md, optie A). Zet NIEUW goed voordat je hem gebruikt.
+     Behoudt querystring en hash (gedeelde routes, ?router=nopave), meldt de oude service worker af en wist alleen
+     de app-schil van de oude plek. Je opslag (localStorage) en de datacache blijven staan: zelfde origin. -->
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Paadjes</title>
+    <link rel="canonical" href="https://oscardillewaard-ai.github.io/paadjes/" />
+    <script>
+      ;(async () => {
+        const NIEUW = '/paadjes/' // het nieuwe pad op dezelfde origin
+        const doel = NIEUW + location.search + location.hash
+        try {
+          if ('serviceWorker' in navigator) {
+            for (const r of await navigator.serviceWorker.getRegistrations()) {
+              if (new URL(r.scope).pathname === '/nopaves/') await r.unregister()
+            }
+          }
+          if ('caches' in window) {
+            // alleen de schil van de oude plek; offline tochten en kaartdata blijven (zelfde origin, zelfde namen)
+            for (const k of await caches.keys()) if (k.startsWith('nopaves-app-')) await caches.delete(k)
+          }
+        } catch { /* doorsturen gaat altijd door */ }
+        location.replace(doel)
+      })()
+    </script>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #E9EBE1; color: #26291F;
+             font: 17px/1.5 Georgia, serif; }
+      a { color: #3E5A24; }
+    </style>
+  </head>
+  <body>
+    <p>Paadjes staat op een nieuw adres: <a id="naar" href="/paadjes/">ga naar Paadjes</a>.</p>
+    <script>document.getElementById('naar').href = '/paadjes/' + location.search + location.hash</script>
+  </body>
+</html>

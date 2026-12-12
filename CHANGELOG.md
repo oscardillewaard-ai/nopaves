@@ -1,7 +1,24 @@
 # Wijzigingen
 
-Alle noemenswaardige wijzigingen aan Nopav.es, in gewone taal. Versies volgen
+Alle noemenswaardige wijzigingen aan Paadjes (tot december 2026 Nopav.es), in gewone taal. Versies volgen
 [semver](https://semver.org/lang/nl/): groot.klein.reparatie.
+
+## Komt eraan: Paadjes
+
+- **Nopav.es heet nu Paadjes.** Zelfde app, nieuwe naam en een nieuw logo: één kronkelend paadje. Je bewaarde
+  routes, instellingen, je tocht en offline tochten gaan vanzelf mee, en oude links blijven werken.
+- **Zes thema's**: Veldboek en Bos zoals je ze kent, Heide en Duin, Tent (rood licht, zodat je 's nachts je
+  nachtzicht houdt) en Zon (zwart op wit voor fel zonlicht). Kies in Voorkeuren, of tik Tent en Zon direct op de
+  kaart. Automatisch volgt Bos je donkere modus en Zon de instelling "meer contrast". "Kaart donker" kies je apart.
+- **Rustiger van begin tot route.** A naar B heeft een regel voor de start én voor het eind (zoeken, mijn locatie,
+  Keer om). Mijn routes staat in de kop, Meer is alleen nog voor plannen, de kaart begint waar je de vorige keer
+  keek, en na het plannen klapt het planblok in met één knop Aanpassen.
+- **Routelijnen beter te zien** op elke kaart en voor kleurenblinden: elke soort ondergrond een eigen dikte en
+  streep, en een rand die bij elk thema past.
+- **Kant-en-klare tochten per nationaal park.** In Kamperen kies je een tocht die al klaarstaat: 20 tochten in 9
+  parken, van 1 nacht heen en terug tot 3 nachten rond of van station naar station. Elke tocht is uitgerekend,
+  gekeurd (zo veel mogelijk natuur en onverhard, dagen van 10 tot 22 km) en met de hand bekeken. Met GPX, een link
+  om te delen en "Deze tocht lopen", waarna je hem in de planner verder aanpast.
 
 ## v1.4.0 (2026-12-09): Kampeertocht
 

@@ -198,7 +198,7 @@ export function bouwVoorafGraaf(blokken, { trail = true, alles = false, kaartje 
       const c = kaart[b.naar[s]]
       if (a === c) continue
       const info = tagInfo[ti]
-      // Kosten met het eindoordeel (BGT + OSM) van dit wegstuk, dezelfde klasse die de Nopav.es-score telt;
+      // Kosten met het eindoordeel (BGT + OSM) van dit wegstuk, dezelfde klasse die de Paadjes-score telt;
       // de OSM-klasse noemt bv. fietspaden met surface=unpaved onverhard terwijl de BGT asfalt zegt.
       const eind = K.KLASSEN[b.klasse[s]] || info.klasse
       let f = (alles ? ALLES_FACTOR[info.highway] || 1 : K.kostenfactor(eind, tagLijst[ti], trail)) * (afgesloten ? 1.3 : 1)

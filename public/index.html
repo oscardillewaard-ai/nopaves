@@ -3,13 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Nopav.es: plan trailrunroutes over zo veel mogelijk onverharde paden, met een score voor hoe onverhard een route is, routes naar treinstations en groene omwegen." />
+    <meta name="description" content="Paadjes vindt de zandpaden: plan trailrunroutes over bospad, heide en duin, met een score voor hoeveel onverhard je loopt, routes naar treinstations en groene omwegen." />
     <meta name="theme-color" content="#F7F7F1" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#163A28" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Nopav.es" />
+    <meta name="apple-mobile-web-app-title" content="Paadjes" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="vendor/leaflet.css" />
     <link rel="stylesheet" href="vendor/maplibre-gl.css" />
     <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="themas.css" />
     <link rel="stylesheet" href="styles.css" />
     <script>
       // Kamperen is een modus van de app (modus.js): ?modus=kamperen, en de oude link ?kamperen=1, opent meteen de
@@ -25,16 +26,22 @@
       { const q = new URLSearchParams(location.search); if ((q.get('modus') === 'kamperen' || q.get('kamperen') === '1')) document.documentElement.dataset.modus = 'kamperen' }
     </script>
     <script>
-      // thema meteen zetten, vóór de pagina zichtbaar wordt (geen witte flits)
+      // Thema meteen zetten, vóór de pagina zichtbaar wordt (geen flits). Dezelfde regels als thema.js
+      // (bepaalThema, kaartVariant); daarna houdt weergave.js het bij. Zonder opslag: automatisch.
       try {
-        const k = localStorage.getItem('onverhard.thema') || 'auto'
-        const donker = k === 'donker' || (k === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
-        document.documentElement.dataset.theme = donker ? 'dark' : 'light'
+        const T = ['veldboek', 'bos', 'heide', 'duin', 'tent', 'zon'], s = localStorage
+        let k = s.getItem('paadjes.thema')
+        if (k !== 'auto' && !T.includes(k)) { const o = s.getItem('onverhard.thema'); k = o === 'licht' ? 'veldboek' : o === 'donker' ? 'bos' : 'auto' }
+        const t = T.includes(k) ? k : matchMedia('(prefers-contrast: more)').matches ? 'zon' : matchMedia('(prefers-color-scheme: dark)').matches ? 'bos' : 'veldboek'
+        const kd = s.getItem('paadjes.kaartDonker'), h = document.documentElement
+        h.dataset.thema = t
+        h.dataset.theme = t === 'bos' || t === 'tent' ? 'dark' : 'light'
+        h.dataset.kaart = t === 'tent' ? 'nacht' : t === 'zon' ? 'helder' : kd === 'altijd' ? 'donker' : kd === 'nooit' ? 'licht' : t === 'bos' ? 'donker' : 'licht'
       } catch {
-        // geen opslag: de media-query in de css regelt het
+        // geen opslag: de media-query in tokens.css regelt licht en donker
       }
     </script>
-    <title>Nopav.es</title>
+    <title>Paadjes</title>
   </head>
   <body>
     <a class="overslaan" id="overslaan" href="#paneel">Naar het planpaneel</a>
@@ -78,6 +85,7 @@
         <symbol id="i-gebied" viewBox="0 0 24 24"><path d="M5 5h14v14H5z" stroke-dasharray="3 2.5"/></symbol>
         <symbol id="i-straten" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></symbol>
         <symbol id="i-tent" viewBox="0 0 24 24"><path d="M2 20h20M4.5 20L12 6l7.5 14M12 6l-2-3M12 6l2-3M10 20l2-5 2 5"/></symbol>
+        <symbol id="i-keerom" viewBox="0 0 24 24"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></symbol>
         <symbol id="i-vlag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 3.5 2 3.5H6"/></symbol>
       </defs>
     </svg>
@@ -91,7 +99,7 @@
         <button type="button" class="sheetgreep" id="sheetgreep" aria-label="Paneel groter of kleiner" aria-expanded="true"><span></span></button>
         <header>
           <div>
-            <h1 class="wm" aria-label="Nopav.es">no<span class="pav">pav</span>.es</h1>
+            <h1 class="wm" aria-label="Paadjes">paadj<span class="wmpunt">.</span>es</h1>
             <p class="sub">Trailroutes over onverhard</p>
           </div>
           <div class="kopknoppen">
@@ -99,11 +107,16 @@
             <button type="button" id="terug" class="klein" aria-label="Ongedaan maken" title="Ongedaan maken (Ctrl+Z)" disabled>↶</button>
             <button type="button" id="opnieuw" class="klein" title="Opnieuw beginnen (N)" aria-label="Opnieuw beginnen">↺<span class="knoptekst"> Opnieuw</span></button>
             <button type="button" id="thema" class="klein" aria-label="Thema: automatisch">◐</button>
+            <button type="button" id="mijnKnop" class="klein alleen-nieuw" aria-expanded="false" aria-controls="mijnplek" aria-label="Mijn routes"><svg class="ico" aria-hidden="true"><use href="#i-bewaar"/></svg><span class="mijntekst">Mijn routes</span></button>
             <button type="button" id="nieuwKnop" class="klein alleen-nieuw" title="Nieuwe route (N)" hidden><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span class="nieuwtekst">Nieuw</span></button>
             <button type="button" id="sluitSheet" class="klein alleen-nieuw" aria-label="Paneel sluiten" hidden><svg class="ico" aria-hidden="true"><use href="#i-sluit"/></svg></button>
           </div>
         </header>
 
+        <section class="aankondiging" id="aankondiging" aria-labelledby="aankondigingKop" hidden>
+          <p><b id="aankondigingKop">Nopav.es heet nu Paadjes</b> Zelfde app, nieuwe naam. Je routes en instellingen zijn meegekomen, en je kiest nu zelf een thema.</p>
+          <div class="meldingvoet"><button type="button" id="aankondigingThema" class="klein">Thema kiezen</button><button type="button" id="aankondigingDicht" class="klein">Oké</button></div>
+        </section>
         <div class="fout" id="fout" role="alert" hidden></div>
         <div class="wacht" id="wacht" role="status" hidden></div>
         <div class="piekbalk" id="piekbalk" aria-live="polite"></div>
@@ -127,14 +140,14 @@
             <button type="button" data-meer="tekenen"><svg class="ico" aria-hidden="true"><use href="#i-potlood"/></svg>Tekenen</button>
             <button type="button" data-meer="gebied"><svg class="ico" aria-hidden="true"><use href="#i-gebied"/></svg>In gebied</button>
             <button type="button" data-meer="straten"><svg class="ico" aria-hidden="true"><use href="#i-straten"/></svg>Elke straat</button>
-            <button type="button" data-meer="gpx"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg>GPX openen</button>
-            <button type="button" data-meer="mijn"><svg class="ico" aria-hidden="true"><use href="#i-bewaar"/></svg>Mijn routes</button>
-            <div class="mijnplek" id="mijnplek" hidden></div>
           </div>
+          <div class="mijnplek" id="mijnplek" hidden></div>
           <div class="pkregels" id="pkregels">
             <div class="startregel" id="startregel"></div>
-            <div class="binnenchip" id="binnenchip" hidden><span>Binnen: <b id="binnenNaam"></b></span><button type="button" class="klein" id="binnenWeg" aria-label="Niet binnen dit gebied"><svg class="ico" aria-hidden="true"><use href="#i-sluit"/></svg></button></div>
             <div class="zoekplek" id="zoekplek" hidden></div>
+            <div class="startregel eindregel" id="eindregel" hidden></div>
+            <div class="zoekplek" id="eindzoekplek" hidden></div>
+            <div class="binnenchip" id="binnenchip" hidden><span>Binnen: <b id="binnenNaam"></b></span><button type="button" class="klein" id="binnenWeg" aria-label="Niet binnen dit gebied"><svg class="ico" aria-hidden="true"><use href="#i-sluit"/></svg></button></div>
             <div class="afstandregel" id="afstandregel">
               <button type="button" class="stepknop" id="kmMin" aria-label="1 km korter"><svg class="ico" aria-hidden="true"><use href="#i-min"/></svg></button>
               <span class="afstandvak"><button type="button" class="afstandwaarde" id="kmWaarde" aria-label="Afstand, tik om te typen"><b id="kmGetal">10</b></button><input type="number" id="kmInvoer" class="afstandinvoer" min="2" max="60" step="1" inputmode="numeric" aria-label="Afstand in km (2 tot 60)" hidden /><button type="button" class="eenheid" id="kmEenheid" aria-label="Eenheid: km (tik voor minuten)" disabled>km</button></span>
@@ -332,7 +345,7 @@
           </div>
           <div class="stapvoet">
             <button type="button" class="klein terugknop" data-naar="2"><svg class="ico" aria-hidden="true"><use href="#i-potlood"/></svg>Aanpassen</button>
-            <button type="button" class="klein" id="nieuw">＋ Nieuwe route</button>
+            <button type="button" class="klein" id="nieuw"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Nieuwe route</button>
           </div>
         </section>
 
@@ -358,7 +371,7 @@
         <li><span class="hulp-ico"><svg class="ico" aria-hidden="true"><use href="#i-potlood"/></svg></span><div><b>Tekenen</b><small>Trek een lijn; de app volgt hem over echte paden.</small></div><button type="button" class="klein" data-voorbeeld="tekenen">Voorbeeld</button></li>
       </ul>
       <h3>Handig</h3>
-      <p class="noot">De Nopav.es-score (0–100) telt vooral hoeveel onverhard je loopt, met extra punten voor smalle paadjes en een kort verhard stuk, en min voor heen en terug of strand. Groene omwegen: tik de knop onder de routes en daarna een stippellijn.</p>
+      <p class="noot">De Paadjes-score (0–100) telt vooral hoeveel onverhard je loopt, met extra punten voor smalle paadjes en een kort verhard stuk, en min voor heen en terug of strand. Groene omwegen: tik de knop onder de routes en daarna een stippellijn.</p>
       <p class="noot">GPX openen om een bestaande route te bekijken · ↶ ongedaan maken · ↺ opnieuw beginnen · ▶ route afspelen · instellingen voor strand, toegangskaart en meer hoogtemeters.</p>
       <p class="noot toetsen"><kbd>1</kbd>–<kbd>6</kbd> soort, in de volgorde van het scherm (1 A naar B · 2 Rondje · 3 Naar station · 4 In gebied · 5 Elke straat · 6 Tekenen) · <kbd>P</kbd> plan · <kbd>T</kbd> teken · <kbd>Esc</kbd> stop · <kbd>Ctrl</kbd>+<kbd>Z</kbd> ongedaan · <kbd>Spatie</kbd> afspelen · <kbd>G</kbd> GPX</p>
       <p class="noot">Officiële kaart = BGT; eindoordeel = BGT, anders OpenStreetMap. Toegangskaart: afgesloten duinpaden doen mee; let ter plekke op de borden.</p>
@@ -391,12 +404,12 @@
           </div>
         </div>
         <div class="veld">
-          <span>Thema</span>
-          <div class="keuze klein" id="themakeuze" role="group" aria-label="Thema">
-            <button type="button" data-thema="auto" aria-pressed="true">Automatisch</button>
-            <button type="button" data-thema="licht" aria-pressed="false">Licht</button>
-            <button type="button" data-thema="donker" aria-pressed="false">Donker</button>
-          </div>
+          <span id="themaLabel">Thema</span>
+          <div class="themalijst" id="themakeuze" role="group" aria-labelledby="themaLabel"></div>
+        </div>
+        <div class="veld">
+          <span id="kaartDonkerLabel">Kaart donker</span>
+          <div class="keuze klein" id="kaartdonker" role="group" aria-labelledby="kaartDonkerLabel"></div>
         </div>
       </div>
     </dialog>

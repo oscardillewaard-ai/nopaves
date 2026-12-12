@@ -1,28 +1,31 @@
 // Onverhard: de interface. Plain JS zonder build-stap, net als Parkenjacht.
 // De rekenkern staat in kern.js, de bronnen en de planner in bronnen.js.
 
+import { AANKONDIGING } from './overstap.js' // eerst: oude opslag naar de nieuwe namen (Nopav.es → Paadjes)
+import { lees as leesOpslag } from './opslag.js'
 import * as K from './kern.js'
 import { maakSheet } from './sheet.js'
 import * as Teller from './teller.js'
 import * as Meting from './meting.js'
 import { kaartStijl, koppelKorrels, kanWebgl, KAART_BRON } from './kaartstijl.js'
-import { routeTokens } from './kaarttokens.js'
+import { routeTokens, kaartTokens, kiesRand } from './kaarttokens.js'
+import * as Weergave from './weergave.js'
 import * as Gebieden from './gebieden.js'
 import * as Modus from './modus.js'
 import { voorafOphalen, zetGraafSoort, haalTegels, bekijkRoute, haalOpeningstijden, importeerGpx, pasRouteAan, routeNaarStation, zoekOmwegen, maakPlan, luchtfotoUrl, details, zoekPlaats } from './bronnen.js'
 
 /* global L */
-const SLEUTEL = 'onverhard.v1'
+const SLEUTEL = 'paadjes.v1'
 // UX fase 2: de plankaart is de standaard; de oude interface blijft (tijdelijk) bereikbaar met ?ui=oud.
 const UI_NIEUW = new URLSearchParams(location.search).get('ui') !== 'oud'
-// A naar B: welke router standaard. 'auto' = de Nopave-router waar de vooraf bewerkte graaf het gebied dekt
-// (regio Delft), daarbuiten en bij fouten BRouter. ?router=nopave of ?router=brouter dwingt er een af (de oude
-// naam ?router=eigen werkt ook). Zie docs/nopave-router/README.md.
-const STANDAARD_ROUTER = 'auto' // v1.2.0: binnen de vooraf bewerkte graaf de Nopave-router, daarbuiten BRouter
-/** ?router=nopave | brouter | auto; ?router=eigen is de oude naam van nopave. */
+// A naar B: welke router standaard. 'auto' = de Paadjes-router waar de vooraf bewerkte graaf het gebied dekt,
+// daarbuiten en bij fouten BRouter. ?router=paadjes of ?router=brouter dwingt er een af. De oude namen
+// ?router=nopave en ?router=eigen werken ook (gedeelde links); intern heet hij nog 'nopave'. Zie docs/nopave-router/README.md.
+const STANDAARD_ROUTER = 'auto' // v1.2.0: binnen de vooraf bewerkte graaf de Paadjes-router, daarbuiten BRouter
+/** ?router=paadjes | brouter | auto; ?router=nopave en ?router=eigen zijn oude namen van paadjes. */
 const routerKeuze = () => {
   const q = new URLSearchParams(location.search).get('router')
-  if (q === 'eigen') return 'nopave'
+  if (q === 'eigen' || q === 'paadjes') return 'nopave'
   return ['nopave', 'brouter', 'auto'].includes(q) ? q : STANDAARD_ROUTER
 }
 // De vooraf bewerkte routegraaf (regio Delft). 'vooraf' = blokken gebruiken binnen de regio (buiten de
@@ -37,7 +40,6 @@ const GRAAF = (() => {
   return q === 'vooraf' ? 'vooraf' : q === 'nl' ? 'nl' : q === 'tegels' ? null : STANDAARD_GRAAF
 })()
 zetGraafSoort(GRAAF === 'nl' ? 'nl' : 'regio')
-const THEMA = 'onverhard.thema'
 const MIN_TWIJFEL = 30 // twijfelstukken korter dan dit (m) worden niet apart genoemd
 const MAX_FOTOS = 12
 const FOTO_M = 120 // zijde van een luchtfoto-uitsnede in meters
@@ -60,13 +62,12 @@ const BRONNAAM = { eind: 'Eindoordeel', bgt: 'Officiële kaart', osm: 'OpenStree
 
 let KLEUR = {}
 let RT = null // routetokens (kaarttokens.js) van het huidige thema
-/** Donker thema? Zoals de css het bepaalt: data-theme, en zonder (geen opslag) de systeeminstelling. */
-function isDonker() {
-  const t = document.documentElement.dataset.theme
-  return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-}
+let KT = null // kaarttokens (kaarttokens.js) van de kaart die nu staat
+/** Welke kaart er nu staat (licht, donker, nacht of helder): het thema en "Kaart donker" (weergave.js). */
+const kaartNu = () => Weergave.kaartNu()
 function leesKleuren() {
-  RT = routeTokens(isDonker())
+  RT = routeTokens(kaartNu())
+  KT = kaartTokens(kaartNu())
   const stijl = getComputedStyle(document.documentElement)
   const v = (naam) => stijl.getPropertyValue(naam).trim()
   KLEUR = {
@@ -116,11 +117,12 @@ const klasseNaam = (klasse) => String(klasse).split(' ')[0]
  */
 function lijnStijl(klasse) {
   const k = RT.klassen[klasseNaam(klasse)] || {}
-  return { color: KLEUR[klasse], weight: k.dikte || RT.lijn.dikte, dashArray: k.streep || null, lineCap: k.kap || RT.lijn.kap }
+  return { color: KLEUR[klasse], weight: (k.dikte || RT.lijn.dikte) * (KT.lijnSchaal || 1), dashArray: k.streep || null, lineCap: k.kap || RT.lijn.kap }
 }
 /** De rand onder één stuk route: even dik als de lijn plus een rand aan elke kant. */
 function randStijl(klasse) {
-  return { color: RT.rand.kleur, weight: lijnStijl(klasse).weight + 2 * RT.rand.breedte, opacity: RT.rand.doorzicht, lineCap: 'round', lineJoin: 'round' }
+  // licht om een donkere lijn, donker om een lichte, zolang de lijn zichtbaar blijft (kaarttokens.js, kiesRand)
+  return { color: kiesRand(KLEUR[klasse] || KLEUR[K.ONBEKEND], KT), weight: lijnStijl(klasse).weight + 2 * RT.rand.breedte, opacity: RT.rand.doorzicht, lineCap: 'round', lineJoin: 'round' }
 }
 function korrelStijl(klasse) {
   const k = RT.korrel[klasseNaam(klasse)]
@@ -201,7 +203,7 @@ function leesPunten(tekst) {
 
 function laad() {
   try {
-    Object.assign(staat, JSON.parse(localStorage.getItem(SLEUTEL) || '{}'))
+    Object.assign(staat, JSON.parse(leesOpslag(localStorage, SLEUTEL) || '{}'))
   } catch {
     // kapotte opslag: begin leeg
   }
@@ -260,46 +262,53 @@ function deelLink() {
 }
 
 // ---------- Thema ----------
-const THEMA_TEKST = { auto: ['◐', 'automatisch'], licht: ['☀', 'licht'], donker: ['☾', 'donker'] }
-function themaKeuze() {
-  try {
-    return localStorage.getItem(THEMA) || 'auto'
-  } catch {
-    return 'auto'
-  }
-}
-function zetThema(keuze) {
-  try {
-    localStorage.setItem(THEMA, keuze)
-  } catch {
-    // zonder opslag geldt de keuze tot je de pagina sluit
-  }
-  const donker = keuze === 'donker' || (keuze === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
-  document.documentElement.dataset.theme = donker ? 'dark' : 'light'
-  el('thema').textContent = THEMA_TEKST[keuze][0]
-  el('thema').setAttribute('aria-label', `Thema: ${THEMA_TEKST[keuze][1]} (tik om te wisselen)`)
-  el('thema').title = `Thema: ${THEMA_TEKST[keuze][1]}`
+// Zes thema's en "Kaart donker" (weergave.js, thema.js). De keuze staat in de voorkeuren; Tent en Zon hebben een
+// snelknop op de kaart. Hier: wat er op de kaart en in de route moet veranderen als het thema verandert.
+let kaartStijlNu = null // welke kaart er nu als stijl op de vectorkaart staat
+function bijThema() {
   leesKleuren()
-  if (korrelLaag && donker !== kaartDonker) {
-    kaartDonker = donker
-    if (kaart.hasLayer(korrelLaag)) korrelLaag.getMaplibreMap().setStyle(kaartStijl(donker))
-    else korrelLaag.options.style = kaartStijl(donker) // bij de volgende keer dat de laag aan gaat
+  const k = kaartNu()
+  if (korrelLaag && k !== kaartStijlNu) {
+    kaartStijlNu = k
+    if (kaart.hasLayer(korrelLaag)) korrelLaag.getMaplibreMap().setStyle(kaartStijl(k))
+    else korrelLaag.options.style = kaartStijl(k) // bij de volgende keer dat de laag aan gaat
   }
   if (plan) herteken()
   // wat buiten de route getekend is, krijgt ook de kleuren van het nieuwe thema
   tekenTekening()
   if (uitslag) tekenOmwegen()
+  const knop = el('thema')
+  if (knop) {
+    const s = Weergave.stand()
+    knop.setAttribute('aria-label', `Thema: ${s.keuze === 'auto' ? 'automatisch' : s.thema} (tik om te wisselen)`)
+    knop.title = `Thema: ${s.keuze === 'auto' ? 'automatisch' : s.thema}`
+    knop.textContent = s.keuze === 'auto' ? '◐' : s.thema === 'bos' ? '●' : '○' // oude interface: wat er nu aan staat
+  }
 }
+document.addEventListener('paadjes:thema', bijThema)
+// de oude interface (?ui=oud) heeft een themaknop in de kop: die gaat rond langs automatisch, Veldboek en Bos
 el('thema').addEventListener('click', () => {
-  const volgorde = ['auto', 'licht', 'donker']
-  zetThema(volgorde[(volgorde.indexOf(themaKeuze()) + 1) % volgorde.length])
-})
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  if (themaKeuze() === 'auto') zetThema('auto')
+  const volgorde = ['auto', 'veldboek', 'bos']
+  Weergave.kies(volgorde[(volgorde.indexOf(Weergave.stand().keuze) + 1) % volgorde.length])
 })
 
 // ---------- Kaart ----------
 const kaart = L.map('kaart', { maxZoom: 21, zoomControl: false }).setView([52.1, 5.3], 8)
+// waar je de vorige keer keek (alleen in je eigen browser); een link met punten zet de kaart daarna zelf goed.
+// Zo begint een tweede bezoek niet weer bij heel Nederland, waar een tik al snel in het water valt.
+const KAARTSTAND = 'paadjes.kaartstand'
+try {
+  const k = JSON.parse(localStorage.getItem(KAARTSTAND) || 'null')
+  if (k && Number.isFinite(k[0]) && Number.isFinite(k[1]) && Number.isFinite(k[2])) kaart.setView([k[0], k[1]], k[2], { animate: false })
+} catch { /* geen opslag */ }
+let kaartstandKlok = null
+kaart.on('moveend', () => {
+  clearTimeout(kaartstandKlok)
+  kaartstandKlok = setTimeout(() => {
+    const c = kaart.getCenter()
+    try { localStorage.setItem(KAARTSTAND, JSON.stringify([+c.lat.toFixed(5), +c.lng.toFixed(5), kaart.getZoom()])) } catch { /* geen opslag */ }
+  }, 800)
+})
 // heeft de gebruiker de kaart zelf bewogen (slepen, scrollen, knijpen, dubbeltikken, zoomknoppen)? Dan zetten we
 // hem na het tussenresultaat niet terug op de route.
 let zelfBewogen = false
@@ -307,13 +316,12 @@ for (const soort of ['wheel', 'touchstart', 'mousedown', 'dblclick']) kaart.getC
 // zoomknoppen rechtsonder, met Nederlandse namen (op een aanraakscherm verbergt de css ze: knijpen werkt daar)
 L.control.zoom({ position: 'bottomright', zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(kaart)
 kaart.attributionControl.setPrefix('<a href="https://leafletjs.com" title="Kaartbibliotheek Leaflet">Leaflet</a>')
-// De kaart van Nopav.es (vectortegels met MapLibre, stijl in kaartstijl.js). Zonder WebGL, of als de tegels niet laden, blijft de
+// De kaart van Paadjes (vectortegels met MapLibre, stijl in kaartstijl.js). Zonder WebGL, of als de tegels niet laden, blijft de
 // gewone OpenStreetMap-kaart over.
-const donkerNu = isDonker
 let korrelLaag = null
-let kaartDonker = donkerNu() // welke stijl er nu op de kaart staat
+kaartStijlNu = kaartNu()
 if (kanWebgl() && window.maplibregl && L.maplibreGL) {
-  korrelLaag = L.maplibreGL({ style: kaartStijl(donkerNu()), attribution: KAART_BRON, interactive: false, locale: { 'Map.Title': 'Kaart' } })
+  korrelLaag = L.maplibreGL({ style: kaartStijl(kaartStijlNu), attribution: KAART_BRON, interactive: false, locale: { 'Map.Title': 'Kaart' } })
   korrelLaag.on('add', () => {
     const gl = korrelLaag.getMaplibreMap()
     koppelKorrels(gl)
@@ -395,7 +403,7 @@ function tekenPunten() {
       if (i === 0) {
         Teller.log('start_moved', { m: Math.round(kaart.distance(staat.punten[0], [lat, lng])) })
         startNaam = 'op de kaart'
-      }
+      } else if (staat.modus === 'route' && i === staat.punten.length - 1) eindNaam = 'op de kaart'
       staat.punten[i] = [lat, lng]
       puntenGewijzigd()
     })
@@ -404,6 +412,9 @@ function tekenPunten() {
     knop.textContent = 'Verwijder dit punt'
     knop.addEventListener('click', () => {
       onthoud()
+      // de naam hoort bij het punt: weg met het punt (de nieuwe start of het nieuwe eind heet "op de kaart")
+      if (i === 0) startNaam = 'op de kaart'
+      else if (i === staat.punten.length - 1) eindNaam = 'op de kaart'
       staat.punten.splice(i, 1)
       puntenGewijzigd()
     })
@@ -593,7 +604,7 @@ function meldingInBeeld() {
 /** De bronnen zoals een hardloper ze kent. */
 const BRON_GEWOON = {
   BRouter: 'De routeplanner (BRouter)',
-  'de Nopave-router': 'De routeplanner',
+  'de Paadjes-router': 'De routeplanner',
   'OpenStreetMap (Overpass)': 'OpenStreetMap',
   'OpenStreetMap-kaarttegels (OpenFreeMap)': 'De kaart (OpenFreeMap)',
   'de officiële kaart (PDOK)': 'De officiële kaart (PDOK)',
@@ -698,7 +709,7 @@ function voegPuntToe(p, bron = 'tik') {
   if ((!staat.punten.length || staat.modus !== 'route') && !keerpunt) {
     startBron = bron
     startNaam = bron === 'zoek' ? zoekNaam : bron === 'gps' ? 'Mijn locatie' : 'op de kaart'
-  }
+  } else if (staat.modus === 'route') eindNaam = bron === 'zoek' ? zoekNaam : 'op de kaart'
   // nieuwe interface: een tik verplaatst de start van een rondje (geen keerpunt)
   if (staat.modus === 'rondje') staat.punten = keerpunt ? [staat.punten[0], p] : [p]
   else if (staat.modus === 'station' || tekenModus()) staat.punten = [p]
@@ -869,11 +880,27 @@ function verbergZoek() {
   zoekTreffers = []
 }
 let zoekNaam = ''
+let zoekDoel = 'start' // A naar B: zoekt de gebruiker de start of het eind?
 function kiesTreffer(t) {
   zoekNaam = t.naam
-  if (UI_NIEUW) el('zoekplek').hidden = true
+  if (UI_NIEUW) el('zoekplek').hidden = el('eindzoekplek').hidden = true
   el('zoek').value = ''
   verbergZoek()
+  if (UI_NIEUW && zoekDoel === 'eind' && staat.modus === 'route' && staat.punten.length) {
+    toonOpKaart(t.punt, Math.max(kaart.getZoom(), 15))
+    return zetEind(t.punt, t.naam)
+  }
+  // A naar B met al een start: Zoek in de startregel verplaatst de start (eind en tussenpunten blijven)
+  if (UI_NIEUW && zoekDoel === 'start' && staat.modus === 'route' && staat.punten.length) {
+    if (!inNederland(t.punt)) return toonFout('Dat punt ligt buiten Nederland. De officiële kaart en de luchtfoto dekken alleen Nederland.')
+    toonFout('')
+    onthoud()
+    staat.punten = [t.punt, ...staat.punten.slice(1)]
+    startBron = 'zoek'
+    startNaam = t.naam
+    puntenGewijzigd()
+    return toonOpKaart(t.punt, Math.max(kaart.getZoom(), 15))
+  }
   if (UI_NIEUW) toonOpKaart(t.punt, Math.max(kaart.getZoom(), 15))
   else kaart.setView(t.punt, Math.max(kaart.getZoom(), 15))
   voegPuntToe(t.punt, 'zoek')
@@ -1113,6 +1140,7 @@ el('opnieuw').addEventListener('click', () => {
   staat.vlak = null
   staat.lijn = null
   startNaam = ''
+  eindNaam = ''
   binnen = null
   sluitToast()
   uitslag = null
@@ -1133,11 +1161,13 @@ el('opnieuw').addEventListener('click', () => {
 })
 const main = document.querySelector('main')
 el('nieuw').addEventListener('click', () => el('opnieuw').click())
-el('keerom').addEventListener('click', () => {
+el('keerom').addEventListener('click', keerOm)
+function keerOm() {
   onthoud()
   staat.punten.reverse()
+  ;[startNaam, eindNaam] = [eindNaam || 'op de kaart', startNaam || 'op de kaart']
   puntenGewijzigd()
-})
+}
 el('wis').addEventListener('click', () => {
   onthoud()
   staat.punten = []
@@ -1996,7 +2026,7 @@ function tekenOpties() {
     if (o.kaartje > 50) regel += ` · ${km(o.kaartje)} met toegangskaart`
     const titel = o.ingelezen ? veilig(o.ingelezen) : o.station ? `→ ${veilig(o.station)}</b> · ${nl(o.km)} km<b>` : `${nl(o.km)} km${i === 0 && uitslag.opties.length > 1 ? '</b> · aanbevolen<b>' : ''}`
     const letter = UI_NIEUW && o.station ? String(i + 1) : o.naam
-    kies.innerHTML = `<span class="letter">${letter}</span><span><b>${titel}</b><small>${regel}</small></span><span class="badge ${scoreKlasse(o.score)}" title="Nopav.es-score: ${veilig(o.label)}">${o.score}</span>`
+    kies.innerHTML = `<span class="letter">${letter}</span><span><b>${titel}</b><small>${regel}</small></span><span class="badge ${scoreKlasse(o.score)}" title="Paadjes-score: ${veilig(o.label)}">${o.score}</span>`
     // in de nieuwe interface zie je alleen de letter en de score; zeg dan voluit wat het is
     if (UI_NIEUW) kies.setAttribute('aria-label', o.station ? `Route ${letter} naar ${o.station}, ${nl(o.km)} km, score ${o.score}` : `Route ${letter}, ${nl(o.km)} km, score ${o.score}`)
     kies.addEventListener('click', () => kiesRoute(i))
@@ -2025,8 +2055,8 @@ function tekenBalken() {
   for (const r of plan.tabel) {
     const c = r[bron]
     if (c.km <= 0.005) continue
-    h += `<li><span class="ondergrondnaam"><i class="${korrelKlasse(r.klasse)}" style="background-color:${KLEUR[r.klasse]}"></i>${r.klasse}<small>${TOELICHTING[r.klasse]}</small></span>` +
-      `<span class="ondergrondbalk"><i class="${korrelKlasse(r.klasse)}" style="width:${Math.max(2, c.pct)}%;background-color:${KLEUR[r.klasse]}"></i></span>` +
+    h += `<li><span class="ondergrondnaam"><i class="${korrelKlasse(r.klasse)}" style="background-color:var(--${klasseNaam(r.klasse)})"></i>${r.klasse}<small>${TOELICHTING[r.klasse]}</small></span>` +
+      `<span class="ondergrondbalk"><i class="${korrelKlasse(r.klasse)}" style="width:${Math.max(2, c.pct)}%;background-color:var(--${klasseNaam(r.klasse)})"></i></span>` +
       `<span class="ondergrondgetal"><b>${nl(c.km, 1)} km</b><small>${nl(c.pct, 0)}%</small></span></li>`
   }
   doos.innerHTML = h + '</ul>'
@@ -2038,7 +2068,7 @@ function tekenTabel() {
   let h = '<tr><th>Ondergrond</th><th>OpenStreet&shy;Map</th><th>Officiële kaart</th><th>Eind&shy;oordeel</th></tr>'
   for (const r of plan.tabel) {
     h +=
-      `<tr><td><i class="${korrelKlasse(r.klasse)}" style="background-color:${KLEUR[r.klasse]}"></i>${r.klasse}<small>${TOELICHTING[r.klasse]}</small></td>` +
+      `<tr><td><i class="${korrelKlasse(r.klasse)}" style="background-color:var(--${klasseNaam(r.klasse)})"></i>${r.klasse}<small>${TOELICHTING[r.klasse]}</small></td>` +
       `<td>${cel(r.osm)}</td><td>${cel(r.bgt)}</td><td>${cel(r.eind)}</td></tr>`
   }
   h +=
@@ -2220,17 +2250,18 @@ function tekenTwijfels() {
 /** Kleurklasse bij een score, voor de tegel en de badge. */
 const scoreKlasse = (s) => (s >= 90 ? 's-top' : s >= 75 ? 's-goed' : s >= 55 ? 's-mid' : 's-laag')
 
-/** De ondergrond van de gekozen route als één strook korrels, met de grootste delen eronder. */
+/** De ondergrond van de gekozen route als één strook korrels, met de grootste delen eronder. Kleuren via de
+ * tokens (var(--onverhard) enz.) in de html, zodat een themawissel ze meteen meekleurt. */
 function strookHtml() {
   const rijen = plan.tabel.filter((r) => r.eind.pct >= 0.5)
   if (!rijen.length) return ''
-  const delen = rijen.map((r) => `<i class="${korrelKlasse(r.klasse)}" style="width:${r.eind.pct}%;background-color:${KLEUR[r.klasse]}"></i>`).join('')
+  const delen = rijen.map((r) => `<i class="${korrelKlasse(r.klasse)}" style="width:${r.eind.pct}%;background-color:var(--${klasseNaam(r.klasse)})"></i>`).join('')
   const beschrijving = rijen.map((r) => `${r.klasse} ${nl(r.eind.pct, 0)}%`).join(', ')
   const leg = rijen
     .slice()
     .sort((x, y) => y.eind.pct - x.eind.pct)
     .slice(0, 4)
-    .map((r) => `<span><i class="${korrelKlasse(r.klasse)}" style="background-color:${KLEUR[r.klasse]}"></i>${r.klasse} ${nl(r.eind.pct, 0)}%</span>`)
+    .map((r) => `<span><i class="${korrelKlasse(r.klasse)}" style="background-color:var(--${klasseNaam(r.klasse)})"></i>${r.klasse} ${nl(r.eind.pct, 0)}%</span>`)
     .join('')
   return `<div class="strook" role="img" aria-label="Ondergrond: ${beschrijving}">${delen}</div><p class="strookleg">${leg}</p>`
 }
@@ -2242,7 +2273,7 @@ function tekenKern() {
   const vl = voorlopig() ? ' · <i class="voorlopig">voorlopig</i>' : ''
   el('kern').innerHTML =
     (laadt().length ? `<p class="laadregel" id="laadregel"><span class="piekloop" aria-hidden="true">${ico('loper')}</span><span>Nog bezig: ${veilig(laadt().join(', '))}</span><button type="button" class="klein" id="laadStop">Stop</button></p>` : '') +
-    `<div class="score ${scoreKlasse(plan.score)}"><b>${plan.score}</b><span>Nopav.es-score · ${veilig(plan.label)}${vl}</span></div>` +
+    `<div class="score ${scoreKlasse(plan.score)}"><b>${plan.score}</b><span>Paadjes-score · ${veilig(plan.label)}${vl}</span></div>` +
     `<p class="waarom"><b>Waarom</b> ${veilig(waaromTekst(plan.analyse, plan.score))}</p>` +
     (tijdTekst() ? `<p class="tijdregel" id="tijdregel">${veilig(tijdTekst())}</p>` : '') +
     strookHtml() +
@@ -2434,8 +2465,8 @@ el('gpx').addEventListener('click', () => {
   const nu = new Date()
   const stempel = nu.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')
   const station = keuze().station
-  const naam = station ? `Nopav.es → ${station}` : `onverhard-${stempel}-route-${plan.naam}`
-  const url = URL.createObjectURL(new Blob([K.maakGpx(plan.traject, naam, nu, `Nopav.es-score ${plan.score} (${plan.label}), ${ondergrondTekst(aandelen(plan.analyse))}`)], { type: 'application/gpx+xml' }))
+  const naam = station ? `Paadjes → ${station}` : `paadjes-${stempel}-route-${plan.naam}`
+  const url = URL.createObjectURL(new Blob([K.maakGpx(plan.traject, naam, nu, `Paadjes-score ${plan.score} (${plan.label}), ${ondergrondTekst(aandelen(plan.analyse))}`)], { type: 'application/gpx+xml' }))
   const a = document.createElement('a')
   a.href = url
   a.download = naam.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') + '.gpx'
@@ -2551,10 +2582,10 @@ document.addEventListener('keydown', (e) => {
 })
 
 // ---------- Bewaarde routes (in de browser) ----------
-const BEWAARD = 'onverhard.routes'
+const BEWAARD = 'paadjes.routes'
 function bewaardeRoutes() {
   try {
-    return JSON.parse(localStorage.getItem(BEWAARD) || '[]')
+    return JSON.parse(leesOpslag(localStorage, BEWAARD) || '[]') // met de oude sleutel als terugval (opslag.js)
   } catch {
     return []
   }
@@ -3011,10 +3042,12 @@ el('hulp').addEventListener('click', (e) => {
 // onder "Meer" en houden hun eigen stappenplan. De oude interface blijft bereikbaar met ?ui=oud.
 const VAST = new Set(['rondje', 'station', 'route'])
 const ZICHTBAAR = new Set(['rondje', 'route']) // op het spoor; de rest (station, tekenen, ...) onder Meer
-const SOORT_SLEUTEL = 'nopaves.soort'
+const SOORT_SLEUTEL = 'paadjes.soort'
 const PLANTEKST = { rondje: 'Plan rondje', station: 'Zoek routes naar stations', route: 'Plan route' }
 let binnen = null // {naam, ring: [[lat, lon], ...], bron}: Rondjes in dit gebied (UX fase 3)
 let startNaam = '' // hoe de start heet in de startregel: Mijn locatie, een zoektreffer, of op de kaart
+let eindNaam = '' // A naar B: hoe het eind heet in de eindregel
+let aanpassenOpen = false // na het plannen: staat het planblok open (knop Aanpassen)?
 
 const vasteSoort = () => UI_NIEUW && VAST.has(staat.modus)
 function leesSoort() {
@@ -3062,15 +3095,35 @@ function voorkeurSamenvatting() {
 function tekenStartregel() {
   const r = el('startregel')
   const n = staat.punten.length
-  const knoppen = '<span class="startknoppen"><button type="button" class="klein" data-start="locatie" aria-label="Gebruik mijn locatie">' + ico('locatie') + '</button><button type="button" class="klein" data-start="zoek" aria-label="Zoek een plek">' + ico('zoek') + '</button></span>'
+  // nog geen start: de twee manieren met tekst erbij (eerste bezoek: niet alleen tikken op heel Nederland)
+  const knoppen = '<span class="startknoppen">' +
+    `<button type="button" class="klein" data-start="locatie" aria-label="Gebruik mijn locatie">${ico('locatie')}${n ? '' : '<span class="knoptekst">Mijn locatie</span>'}</button>` +
+    `<button type="button" class="klein" data-start="zoek" aria-label="Zoek een plek">${ico('zoek')}${n ? '' : '<span class="knoptekst">Zoek</span>'}</button></span>`
   let tekst
   if (staat.modus === 'route') {
-    if (!n) tekst = '<b>Tik je start op de kaart</b><small>of gebruik je locatie of zoek</small>'
-    else if (n === 1) tekst = `<b>Start: ${veilig(startNaam || 'op de kaart')}</b><small>tik nu het eindpunt op de kaart</small>`
-    else tekst = `<b>Start: ${veilig(startNaam || 'op de kaart')}</b><small>${n > 2 ? `${n - 2} tussenpunt${n > 3 ? 'en' : ''} · ` : ''}eind op de kaart · sleep om te verschuiven</small>`
-  } else if (!n) tekst = '<b>Tik op de kaart of gebruik je locatie</b><small>daar begint je route</small>'
+    if (!n) tekst = '<b>Start</b><small>tik op de kaart, of:</small>'
+    else tekst = `<b>Start: ${veilig(startNaam || 'op de kaart')}</b><small>sleep om te verschuiven</small>`
+  } else if (!n) tekst = '<b>Waar begin je?</b><small>tik op de kaart, of:</small>'
   else tekst = `<b>Start: ${veilig(startNaam || 'op de kaart')}</b><small>sleep de pin om te verschuiven</small>`
+  r.classList.toggle('leeg', !n)
   r.innerHTML = `<span class="startico">${ico('start')}</span><span class="starttekst">${tekst}</span>${knoppen}`
+  tekenEindregel()
+}
+/** A naar B: het eind in een eigen regel, met dezelfde knoppen (locatie, zoeken) en Keer om. */
+function tekenEindregel() {
+  const r = el('eindregel')
+  const route = staat.modus === 'route' && VAST.has(staat.modus)
+  r.hidden = !route
+  if (!route) { el('eindzoekplek').hidden = true; return }
+  const n = staat.punten.length
+  const tussen = n > 2 ? `${n - 2} tussenpunt${n > 3 ? 'en' : ''} · ` : ''
+  const tekst = n >= 2 ? `<b>Eind: ${veilig(eindNaam || 'op de kaart')}</b><small>${tussen}sleep om te verschuiven</small>`
+    : n === 1 ? '<b>Eind</b><small>tik op de kaart, of:</small>' : '<b>Eind</b><small>kies eerst je start</small>'
+  const uit = n ? '' : ' disabled'
+  r.innerHTML = `<span class="startico">${ico('vlag')}</span><span class="starttekst">${tekst}</span><span class="startknoppen">` +
+    (n >= 2 ? `<button type="button" class="klein" data-eind="keerom" aria-label="Keer om: start wordt eind">${ico('keerom')}</button>` : '') +
+    `<button type="button" class="klein" data-eind="locatie" aria-label="Mijn locatie als eind"${uit}>${ico('locatie')}</button>` +
+    `<button type="button" class="klein" data-eind="zoek" aria-label="Zoek het eind"${uit}>${ico('zoek')}</button></span>`
 }
 
 // afstand in km, of (met een tempo) in minuten: de planner krijgt dan km = minuten ÷ tempo
@@ -3140,8 +3193,10 @@ function werkPlankaart() {
   const meerOpen = !opSpoor || el('soortkeuze').querySelector('[data-soort="meer"]').getAttribute('aria-expanded') === 'true'
   el('meerlijst').hidden = !meerOpen
   for (const b of el('meerlijst').querySelectorAll('[data-meer]')) b.setAttribute('aria-pressed', String(b.dataset.meer === staat.modus))
-  el('pkregels').hidden = !vast
-  el('planKnop').hidden = !vast
+  // Meer open: alleen de lijst, zodat je niet tegelijk 'Plan route' van de vorige soort ziet
+  const meerUitgeklapt = vast && el('soortkeuze').querySelector('[data-soort="meer"]').getAttribute('aria-expanded') === 'true'
+  el('pkregels').hidden = !vast || meerUitgeklapt
+  el('planKnop').hidden = !vast || meerUitgeklapt
   if (vast) {
     tekenStartregel()
     if (binnen && (staat.modus !== 'rondje' || !staat.punten.length || !Gebieden.puntInRing([staat.punten[0][1], staat.punten[0][0]], binnen.ring.map(([a, b]) => [b, a])))) binnen = null
@@ -3164,7 +3219,32 @@ function werkPlankaart() {
   if (uitslag && !resultaat.hidden) {
     if (el('plankaart').previousElementSibling !== resultaat) resultaat.after(el('plankaart'))
   } else if (el('plankaart').nextElementSibling !== el('invoer')) el('invoer').before(el('plankaart'))
-  el('plankaart').classList.toggle('aanpassen', !!uitslag && !resultaat.hidden)
+  const aanpassen = !!uitslag && !resultaat.hidden
+  el('plankaart').classList.toggle('aanpassen', aanpassen)
+  // na het plannen: één knop "Aanpassen" onder de route; het planblok klapt pas open als je erom vraagt
+  let knop = el('aanpassenKnop')
+  if (!knop) {
+    knop = document.createElement('button')
+    knop.type = 'button'
+    knop.id = 'aanpassenKnop'
+    knop.className = 'aanpasknop'
+    knop.setAttribute('aria-controls', 'plankaart')
+    knop.innerHTML = ico('potlood') + '<span>Aanpassen</span>'
+    knop.addEventListener('click', () => {
+      aanpassenOpen = !aanpassenOpen
+      werkPlankaart()
+      if (aanpassenOpen) el('plankaart').scrollIntoView({ block: 'nearest' })
+    })
+  }
+  if (aanpassen) {
+    if (knop.nextElementSibling !== el('plankaart')) el('plankaart').before(knop)
+    knop.hidden = false
+    knop.setAttribute('aria-expanded', String(aanpassenOpen))
+    el('plankaart').hidden = !aanpassenOpen
+  } else {
+    knop.hidden = true
+    aanpassenOpen = false
+  }
   if (sheet) requestAnimationFrame(() => sheet.herbereken())
 }
 
@@ -3212,18 +3292,28 @@ function kiesSoort(s) {
   werkPlankaart()
 }
 
+/** Mijn routes (en GPX openen): een vaste knop in de kop, want dat zoek je terug; het is geen manier van plannen. */
+function toonMijn(open = el('mijnplek').hidden) {
+  const plek = el('mijnplek')
+  plek.hidden = !open
+  el('mijnKnop').setAttribute('aria-expanded', String(open))
+  if (!open) return
+  // na het plannen is het planblok (waar Mijn routes in staat) dicht: klap het open
+  if (el('plankaart').hidden && UI_NIEUW) { aanpassenOpen = true; werkPlankaart() }
+  const routes = el('mijnRoutes') // de lijst zelf verhuist mee (niet weggooien met innerHTML)
+  plek.replaceChildren()
+  plek.insertAdjacentHTML('beforeend', '<div class="mijnkop"><h2>Mijn routes</h2><button type="button" class="klein" id="mijnGpx">' + ico('map') + 'GPX openen</button></div>')
+  plek.appendChild(routes)
+  tekenBewaard()
+  if (!bewaardeRoutes().length) plek.insertAdjacentHTML('beforeend', '<p class="noot">Nog geen bewaarde routes. Na het plannen: Bewaar.</p>')
+  plek.querySelector('#mijnGpx').addEventListener('click', () => el('gpxBestand').click())
+  if (sheet && sheet.actief() && sheet.stand() === 'piek') sheet.zet('half')
+  plek.scrollIntoView({ block: 'nearest' })
+}
 function kiesMeer(wat) {
   if (stopper) return
   if (wat === 'gpx') return el('gpxBestand').click()
-  if (wat === 'mijn') {
-    const plek = el('mijnplek')
-    plek.hidden = !plek.hidden
-    if (!plek.hidden) plek.appendChild(el('mijnRoutes'))
-    tekenBewaard()
-    if (!bewaardeRoutes().length) plek.innerHTML = '<p class="noot">Nog geen bewaarde routes. Na het plannen: Bewaar.</p>'
-    if (sheet && sheet.actief() && sheet.stand() === 'piek') sheet.zet('half')
-    return
-  }
+  if (wat === 'mijn') return toonMijn()
   zetModus(wat)
   toonStap(2)
   werkPlankaart()
@@ -3257,6 +3347,27 @@ function startOpLocatie(stil = false, alleenAls = null) {
       toonOpKaart(p, Math.max(kaart.getZoom(), 14))
     },
     () => stil || toonFout('Je locatie is niet beschikbaar. Geef de browser toestemming, of tik zelf een plek.'),
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+  )
+}
+
+/** A naar B: zet (of verplaats) het eind; tussenpunten blijven staan. */
+function zetEind(p, naam) {
+  if (!inNederland(p)) return toonFout('Dat punt ligt buiten Nederland. De officiële kaart en de luchtfoto dekken alleen Nederland.')
+  if (inGrootWater(p)) return toonFout(WATERTEKST)
+  if (!staat.punten.length) return
+  toonFout('')
+  onthoud()
+  if (staat.punten.length === 1) staat.punten.push(p)
+  else staat.punten[staat.punten.length - 1] = p
+  eindNaam = naam
+  puntenGewijzigd()
+}
+function eindOpLocatie() {
+  if (!navigator.geolocation) return toonFout('Deze browser geeft geen locatie door.')
+  navigator.geolocation.getCurrentPosition(
+    (pos) => zetEind([pos.coords.latitude, pos.coords.longitude], 'Mijn locatie'),
+    () => toonFout('Je locatie is niet beschikbaar. Geef de browser toestemming, of tik zelf een plek.'),
     { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
   )
 }
@@ -3419,6 +3530,7 @@ function startNieuweUi() {
   })
   // kopknoppen: Nieuw in plaats van ↺, thema in de voorkeuren
   el('nieuwKnop').addEventListener('click', () => el('opnieuw').click())
+  el('mijnKnop').addEventListener('click', () => toonMijn())
   el('sluitSheet').addEventListener('click', () => sheet && sheet.zet('piek'))
   // soort, meer, start, afstand
   el('soortkeuze').addEventListener('click', (e) => {
@@ -3445,19 +3557,33 @@ function startNieuweUi() {
   Modus.bijWissel(() => { sheetInGeschiedenis = false })
   Modus.bijKaart(() => { const c = kaart.getCenter(); return kaart.getZoom() >= 9 ? [c.lat, c.lng, kaart.getZoom()] : null })
   Modus.start()
+  /** Het zoekveld onder de start- of de eindregel (er is er één, hij verhuist mee). */
+  const openZoek = (doel) => {
+    zoekDoel = doel
+    const plek = el(doel === 'eind' ? 'eindzoekplek' : 'zoekplek')
+    const ander = el(doel === 'eind' ? 'zoekplek' : 'eindzoekplek')
+    const open = plek.hidden || !plek.contains(document.querySelector('.zoek'))
+    ander.hidden = true
+    if (open) plek.appendChild(document.querySelector('.zoek'))
+    plek.hidden = !open
+    if (open) {
+      el('zoek').placeholder = doel === 'eind' ? 'Zoek het eind: plek, adres of postcode' : 'Zoek een plek, adres of postcode'
+      if (sheet && sheet.actief() && sheet.stand() === 'piek') sheet.zet('half')
+      el('zoek').focus()
+    }
+  }
   el('startregel').addEventListener('click', (e) => {
     const b = e.target.closest('[data-start]')
     if (!b) return
     if (b.dataset.start === 'locatie') startOpLocatie()
-    else {
-      const plek = el('zoekplek')
-      if (!plek.firstChild) plek.appendChild(document.querySelector('.zoek'))
-      plek.hidden = !plek.hidden
-      if (!plek.hidden) {
-        if (sheet && sheet.actief() && sheet.stand() === 'piek') sheet.zet('half')
-        el('zoek').focus()
-      }
-    }
+    else openZoek('start')
+  })
+  el('eindregel').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-eind]')
+    if (!b || b.disabled) return
+    if (b.dataset.eind === 'keerom') keerOm()
+    else if (b.dataset.eind === 'locatie') eindOpLocatie()
+    else openZoek('eind')
   })
   houdVast(el('kmMin'), () => stapAfstand(-1))
   houdVast(el('kmPlus'), () => stapAfstand(1))
@@ -3507,10 +3633,19 @@ function startNieuweUi() {
   // voorkeuren
   el('voorkeurregel').addEventListener('click', () => {
     tekenTempo()
-    for (const b of el('themakeuze').children) b.setAttribute('aria-pressed', String(b.dataset.thema === themaKeuze()))
     el('voorkeuren').showModal()
   })
   el('voorkeurenDicht').addEventListener('click', () => el('voorkeuren').close())
+  // eenmalig: Nopav.es heet nu Paadjes (alleen voor wie de app al gebruikte; zie overstap.js)
+  try {
+    if (localStorage.getItem(AANKONDIGING) === '1') {
+      localStorage.setItem(AANKONDIGING, 'gezien')
+      el('aankondiging').hidden = false
+    }
+  } catch { /* geen opslag: geen aankondiging */ }
+  const aankondigingWeg = () => { el('aankondiging').hidden = true; el('paneel').focus({ preventScroll: true }) }
+  el('aankondigingDicht').addEventListener('click', aankondigingWeg)
+  el('aankondigingThema').addEventListener('click', () => { aankondigingWeg(); el('voorkeurregel').click() })
   el('voorkeuren').addEventListener('click', (e) => {
     if (e.target === el('voorkeuren')) el('voorkeuren').close()
   })
@@ -3519,12 +3654,7 @@ function startNieuweUi() {
     vatSamen()
     el('voorkeurtekst').textContent = voorkeurSamenvatting()
   })
-  el('themakeuze').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-thema]')
-    if (!b) return
-    zetThema(b.dataset.thema)
-    for (const k of el('themakeuze').children) k.setAttribute('aria-pressed', String(k === b))
-  })
+  Weergave.vulKeuzes(el('themakeuze'), el('kaartdonker'))
   houdVast(el('tempoMin'), () => stapTempo(-5))
   houdVast(el('tempoPlus'), () => stapTempo(5))
   el('tempoWis').addEventListener('click', () => zetTempo(null))
@@ -3575,7 +3705,9 @@ function startNieuweUi() {
 
 // ---------- Start ----------
 const hash = laad()
-zetThema(themaKeuze())
+Weergave.luister()
+Weergave.snelknoppen(L, kaart, 'topleft')
+bijThema()
 el('km').value = staat.km
 el('law').value = String(staat.law)
 if (el('law').value !== String(staat.law)) {
@@ -3630,6 +3762,7 @@ telWijzigingen() // beginstand van de voorkeuren, zonder te tellen
 
 // voor de end-to-end-test
 window.onverhard = { krijgPlan: () => plan && { ...plan, opties: uitslag.opties, vlakken: uitslag.vlakken, kies: kiesRoute }, kaart, sheet, uitslag: () => uitslag, binnen: () => binnen, meting: Meting, bezig: () => !!stopper, eersteMs: () => eersteMs }
+window.paadjes = window.onverhard // de nieuwe naam; de tests en oude scripts gebruiken window.onverhard
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {})

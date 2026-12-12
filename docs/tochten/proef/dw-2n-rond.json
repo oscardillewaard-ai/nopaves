@@ -1,0 +1,62 @@
+{
+ "id": "dw-2n-rond",
+ "ms": 1882,
+ "oordeel": {
+  "oordeel": "fout",
+  "fouten": 2,
+  "waarschuwingen": 3,
+  "dagen": 3
+ },
+ "tussen": {
+  "aandeel": 0.041187260296815076,
+  "dubbelKm": 2.47,
+  "totaalKm": 59.97
+ },
+ "meldingen": [],
+ "dagen": [
+  {
+   "dag": 1,
+   "naar": "mini-camping De Zandgaten",
+   "slaapplek": "w89710270",
+   "km": 18,
+   "zacht": 0.7811745329723245,
+   "rapport": {
+    "oordeel": "goed",
+    "fouten": [],
+    "waarsch": []
+   }
+  },
+  {
+   "dag": 2,
+   "naar": "Torentjeshoek",
+   "slaapplek": "w353519732",
+   "km": 21.6,
+   "zacht": 0.6539932405197371,
+   "rapport": {
+    "oordeel": "fout",
+    "fouten": [
+     "Heen en weer over hetzelfde pad (190 m)",
+     "4,1 km over drukke wegen"
+    ],
+    "waarsch": [
+     "21,6 km, 26% langer dan je doel van 17 km"
+    ]
+   }
+  },
+  {
+   "dag": 3,
+   "naar": "Beilen",
+   "slaapplek": null,
+   "km": 20.5,
+   "zacht": 0.7616956400636619,
+   "rapport": {
+    "oordeel": "waarschuwing",
+    "fouten": [],
+    "waarsch": [
+     "Route maakt een boog: 1,7× de afstand hemelsbreed",
+     "20,5 km, 26% langer dan je doel van 16 km"
+    ]
+   }
+  }
+ ]
+}

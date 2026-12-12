@@ -1184,7 +1184,7 @@ export function langsteVerhardeStuk(analyse) {
   return beste
 }
 
-/** Label bij een Nopav.es-score. */
+/** Label bij een Paadjes-score. */
 export function nopavesLabel(score) {
   if (score >= 90) return 'Puur onverhard'
   if (score >= 75) return 'Lekker ruig'
@@ -1193,7 +1193,7 @@ export function nopavesLabel(score) {
 }
 
 /**
- * Nopav.es-score (0-100) in één getal: 75% onverhard + half verhard (eindoordeel),
+ * Paadjes-score (0-100) in één getal: 75% onverhard + half verhard (eindoordeel),
  * 15% smalle paadjes, 10% het langste verharde stuk (0 bij 2 km of meer), min
  * 100 × (heen en terug + 2 × strand). Geeft {score, label}.
  */
@@ -1379,7 +1379,7 @@ const xmlVeilig = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>'
 export function maakGpx(traject, naam, _tijd = null, beschrijving = '') {
   const regels = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="nopaves-planner" xmlns="http://www.topografix.com/GPX/1/1">',
+    '<gpx version="1.1" creator="paadjes" xmlns="http://www.topografix.com/GPX/1/1">',
     // bewust geen <time>: Strava en andere apps zien een GPX met tijden als gelopen activiteit
   `  <metadata><name>${xmlVeilig(naam)}</name>${beschrijving ? `<desc>${xmlVeilig(beschrijving)}</desc>` : ''}</metadata>`,
   ]

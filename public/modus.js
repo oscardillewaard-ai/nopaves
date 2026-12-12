@@ -88,7 +88,7 @@ export function naarApp(soort = null, { geschiedenis = true } = {}) {
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || !vak || e.source !== vak.contentWindow) return
   const d = e.data
-  if (!d || d.type !== 'nopaves') return
+  if (!d || (d.type !== 'paadjes' && d.type !== 'nopaves')) return // 'nopaves': een oudere ingebedde versie
   if (typeof d.hash === 'string') {
     kampHash = d.hash
     if (isKamperen()) history.replaceState(history.state, '', kampUrl())
@@ -103,11 +103,11 @@ addEventListener('popstate', (e) => {
   else if ((m === 'app' || !opUrl) && isKamperen()) naarApp(null, { geschiedenis: false })
 })
 
-// een gedeelde tochtlink openen terwijl de app al open staat (alleen de hash verandert): de planner krijgt de
+// een gedeelde tochtlink (of #kant=, de kant-en-klare tochten) openen terwijl de app al open staat (alleen de hash verandert): de planner krijgt de
 // nieuwe tocht en komt naar voren. Routelinks (#p=...) handelt de app zelf af.
 addEventListener('hashchange', () => {
   const h = location.hash.replace(/^#/, '')
-  if (!/(?:^|&)tocht=/.test(h) || h === kampHash) return
+  if (!/(?:^|&)(?:tocht=|kant(?:=|&|$))/.test(h) || h === kampHash) return
   kampHash = h
   if (vak) {
     try { vak.contentWindow.location.hash = h } catch { vak.src = vak.src.replace(/#.*$/, '') + '#' + h }

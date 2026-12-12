@@ -1,8 +1,8 @@
-# Nopav.es: afspraken voor Claude Code
+# Paadjes: afspraken voor Claude Code
 
 ## Wat dit is
 
-Nopav.es is een hardloop-routeplanner voor onverharde paden in Nederland, voor trailrunners en
+Paadjes (tot december 2026 Nopav.es; leidraad: docs/MERK-PAADJES.md) is een hardloop-routeplanner voor onverharde paden in Nederland, voor trailrunners en
 hardlopers die liever over zand, gras en bospad lopen dan over asfalt. De app draait volledig in de
 browser: rondje vanaf de start, naar een station, van A naar B, rondjes in een natuurgebied, tekenen,
 GPX en bewaren. Live: https://oscardillewaard-ai.github.io/nopaves/ (GitHub Pages, workflow `deploy`).
@@ -11,7 +11,9 @@ GPX en bewaren. Live: https://oscardillewaard-ai.github.io/nopaves/ (GitHub Page
 
 - `public/`: de app (geen bouwstap). `index.html`, `app.js` (interface), `kern.js` (score, ondergrond),
   `bronnen.js` (OSM-tegels, BGT, AHN, BRouter, Locatieserver), `tokens.css` en `kaarttokens.js` (ontwerptokens),
-  `kaartstijl.js` (MapLibre-stijl), `graaf.js` (Nopave-router),
+  `kaartstijl.js` (MapLibre-stijl), `graaf.js` (Paadjes-router, intern nog `nopave`),
+  `themas.css` (thema's Heide, Duin, Tent, Zon), `thema.js` en `weergave.js` (themakeuze, Kaart donker),
+  `opslag.js` en `overstap.js` (eenmalig overzetten van de oude opslag),
   `blokgraaf.js` (vooraf bewerkte graaf), `rekenwerker.js` (Web Worker), `sw.js`, `manifest.webmanifest`,
   `graaf/<versie>/` (graafblokken), `vendor/` (Leaflet, MapLibre; niet aanpassen).
 - `tests/`: `test_web_kern.mjs` (unit), `test_web_nopaves.mjs` (Playwright, telefoon en desktop),
@@ -21,8 +23,11 @@ GPX en bewaren. Live: https://oscardillewaard-ai.github.io/nopaves/ (GitHub Page
 - `docs/`: VOORTGANG.md, GRAAF-PROEF.md, VERHUIZING.md, metingen en schermafbeeldingen.
 - `.github/workflows/`: `test`, `deploy`, `graaf.yml` (wekelijkse graafbouw).
 
-De app werkt onder `/nopaves/`: gebruik alleen relatieve paden. Cache-namen beginnen met `nopaves-`.
-De oude plek (`/Tezt/onverhard/`) gebruikt `onverhard-*` op dezelfde origin; raak die niet aan.
+De app werkt onder `/nopaves/` (het adres blijft tot Oscar een domein kiest): gebruik alleen relatieve paden.
+Nieuwe cache-namen beginnen met `paadjes-` (app-schil `paadjes-app-vN`, offline tochten `paadjes-tochten`); de
+datacache houdt bewust `nopaves-data-v1`. localStorage-sleutels beginnen met `paadjes.`; de oude `onverhard.*` en
+`nopaves.*` blijven staan (`overstap.js` kopieert ze één keer). De oude plek (`/Tezt/onverhard/`) gebruikt
+`onverhard-*` op dezelfde origin; raak die niet aan en begin nooit een naam met `onverhard-`.
 
 ## Tests
 
@@ -36,9 +41,9 @@ CHROMIUM_PAD=/opt/pw-browsers/chromium npm run test:desktop
 ```
 
 (`CHROMIUM_PAD` alleen in de cloudomgeving; elders `npx playwright install chromium`.)
-Alles moet groen zijn, ook achter de vlaggen `?ui=oud`, `?router=nopave` en `?router=brouter` (voor A naar B; standaard
-sinds v1.2.0 de Nopave-router binnen de vooraf bewerkte graaf en BRouter daarbuiten; de oude naam `?router=eigen`
-werkt ook), `?stations=ringen` en
+Alles moet groen zijn, ook achter de vlaggen `?ui=oud`, `?router=paadjes` en `?router=brouter` (voor A naar B; standaard
+sinds v1.2.0 de Paadjes-router binnen de vooraf bewerkte graaf en BRouter daarbuiten; de oude namen `?router=nopave`
+en `?router=eigen` werken ook), `?stations=ringen` en
 `?graaf=tegels` (de oude werking met kaarttegels en BGT; binnen de regio Delft is de vooraf bewerkte graaf
 sinds v1.1.0 de standaard, buiten de regio valt de app vanzelf terug op de tegels). **Elke nieuwe handeling krijgt een Playwright-test die via de knoppen werkt**, niet via
 `window.onverhard`.
@@ -70,12 +75,16 @@ de app (>= 98%) en Playwright op de nieuwe graaf groen zijn. Achtergrond en besl
 - Verwijder nooit iets zonder het eerst vast te leggen (branchnaam en commit-SHA, zie
   docs/branches-archief.md).
 
-## Huisstijl Veldboek
+## Huisstijl Veldboek en de zes thema's
 
 Een veldgids voor onverharde paden: rustig, aards, de kaart is de hoofdzaak en de route het meest
 opvallende op het scherm. Sinds v1.3.0; daarvoor Korrel (zie docs/branches-archief.md). Tokens, onderdelen en
 controles: zie DESIGN.md.
 
+- **Zes thema's**: Veldboek (standaard) en Bos (donker) in `tokens.css`, Heide, Duin, Tent (rood nachtlicht) en Zon
+  (fel zonlicht) in `themas.css`, via `data-thema` op `<html>`. "Kaart donker" (automatisch, altijd, nooit) is een
+  aparte keuze. Een nieuwe kleur krijgt een waarde in álle zes; `node tools/ontwerp/themacontrast.mjs` moet groen
+  zijn. Werkwijze en regels: de skill `paadjes-huisstijl` (`.claude/skills/paadjes-huisstijl/`).
 - **Alles via tokens.** Interface: `public/tokens.css` (kleuren, letters, vorm, afstanden, beweging, licht
   en donker). Kaart en routelijnen: `public/kaarttokens.js`. In `styles.css`, `app.js` en `kaartstijl.js`
   geen losse kleur, lettertype of schaduw; voeg een token toe en gebruik dat.
@@ -98,11 +107,12 @@ controles: zie DESIGN.md.
 - **Niet doen**: verlopen, glas, gekleurde schaduwen, een tweede accentkleur, kaarten in kaarten, alles in
   een kader, crème met terracotta.
 - Geen framework in de app, geen server, geen tracking. De lokale teller (`teller.js`,
-  `nopaves.log`) blijft in de browser en wordt nooit verstuurd.
+  `paadjes.log`) blijft in de browser en wordt nooit verstuurd.
 ## Routekwaliteit (kampeerplanner)
 
 Na elke wijziging aan de router, de kostenfunctie, de etappeverdeling, de groene omweg of de varianten, en vóór
-elke pull request daarover: de skill `nopaves-routecheck` (`.claude/skills/nopaves-routecheck/`). Die draait de
+elke pull request daarover: de skill `paadjes-routecheck` (`.claude/skills/paadjes-routecheck/`; heette tot de
+naamswissel `nopaves-routecheck`). Die draait de
 vaste testset (`tools/routecheck/`), maakt kaartbeelden om echt te bekijken en een voor/na-tabel voor de PR.
 
 Daarnaast de doorlopende lus (docs/ROUTEKWALITEIT-LUS.md): een brede vaste set over heel NL en een verkenner met
@@ -118,6 +128,7 @@ fase, en nooit tegelijk met tests of andere zware processen. Leg voor- en na-cij
 
 ## Skills en werkwijze (verplicht)
 
+- **Elk nieuw of gewijzigd scherm**: de projectskill `paadjes-huisstijl` (thema's, tokens, toon, contrast).
 - **Vóór elke wijziging aan de interface**: `frontend-design` en `no-ui-slop`. Werk vanuit de huisstijl Veldboek
   hierboven en ontwerp elke toestand (laden, leeg, fout).
 - **Na elke wijziging aan de interface**: schermafbeeldingen met de Playwright-tools (telefoon
