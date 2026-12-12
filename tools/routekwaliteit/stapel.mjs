@@ -9,7 +9,8 @@
 //
 //   node tools/routekwaliteit/stapel.mjs <uit.json> --naam <naam> [--lijnen <map>] [--run <map>] [--paren 15] [--los 15]
 //     [--voor <map> --na <map> [--voorna 10] [--maat raakpunten] [--ronde 4]]
-import { lusVorm } from '../../public/bronnen.js'
+import * as Bron from '../../public/bronnen.js'
+const lusVorm = (c) => Bron.lusVorm?.(c) ?? null
 import fs from 'node:fs'
 import path from 'node:path'
 import { toeval } from './maakset.mjs'

@@ -2,7 +2,9 @@
 #  - kern: de vaste tochten van de kampeerplanner (tools/routecheck) en de Brabant-poort (poort.mjs);
 #  - ratel: de vaste brede set (tools/routekwaliteit/sets) op de basis van de PR en op de PR zelf, in vier delen
 #    tegelijk; de PR mag op geen enkele maat achteruitgaan (tabel.mjs ratel).
-# De tools en de set komen altijd van de PR, zodat basis en PR precies dezelfde gevallen rekenen.
+# De tools en de set komen altijd van de PR, zodat basis en PR precies dezelfde gevallen rekenen; en de basis meet met
+# de meetlat van de PR (MEETLAT, tools/routekwaliteit/meetlat.mjs), zodat een verandering aan de meetlat in de app
+# (natuur.js, kwaliteit.js, de natuurtegels) niet als winst of verlies van de router telt.
 # Publieke repo: standaard-runners zijn gratis. Alleen bij wijzigingen aan routering (paths).
 name: routekwaliteit
 
@@ -94,6 +96,8 @@ jobs:
         run: tools/graaf/haal_release.sh public/graaf-nl
       - name: Brede set, deel ${{ matrix.deel }} van 4
         working-directory: ${{ matrix.kant }}
+        env:
+          MEETLAT: ${{ matrix.kant == 'basis' && format('{0}/pr/public', github.workspace) || '' }}
         run: node --max-old-space-size=6000 tools/routekwaliteit/draai.mjs tools/routekwaliteit/sets/natura2000-v1.json ../uit ${{ matrix.deel }}/4
       - uses: actions/upload-artifact@v4
         with:

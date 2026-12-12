@@ -12,11 +12,12 @@ import os from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import * as Q from '../../public/kamperen/kwaliteit.js'
 import * as Geo from '../../public/kamperen/geo.js'
 import { maakRouteer } from '../../public/kamperen/koppeling.js'
-import { zetGraafSoort, natuurTegel } from '../../public/bronnen.js'
-import { natuurLangs, natuurRaster, monsters } from '../../public/kamperen/natuur.js'
+import { zetGraafSoort } from '../../public/bronnen.js'
+// de meetlat apart: in de ratel meet de basis met die van de PR (meetlat.mjs, MEETLAT)
+import { N, Q, natuurTegel } from './meetlat.mjs'
+const { natuurLangs, natuurRaster, monsters } = N
 import { omgevingUitEnv } from './omgeving.mjs'
 import { mtbKm } from './mtb.mjs'
 import { gidsscore, VERSIE as SCORE_VERSIE, MEET } from './score.mjs'
@@ -157,7 +158,7 @@ export async function draaiGeval(g, { routeer, ringen, ref = null }) {
     gatBron: ref ? 'referentie' : 'aanbod',
     park: r.park, bebouwd: r.bebouwd, verhard: r.verhard, straten: r.straten, drukKm: r.drukKm,
     mtbKm: process.env.MTB === 'uit' ? null : await mtbKm(route.coords),
-    omweg: r.omwegFactor, omwegVermijdbaar: r.omwegVermijdbaar, kortKm: kortKm == null ? null : +kortKm.toFixed(2), uitstulpingM: r.uitstulpingen.reduce((a, u) => Math.max(a, u.lengteM), 0), raakpunten: Q.raakpunten(route.coords),
+    omweg: r.omwegFactor, omwegVermijdbaar: r.omwegVermijdbaar, kortKm: kortKm == null ? null : +kortKm.toFixed(2), uitstulpingM: r.uitstulpingen.reduce((a, u) => Math.max(a, u.lengteM), 0), raakpunten: Q.raakpunten ? Q.raakpunten(route.coords) : null,
     inGebied: deelInGebied(route.coords, ringen),
     natuurCompleet: route.natuur ? route.natuur.compleet : false,
     oordeel: r.oordeel, fouten: r.fouten.map((f) => f.tekst), waarschuwingen: r.waarschuwingen.map((f) => f.tekst),

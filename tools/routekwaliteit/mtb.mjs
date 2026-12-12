@@ -3,8 +3,8 @@
 // wel, maar het is geen wandelpad (Oscar bij de keurstapel: het kronkelpad bij Wolfheze). Uit de kaarttegels van
 // OpenFreeMap op zoom 14 (laag transportation, velden bicycle en mtb_scale); de graaf van de router kent die
 // kenmerken (nog) niet, dus dit is alleen een meting, geen onderdeel van de gidsscore.
-import { haalTegelsRuw } from '../../public/bronnen.js'
-import { tegel } from '../../public/kamperen/natuur.js'
+import { N, haalTegelsRuw } from './meetlat.mjs'
+const { tegel } = N
 
 const ZOOM = 14
 const STAP_M = 20
