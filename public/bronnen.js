@@ -1298,6 +1298,33 @@ function raakAftrek(traject) {
   return a
 }
 
+// Ronde 10: vorm van een rondje. Een smalle lus (twee bijna evenwijdige lijnen, een lange steel) leest als een rare
+// omweg (zo genoemd bij keurstapel 1). Maat: 4πA/P² (1 = cirkel, vaste set mediaan 0,21; de drie rondjes met die
+// opmerking 0,10–0,12). Bij het kiezen telt kiesVorm × min(maat, VORM_TOT) als bonus. Gemeten 0,5 en 1,5: met 0,5
+// vaste set oefen-rondjes 72,1 → 72,2 en smalle lussen (maat < 0,12) 23 → 15; 1,5 kostte natuur (71,9). Nieuwe
+// plekken (seed r10) 67,8 → 67,7, smalle lussen 9 → 7. De gidsscore ziet vorm nauwelijks; keurstapel 3 beslist.
+const VORM_TOT = 0.25
+let kiesVorm = 0.5
+export function zetKiesVorm(w) {
+  kiesVorm = w
+}
+/** Hoe rond een lus is: 4πA/P² over de lijn ([lon, lat] of [lat, lon] maakt niet uit), 0..1. */
+export function lusVorm(coords) {
+  if (!coords || coords.length < 4) return 0
+  const k = Math.cos((coords[0][1] * Math.PI) / 180)
+  let A = 0
+  let P = 0
+  for (let i = 0; i < coords.length; i++) {
+    const p = coords[i]
+    const q = coords[(i + 1) % coords.length]
+    const [px, py, qx, qy] = [p[0] * k, p[1], q[0] * k, q[1]]
+    A += px * qy - qx * py
+    P += Math.hypot(qx - px, qy - py)
+  }
+  return P ? (4 * Math.PI * Math.abs(A / 2)) / (P * P) : 0
+}
+const vormBonus = (traject) => (kiesVorm && traject && traject.coords ? kiesVorm * Math.min(VORM_TOT, lusVorm(traject.coords)) : 0)
+
 // Ronde 7: straten (verharde wegen voor auto's: woonstraat, landweg met asfalt; zoals kwaliteit.js ze telt) tellen in
 // de gids mee als bebouwing. Een rondje kiest nu ook tegen het aandeel straat.
 const STRAAT_WEG = /(?:^|\s)highway=(?:residential|unclassified|living_street|service|road)(?:\s|$)/
@@ -1579,7 +1606,7 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
         for (const r of z.rondjes) {
           const traject = G.maakTraject(g, r.knopen, r.segs, [start, ...r.via.map((v) => [g.lat[v], g.lon[v]]), start])
           const an = await analyseerRoute(traject, null)
-          const sc = waardering(an, instel, 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - kiesStraten * stratenAandeel(traject) - 3 * Math.max(0, Math.abs(an.lengte - doel) / doel - 0.1)
+          const sc = waardering(an, instel, 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - kiesStraten * stratenAandeel(traject) + vormBonus(traject) - 3 * Math.max(0, Math.abs(an.lengte - doel) / doel - 0.1)
           if (!beste || sc > beste.sc) beste = { sc, traject, an, knopen: r.knopen, segs: r.segs }
         }
         instel.voorlopig(beste, g)
@@ -1590,7 +1617,7 @@ export async function planRondjeEigen(start, km, instel, bgt, aantalOpties, meld
         const traject = G.maakTraject(g, r.knopen, r.segs, [start, ...r.via.map((v) => [g.lat[v], g.lon[v]]), start])
         const an = await analyseerRoute(traject, bgt)
         const af = Math.abs(an.lengte - doel) / doel
-        uit.push({ traject, an, lengte: an.lengte, knopen: r.knopen, segs: r.segs, score: waardering(an, instel, bgt ? 'eind' : 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - kiesStraten * stratenAandeel(traject) - 3 * Math.max(0, af - 0.1) })
+        uit.push({ traject, an, lengte: an.lengte, knopen: r.knopen, segs: r.segs, score: waardering(an, instel, bgt ? 'eind' : 'osm') + omgevingPunten(omgevingLangs(g, traject.coords)) - (omgeving ? KIES_DRUK * drukAandeel(traject) : 0) - raakAftrek(traject) - kiesStraten * stratenAandeel(traject) + vormBonus(traject) - 3 * Math.max(0, af - 0.1) })
       }
       return uit
     },

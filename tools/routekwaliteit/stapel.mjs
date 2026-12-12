@@ -9,6 +9,7 @@
 //
 //   node tools/routekwaliteit/stapel.mjs <uit.json> --naam <naam> [--lijnen <map>] [--run <map>] [--paren 15] [--los 15]
 //     [--voor <map> --na <map> [--voorna 10] [--maat raakpunten] [--ronde 4]]
+import { lusVorm } from '../../public/bronnen.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import { toeval } from './maakset.mjs'
@@ -44,7 +45,9 @@ export function kiesVoorNa(voor, na, max, maat = null) {
     if (!o || !o.uitslag?.coords?.length || !n.uitslag?.coords?.length || n.geval.soort === 'tocht') continue
     const anders = Math.abs((n.uitslag.km || 0) - (o.uitslag.km || 0)) > 0.2 || Math.abs((n.uitslag.natuur || 0) - (o.uitslag.natuur || 0)) > 0.02
     if (!anders) continue
-    const winst = maat ? (o.uitslag[maat] ?? 0) - (n.uitslag[maat] ?? 0) : 0
+    // maat 'vorm' (ronde 10): hoe rond het rondje is, hoger is beter; andere maten: lager is beter
+    const waarde = (u) => (maat === 'vorm' ? -lusVorm(u.coords.map(([a, b]) => [b, a])) : u[maat] ?? 0)
+    const winst = maat ? waarde(o.uitslag) - waarde(n.uitslag) : 0
     paren.push({ voor: o, na: n, winst, verschil: Math.abs(n.uitslag.score - o.uitslag.score) })
   }
   return paren.sort((a, b) => b.winst - a.winst || b.verschil - a.verschil).slice(0, max)

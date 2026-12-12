@@ -554,3 +554,22 @@ drukke weg, vooral bij rondjes aan de rand van een stad: Groote Wielen bij Leeuw
 dorp". Daarom telt `natuurRaster` wijken standaard nog wel mee; de routes van de router zijn ongewijzigd. Let op: de
 planner kiest nachten en varianten mede op het bebouwd-cijfer van `natuurLangs`; de kernset is daarmee nagerekend:
 ongewijzigd, Brabant-poort goed.
+
+### Ronde 10: rondjes met een rondere vorm
+
+Uit keurstapel 1: drie rondjes kregen de opmerking "rare omweg" (twee keer toch "goed"). Op de kaart zijn het smalle
+lussen: twee bijna evenwijdige lijnen, of een lange steel met een lusje. Maat: 4πA/P² (1 = cirkel, vierkant 0,79). Die
+drie rondjes: 0,10 tot 0,12; de vaste set heeft als mediaan 0,21. Nu krijgt een kandidaat-rondje bij het kiezen een
+bonus van 0,5 × min(maat, 0,25), op de schaal van het aandeel onverhard (`lusVorm` en `kiesVorm` in bronnen.js).
+
+| Maat | voor | na |
+|---|---:|---:|
+| Vaste set, oefen-rondjes (116): gemiddeld / slechtste 10% | 72,1 / 28,1 | 72,2 / 27,9 |
+| Vaste set: smalle lussen (maat < 0,12) / mediaan maat | 23 / 0,21 | 15 / 0,22 |
+| Verkenner r10 (seed r10-20261212, 54 rondjes): gemiddeld | 67,8 | 67,7 |
+| Verkenner r10: smalle lussen | 9 | 7 |
+| Vaste set oefen-mediaan / slechtste 10% (alle 171) | 72,5 / 29,9 | 72,5 / 29,9 |
+
+Ook geprobeerd: 1,5 (smalle lussen 12, maar natuur 58 → 57% en score 71,9). Ratel groen, Brabant-poort goed, kernset
+ongewijzigd. De gidsscore ziet vorm nauwelijks (alleen heen en weer), dus deze ronde staat of valt met keurstapel 3
+(paren `*-r10`): kiest Oscar vaker 'voor', dan gaat `kiesVorm` terug naar 0. `KVORM=0` zet het uit.

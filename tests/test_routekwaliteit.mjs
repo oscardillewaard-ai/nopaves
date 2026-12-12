@@ -255,3 +255,17 @@ test('wijk telt in de meetlat niet als bebouwd, een woonwijk wel; de router telt
   const router = await natuurRaster([52.04, 5.81, 52.06, 6.05], haal, { ruim: true }) // de router: ongewijzigd
   assert.equal(router.soort([52.05, 5.85]), 'bebouwd')
 })
+
+// --- ronde 10: vorm van een rondje ---
+import { lusVorm } from '../public/bronnen.js'
+
+test('lusVorm: cirkel bijna 1, vierkant 0,79, smalle lus laag', () => {
+  const k = Math.cos((52 * Math.PI) / 180)
+  const lijn = (pts) => pts.map(([x, y]) => [5 + x / k, 52 + y]) // [lon, lat], x en y in graden noord
+  const cirkel = lijn(Array.from({ length: 72 }, (_, i) => [0.01 * Math.cos((i * Math.PI) / 36), 0.01 * Math.sin((i * Math.PI) / 36)]))
+  const vierkant = lijn([[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01]])
+  const smal = lijn([[0, 0], [0.05, 0], [0.05, 0.002], [0, 0.002]])
+  assert.ok(lusVorm(cirkel) > 0.99, `cirkel ${lusVorm(cirkel)}`)
+  assert.ok(Math.abs(lusVorm(vierkant) - Math.PI / 4) < 0.01, `vierkant ${lusVorm(vierkant)}`)
+  assert.ok(lusVorm(smal) < 0.15, `smal ${lusVorm(smal)}`)
+})

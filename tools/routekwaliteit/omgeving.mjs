@@ -1,7 +1,7 @@
 // OMGEVING=uit of OMGEVING=druk,rondje(natuur,bebouwd,kiesNatuur,kiesBebouwd),ab(natuur,bebouwd,kiesNatuur,kiesBebouwd),
 // bv. 1.5,0.85,1.3,0.5,0.5 (ontbrekend: neutraal): de weging naar de omgeving in de router (bronnen.js
 // zetOmgeving) voor een meting aan- of uitzetten of anders instellen. Zonder OMGEVING: de standaard van de app.
-import { zetOmgeving, omgevingNu, zetRaakStraf, zetUitStraf, zetKiesStraten } from '../../public/bronnen.js'
+import { zetOmgeving, omgevingNu, zetRaakStraf, zetUitStraf, zetKiesStraten, zetKiesVorm } from '../../public/bronnen.js'
 
 export function omgevingUitEnv(tekst = process.env.OMGEVING) {
   // RAAK=0: geen aftrek voor raakpunten bij het kiezen van een rondje (ronde 4); RAAK=0.1: een andere aftrek
@@ -10,6 +10,8 @@ export function omgevingUitEnv(tekst = process.env.OMGEVING) {
   if (process.env.UIT != null) zetUitStraf(+process.env.UIT)
   // KSTR=0: rondjes kiezen niet tegen het aandeel straat (ronde 7)
   if (process.env.KSTR != null) zetKiesStraten(+process.env.KSTR)
+  // KVORM=0.5: rondjes kiezen met een bonus voor een ronde vorm (ronde 10)
+  if (process.env.KVORM != null) zetKiesVorm(+process.env.KVORM)
   // KDAB=1: bij A naar B zwaarder kiezen tegen drukke wegen (standaard 1,5 sinds ronde 5)
   if (process.env.KDAB != null && omgevingNu()) zetOmgeving({ ...omgevingNu(), kiesDrukAb: +process.env.KDAB })
   // WIJK=uit: het raster van de router telt een wijk (place=suburb e.d.) niet als bebouwd, zoals de meetlat (ronde 9)
