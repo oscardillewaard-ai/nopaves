@@ -650,3 +650,36 @@ allebei goed, 4 keer allebei slecht. Ronde 10 blijft. Ronde 4 (minder lusjes, 8 
 geen voorkeur; de regel (terug als 'voor' vaker wint) geeft geen reden om terug te draaien, en de meetlat zag minder
 lusjes. Losse routes: 6 goed, 3 twijfel, 1 slecht (vr04-050: heen en weer). Bij het rondje bij Wolfheze (vr10-044,
 allebei slecht) vroeg Oscar naar het MTB-pad: zie ronde 13.
+
+### Tussendoor: de ratel in CI en de keuring van de tochten (12 dec)
+
+- **Ratel in CI.** De workflow kopieerde alleen de tools van de PR naar de basis; de meetlat (natuur.js, kwaliteit.js,
+  de natuurtegels in bronnen.js) kwam nog van main. Na de merge met main faalde dat op ontbrekende exports, en daarvoor
+  mat de basis stilletjes met de oude meetlat (de lokale ratel per ronde mat wel steeds gelijk). Nu routeert de basis
+  met zijn eigen app en meet hij met de meetlat van de PR (`tools/routekwaliteit/meetlat.mjs`, `MEETLAT`). CI groen.
+- **Tochtenkeuring.** De opgeslagen gidsscore van een kant-en-klare tocht komt van een oudere meetlat, dus leken 12 van
+  de 20 tochten te vernieuwen terwijl natuur en onverhard van oude en nieuwe lijnen bijna gelijk waren. Bij een andere
+  meetlat beslissen nu de lijnen zelf (`adviesLijnen`): 3 vernieuwen (Utrechtse Heuvelrug lijn 3n, Veluwe lijn 3n,
+  Veluwe rond 3n), 2 slechter (Utrechtse Heuvelrug lijn 2n, Van Gogh terug 1n: natuur 83 → 76%), 15 houden. De twee
+  terugvallen zijn een vondst voor een volgende ronde.
+
+### Ronde 14: de nieuwe graaf, en MTB-paden ontmoedigen (onderzoek, standaard uit)
+
+Op de proefgraaf `graaf-nl20261212-r6` (grensstrook en de kenmerken `bicycle`, `mtb:scale`, `route_mtb`,
+`route_hiking_*`).
+
+- **Gevonden en hersteld:** de kenmerken veranderden routes ver van de grens (de grensstrook-thread zag
+  Oostvaardersplassen-rondje20 81,1 → 67,0). Oorzaak: `maakTraject` deelt een route op in stukken met dezelfde tagtekst,
+  dus een pad viel uiteen op alleen een kenmerk, met een ander eindoordeel. Nu tellen de kenmerken niet bij het opdelen
+  (`zonderKenmerken` in graaf.js); de kosten kunnen ze wel lezen. Vaste set op r6 tegen r4: ratel groen (oefen 72,7 →
+  72,7, controle 81,4 → 81,4), **via BRouter 6 → 0**, 23 van 221 routes anders (zonder de fix 39 en de ratel rood).
+- **MTB-pad 3× duurder (`MTBW=3`):** MTB-km op de vaste set 11,2 → 2,3 (oefen 7 → 0 routes), op de verkenner (seed
+  r14, 101 zonder tochten) 11,2 → 0,4 km (9 → 0 routes) met een gelijke mediaan (50,9). Maar de ratel wordt rood
+  (controle-mediaan 81,4 → 80,9) en één oefenrondje verliest veel natuur (NL9803015-rondje10, 89 → 44%). De gidsscore
+  telt een MTB-pad niet als slecht, dus de meetlat ziet alleen wat het kost.
+- **Zacht stuk in een wandelroute 5% goedkoper (`WANDEL=0.95`, samen met MTBW 3):** oefen 72,7 → 71,6 en een fout
+  meer. Afgewezen.
+
+Besluit: de knoppen `mtb` en `wandel` staan in de code (bronnen.js, standaard 1, dus zonder effect) en de
+MTB-voor/na-paren gaan naar keurstapel 4: of een MTB-pad vermijden de natuur waard is, is een oordeel en geen maat.
+Vindt Oscar 'na' (zonder MTB) vaker beter, dan wordt MTB vermijden onderdeel van de meetlat en daarna van de router.

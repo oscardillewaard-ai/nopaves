@@ -1223,9 +1223,14 @@ let omgeving = { ruim: false, druk: 1.5, kiesDrukAb: 1.5, rondje: { natuur: 0.85
 /** De weging voor een soort route ('rondje' of 'ab'), of null als de weging uit staat. */
 function weging(soort) {
   if (!omgeving) return null
-  return { druk: omgeving.druk ?? 1, natuur: 1, bebouwd: 1, kiesNatuur: 0, kiesBebouwd: 0, ...(omgeving[soort] || omgeving.ab || {}) }
+  return { druk: omgeving.druk ?? 1, mtb: omgeving.mtb ?? 1, wandel: omgeving.wandel ?? 1, natuur: 1, bebouwd: 1, kiesNatuur: 0, kiesBebouwd: 0, ...(omgeving[soort] || omgeving.ab || {}) }
 }
 const DRUKKE_WEG = /(?:^|\s)highway=(?:primary|secondary|tertiary)(?:_link)?(?:\s|$)/
+// Ronde 14: een mountainbikepad (een MTB-moeilijkheid en voor de fiets aangewezen, niet ook voor wandelaars; zoals
+// tools/routekwaliteit/mtb.mjs het meet) kost mtb × zoveel, en een zacht stuk in een wandelroute (lwn/rwn/nwn/iwn)
+// wandel × zoveel. Alleen op een graaf die die kenmerken kent (vanaf graaf-nl20261212); elders verandert niets.
+const MTB_PAD = (t) => /(?:^|\s)mtb:scale=/.test(t) && /(?:^|\s)bicycle=designated(?:\s|$)/.test(t) && !/(?:^|\s)foot=designated(?:\s|$)/.test(t)
+const WANDELROUTE = /(?:^|\s)route_hiking_(?:lwn|rwn|nwn|iwn)=yes(?:\s|$)/
 const omgevingRasters = new WeakMap() // graaf -> { raster, cellen }
 const CEL_LA = 0.0009 // ±100 m
 const CEL_LO = 0.0015
@@ -1395,6 +1400,8 @@ async function metOmgeving(g, signal, soort = 'ab') {
   const kl = (g.vooraf && g.vooraf.klasse) || g.klasse // eindoordeel per wegstuk, K.KLASSEN: 0 onverhard, 1 half
   const zacht = (s) => (kl ? kl[s] <= 1 : true)
   const drukTag = w.druk !== 1 && g.tagLijst && g.segTags ? g.tagLijst.map((t) => DRUKKE_WEG.test(t || '')) : null
+  const mtbTag = w.mtb !== 1 && g.tagLijst && g.segTags ? g.tagLijst.map((t) => MTB_PAD(t || '')) : null
+  const wandelTag = w.wandel !== 1 && g.tagLijst && g.segTags ? g.tagLijst.map((t) => WANDELROUTE.test(t || '')) : null
   let veranderd = false
   for (let s = 0; s < m; s++) {
     if (og) {
@@ -1407,6 +1414,8 @@ async function metOmgeving(g, signal, soort = 'ab') {
       else if (cel === 'bebouwd') maal[s] = w.bebouwd
     }
     if (drukTag && drukTag[g.segTags[s]]) maal[s] *= w.druk
+    if (mtbTag && mtbTag[g.segTags[s]]) maal[s] *= w.mtb
+    if (wandelTag && wandelTag[g.segTags[s]] && zacht(s)) maal[s] *= w.wandel
     if (maal[s] !== 1) veranderd = true
   }
   if (veranderd) await R.vermenigvuldig(g, maal, { signal })
