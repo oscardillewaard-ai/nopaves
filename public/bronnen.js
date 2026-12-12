@@ -1204,7 +1204,11 @@ async function voorafGraafVoor(tegels, instel, meld, signal, soort = 'ab') {
 // dan faalt de poort; dat volgt in een volgende ronde (docs/ROUTEKWALITEIT-LUS.md, "20 rondes").
 // Ronde 2: voor rondjes staan natuur en bebouwing wel aan (in de kosten en bij het kiezen); een rondje raakt de keuze
 // van de nachten in de kampeerplanner niet. Voor A naar B nog niet (zie hierboven).
-let omgeving = { druk: 1.5, rondje: { natuur: 0.85, bebouwd: 1.3, kiesNatuur: 0.5, kiesBebouwd: 0.5 }, ab: { natuur: 1, bebouwd: 1, kiesNatuur: 0, kiesBebouwd: 0 } }
+// Ronde 3 (geprobeerd, staat uit): het raster natuur laten tellen zoals de meetlat (ruim: ook een Natura 2000-gebied
+// zonder landbouw of bebouwing ter plekke). Per route klopt dat veel beter (afwijking van de meetlat 18 → 5
+// procentpunt op 60 routes), maar de rondjes werden er niet beter van (vaste set 71,4 → 71,3; op zoom 13 71,2): in
+// een groot Natura 2000-gebied is dan bijna alles natuur en weegt de ondergrond weer zwaarder.
+let omgeving = { ruim: false, druk: 1.5, rondje: { natuur: 0.85, bebouwd: 1.3, kiesNatuur: 0.5, kiesBebouwd: 0.5 }, ab: { natuur: 1, bebouwd: 1, kiesNatuur: 0, kiesBebouwd: 0 } }
 /** De weging voor een soort route ('rondje' of 'ab'), of null als de weging uit staat. */
 function weging(soort) {
   if (!omgeving) return null
@@ -1291,7 +1295,8 @@ async function metOmgeving(g, signal, soort = 'ab') {
     }
     let raster = null
     try {
-      raster = await natuurRaster([z, w, n, o], (zz, x, y) => natuurTegel(zz, x, y, signal))
+      // ruim: natuur zoals de meetlat die telt (zie hierboven; staat uit)
+      raster = await natuurRaster([z, w, n, o], (zz, x, y) => natuurTegel(zz, x, y, signal), { ruim: !!omgeving?.ruim, zoom: omgeving?.rasterZoom || 12 })
     } catch (fout) {
       if (afgebroken(fout)) throw fout
     }
@@ -1580,6 +1585,8 @@ export async function nopaveDekt(punten, signal) {
 export const AB_KANDIDATEN = 5
 /** Een kandidaat mag hooguit zoveel langer zijn dan de kortste kandidaat (0,15 = 15%). */
 export const AB_LENGTEGRENS = 0.15
+/** Vanaf deze omweg (routelengte / hemelsbreed) zoekt A naar B nog eens in een groter gebied (planRouteNopave). */
+export const OMWEG_OPNIEUW = 1.75
 
 /**
  * Kies uit kandidaten [{an, ...}] op de Nopav.es-score (dezelfde score als in de app), als vangnet na de
@@ -1627,13 +1634,16 @@ export async function planRouteNopave(punten, instel, bgt, aantalOpties, meld = 
     return lijst.map((t) => [d(t), t]).sort((a, b) => a[0] - b[0]).map(([, t]) => t)
   }
   let gevonden = null
+  let gevondenLengte = 0
+  let gevondenDrukM = 0
   let g = null
   let knopen = null
   let graafBron = 'tegels'
+  const hemels = punten.slice(1).reduce((a, p, i) => a + Math.hypot((p[0] - punten[i][0]) * 111320, (p[1] - punten[i][1]) * 68000), 0)
   for (const [factor, extra] of [[1.4, 600], [1.9, 1200], [2.6, 2500]]) {
     const tegels = new Map()
     for (let i = 1; i < punten.length; i++) for (const t of T.tegelsLangs(punten[i - 1], punten[i], { factor, extra })) tegels.set(t.join('/'), t)
-    meld(factor === 1.4 ? 'Paden tussen start en eind ophalen (OpenStreetMap)' : 'Nog geen route: in een groter gebied zoeken')
+    meld(factor === 1.4 ? 'Paden tussen start en eind ophalen (OpenStreetMap)' : gevonden ? 'Een kortere weg zoeken in een groter gebied' : 'Nog geen route: in een groter gebied zoeken')
     const vooraf = instel.paden ? null : await voorafGraafVoor([...tegels.values()], instel, meld, signal)
     if (vooraf) graafBron = 'vooraf'
     const elementen = vooraf ? null : instel.paden ? await R.viaElementen(instel.paden, { signal }) : await padenVan(opRing([...tegels.values()]), signal, instel.voortgang)
@@ -1676,9 +1686,20 @@ export async function planRouteNopave(punten, instel, bgt, aantalOpties, meld = 
       },
     })
     if (res.lijst.length) {
+      // Een grote omweg (de route is meer dan OMWEG_OPNIEUW × hemelsbreed): dan ligt de kortere weg (een pont, een
+      // brug over het water) vaak net buiten de ellips. Zoek nog eens in het grotere gebied en neem die route alleen
+      // als hij echt korter is; anders blijft de eerste staan (ronde 3; Biesbosch: 31,7 km om, met het pontje 26 km).
+      // De vorige graaf staat dan nog in de worker (die bewaart er twee).
+      // Ook niet als de kortere weg meer dan een kilometer extra over drukke wegen gaat (een dam met een provinciale
+      // weg erover: in Zeeland 3 km korter, maar 9 km langs de N-weg).
+      const lengte = (res.lijst[0].an && res.lijst[0].an.lengte) || 0
+      const drukM = lengte * (res.lijst[0].druk || 0)
+      if (gevonden && !(lengte < 0.97 * gevondenLengte && drukM <= gevondenDrukM + 1000)) break
       gevonden = res.lijst
       g = res.graaf
-      break
+      gevondenLengte = lengte
+      gevondenDrukM = drukM
+      if (!(hemels > 0 && lengte / hemels > OMWEG_OPNIEUW)) break
     }
   }
   if (!gevonden) throw new BronFout('de Nopave-router', 'geen route gevonden tussen deze punten')

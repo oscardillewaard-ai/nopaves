@@ -369,3 +369,34 @@ Voor A naar B telt bij het kiezen nu ook het aandeel drukke weg (een verkenner-e
 
 Ratel groen, Brabant-poort goed. Verkenner (dezelfde 110): gidsscore 47,3 naar 48,0, natuur 24% naar 28%. Kernset:
 Ermelo-Nijmegen drukke wegen 2,8 naar 0,5 km (natuur 78% naar 66%); rondje Valkenburg 360 m heen en weer (was 120).
+
+### Ronde 3: A naar B met een grote omweg zoekt nog eens in een groter gebied
+
+Nieuwe verkenner: seed r03-20261212, 110 gevallen (46 etappes, 50 rondjes, 14 tochten). Gevonden (oefenset): A naar B
+scoort het slechtst (oefen 55,6 tegen 71,4 voor rondjes; verkenner 49,0 tegen 67,9). Drie dingen geprobeerd:
+
+1. **Natuur en bebouwing ook in de kosten voor A naar B** (0,85 / 1,3, kiezen 0,5 / 0,5): etappes oefen 55,6 naar
+   55,7, maar de slechtste 10% 19,8 naar 18,4 en 2 fouten meer. Met dezelfde nachten bij Brabant: meer natuur op elke
+   dag, maar dag 3 23% verhard (poort: hooguit 20%). Ook alleen kiezen (zonder kosten) brak dag 3. Afgewezen.
+2. **De natuur in de router tellen zoals de meetlat** (ruim, ook Natura 2000-gebied zonder landbouw of bebouwing):
+   per route klopt het veel beter (afwijking van de meetlat 18 naar 5 procentpunt op 60 routes; op zoom 13 nog 2),
+   maar de rondjes werden er niet beter van (oefen 71,4 naar 71,3; zoom 13: 71,2). In een groot Natura 2000-gebied is
+   dan bijna alles natuur en weegt de ondergrond weer zwaarder. Staat als optie in de code (`RUIM=aan`), uit.
+3. **Grote omweg: opnieuw zoeken in een groter gebied** (gehouden). De router zoekt A naar B in een ellips van 1,4 ×
+   hemelsbreed en ging alleen groter zoeken als er géén route was. In de Biesbosch lag het pontje net buiten de ellips:
+   31,6 km om (BRouter 23,5 km). Nu: is de route meer dan 1,75 × hemelsbreed, dan zoekt hij nog eens in de volgende
+   ellips en neemt die route alleen als hij minstens 3% korter is en niet meer dan 1 km extra over drukke wegen gaat
+   (in Zeeland was een dam 3 km korter maar 9 km langs de N-weg).
+
+| Maat (vaste set) | oefen r2 | oefen r3 | controle r2 | controle r3 |
+|---|---:|---:|---:|---:|
+| Gidsscore (mediaan) | 72,1 | 72,1 | 80,8 | 80,8 |
+| Gidsscore (slechtste 10%) | 29,6 | 29,6 | 30,7 | 30,7 |
+| Etappes: slechtste 10% | 19,8 | 22,3 | | |
+| Gevallen met een fout | 4 | 4 | 2 | 2 |
+
+Ratel groen, Brabant-poort goed, kernset ongewijzigd. Eén etappe veranderd: Biesbosch 31,6 naar 24,8 km, score 8,2
+naar 23,5. Verkenner: niets veranderd (de ene tocht die eerst veranderde, door de dam, blijft nu zoals hij was).
+Kleine ronde; de grote les zit in 1 en 2: voor A naar B ligt de winst niet in nog meer natuur in de kosten, maar in
+de keuze van de nachten (die nu bij elke routerwijziging omvalt) en in de grens met Duitsland en België (5 van de 55
+oefen-etappes gaan nog via BRouter, allemaal bij de grens).

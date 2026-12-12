@@ -4,12 +4,17 @@
 import { zetOmgeving, omgevingNu } from '../../public/bronnen.js'
 
 export function omgevingUitEnv(tekst = process.env.OMGEVING) {
-  if (!tekst) return omgevingNu()
+  // RUIM=aan: het raster van de router telt natuur zoals de meetlat (ruim); RZOOM=13: op zoom 13 in plaats van 12
+  const ruim = process.env.RUIM === 'aan'
+  if (!tekst) {
+    if ((ruim || process.env.RZOOM) && omgevingNu()) zetOmgeving({ ...omgevingNu(), ruim, rasterZoom: +process.env.RZOOM || 12 })
+    return omgevingNu()
+  }
   if (tekst === 'uit') zetOmgeving(null)
   else {
     // druk; rondje: natuur, bebouwd, kiesNatuur, kiesBebouwd; ab: natuur, bebouwd, kiesNatuur, kiesBebouwd
     const [druk = 1, rn = 1, rb = 1, rkn = 0, rkb = 0, an = 1, ab = 1, akn = 0, akb = 0] = tekst.split(',').map(Number)
-    zetOmgeving({ druk, rondje: { natuur: rn, bebouwd: rb, kiesNatuur: rkn, kiesBebouwd: rkb }, ab: { natuur: an, bebouwd: ab, kiesNatuur: akn, kiesBebouwd: akb } })
+    zetOmgeving({ ruim, rasterZoom: +process.env.RZOOM || 12, druk, rondje: { natuur: rn, bebouwd: rb, kiesNatuur: rkn, kiesBebouwd: rkb }, ab: { natuur: an, bebouwd: ab, kiesNatuur: akn, kiesBebouwd: akb } })
   }
   return omgevingNu()
 }

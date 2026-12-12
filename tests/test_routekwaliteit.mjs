@@ -169,3 +169,22 @@ test('ruime natuurmaat: open duin in een Natura 2000-gebied telt, een natuurgebi
   assert.equal(smal.natuur, 0) // 'Natura 2000-gebied' telde niet
   assert.ok(ruim.natuur > 0.4 && ruim.natuur < 0.6, `ruim ${ruim.natuur}`)
 })
+
+// --- het raster van de router telt natuur zoals de meetlat (ronde 3) ---
+import { natuurRaster } from '../public/kamperen/natuur.js'
+
+test('router-raster ruim: open duin in een Natura 2000-gebied is natuur, het weiland erin niet', async () => {
+  const vierkant = (z, w, n, o) => [[[z, w], [z, o], [n, o], [n, w], [z, w]].map(([lat, lon]) => ({ lat, lon }))]
+  const gebied = { type: 'park', klasse: 'Natura 2000-gebied', naam: 'Duin', ringen: vierkant(52.0, 4.0, 52.1, 4.1) }
+  const wei = { type: 'landbouw', klasse: 'meadow', ringen: vierkant(52.0, 4.05, 52.1, 4.1) }
+  const dorp = { type: 'bebouwd', ringen: vierkant(52.0, 4.2, 52.1, 4.3) }
+  const haal = async () => [gebied, wei, dorp]
+  const vak = [52.04, 4.01, 52.06, 4.25]
+  const smal = await natuurRaster(vak, haal)
+  const ruim = await natuurRaster(vak, haal, { ruim: true })
+  assert.equal(smal.soort([52.05, 4.02]), null) // de oude maat: 'Natura 2000-gebied' telde niet
+  assert.equal(ruim.soort([52.05, 4.02]), 'natuur')
+  assert.equal(ruim.soort([52.05, 4.07]), null) // weiland in het gebied
+  assert.equal(ruim.soort([52.05, 4.25]), 'bebouwd')
+  assert.equal(ruim.gebieden().length, 0) // de groene omweg ziet alleen echte natuurgebieden, zoals eerst
+})
