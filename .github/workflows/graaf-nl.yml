@@ -10,6 +10,10 @@ on:
       bgt_run:
         description: 'Run-id van bgt.yml met het artifact bgt-afgeleid (leeg = de laatste geslaagde op deze branch)'
         default: ''
+      kenmerken:
+        description: 'Fiets-, MTB- en routekenmerken per weg in de graaf (bron_pbf.py KENMERKEN=1; veranderen de routes een beetje)'
+        type: boolean
+        default: false
   # starten door .github/graaf-nl.start te wijzigen (zo kan deze workflow gepusht worden zonder dat hij
   # meteen draait, bv. terwijl bgt.yml nog bezig is)
   push:
@@ -206,6 +210,8 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Elementen uit het extract
+        env:
+          KENMERKEN: ${{ inputs.kenmerken && '1' || '0' }}
         run: |
           P=${{ matrix.provincie }}
           mkdir -p uit

@@ -12,16 +12,20 @@ Veerponten (route=ferry-ways) gaan mee als weg met de synthetische tag highway=f
 mogen (zelfde regel als kern.js alleenMetKaartje: niet foot=no/private, en niet access=no/private zonder
 foot=yes/designated/permissive). Zo komen ze in de graaf (kosten: kern.js VEER_FACTOR).
 
-Per weg gaan ook bicycle, mtb en mtb:scale mee, en of hij in een wandelroute (route=hiking/foot/walking, per netwerk
-lwn/rwn/nwn/iwn) of een MTB-route (route=mtb) ligt: route_hiking_<netwerk>=yes en route_mtb=yes. Alleen kenmerken; de
-kosten van de router kijken er (nog) niet naar.
+Met KENMERKEN=1 (omgevingsvariabele) gaan per weg ook bicycle, mtb en mtb:scale mee, en of hij in een wandelroute
+(route=hiking/foot/walking, per netwerk lwn/rwn/nwn/iwn) of een MTB-route (route=mtb) ligt: route_hiking_<netwerk>=yes
+en route_mtb=yes. De kosten kijken er niet naar, maar de routes veranderen toch een beetje: de analyse in de app deelt
+een route op in stukken met dezelfde tags, en meer verschillende tags geven andere stukken (gemeten bij de grensstrook,
+docs/GRENSSTROOK.md). Daarom staat het standaard uit.
 """
 import json
+import os
 import sys
 
 import osmium
 
-TAGS = ('highway', 'surface', 'access', 'foot', 'service', 'bridge', 'tunnel', 'layer', 'area', 'natural', 'bicycle', 'mtb', 'mtb:scale')
+TAGS = ('highway', 'surface', 'access', 'foot', 'service', 'bridge', 'tunnel', 'layer', 'area', 'natural')
+KENMERK_TAGS = ('bicycle', 'mtb', 'mtb:scale')  # alleen met KENMERKEN=1
 WANDEL = ('hiking', 'foot', 'walking')  # route=... van een wandelroute
 NETWERK = ('lwn', 'rwn', 'nwn', 'iwn')
 VEER_TAGS = ('route', 'foot', 'access', 'bicycle', 'duration', 'seasonal', 'opening_hours')
@@ -140,6 +144,7 @@ class Lezer(osmium.SimpleHandler):
         else:
             tags = {k: t[k] for k in TAGS if k in t}
             if self.routes:
+                tags.update({k: t[k] for k in KENMERK_TAGS if k in t})
                 tags.update(self.routes.kenmerken(w.id))
         self.schrijf({'soort': 'way', 'osm': w.id, 'tags': tags, 'geometry': geom})
 
@@ -150,13 +155,17 @@ def main():
     kop = osmium.io.Reader(pbf, osmium.osm.osm_entity_bits.NOTHING).header()
     datum = kop.get('osmosis_replication_timestamp') or kop.get('timestamp') or ''
     with open(uitpad, 'w', encoding='utf-8') as uit:
-        routes = Routes()
-        routes.apply_file(pbf)  # eerst de relaties (snel: zonder knooppuntposities)
+        routes = None
+        if os.environ.get('KENMERKEN') == '1':
+            routes = Routes()
+            routes.apply_file(pbf)  # eerst de relaties (snel: zonder knooppuntposities)
         lezer = Lezer(uit, bbox, routes)
         lezer.apply_file(pbf, locations=True, idx='flex_mem')
     with open(uitpad.rsplit('.', 1)[0] + '.json', 'w') as f:
-        routeWays = {**{'wandel_' + n: len(v) for n, v in routes.wandel.items()}, 'mtb': len(routes.mtb)}
-        json.dump({'bestand': pbf.split('/')[-1], 'datum': datum, 'bbox': bbox, 'aantal': lezer.aantal, 'routeWays': routeWays}, f)
+        kop = {'bestand': pbf.split('/')[-1], 'datum': datum, 'bbox': bbox, 'aantal': lezer.aantal}
+        if routes:
+            kop['routeWays'] = {**{'wandel_' + n: len(v) for n, v in routes.wandel.items()}, 'mtb': len(routes.mtb)}
+        json.dump(kop, f)
     print(lezer.aantal, datum)
 
 

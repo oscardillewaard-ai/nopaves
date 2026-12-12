@@ -232,8 +232,19 @@ test('veerpont door bron_pbf.py en bouw.mjs: in de graaf, 2x de lengte, en de ro
 })
 
 test('kenmerken door bron_pbf.py en osmtags: fiets, MTB en wandel- en MTB-routes in de tags van de graaf', metPython, async () => {
+  // standaard uit: dan geen kenmerken
+  const zonder = path.join(tmp, 'zonder.ndjson')
+  py(path.join(GRAAF, 'bron_pbf.py'), pbf, zonder, '4.1309', '51.8358', '4.6582', '52.2682')
+  const w111 = fs.readFileSync(zonder, 'utf8').trim().split('\n').map((r) => JSON.parse(r)).find((e) => e.osm === 111)
+  assert.deepEqual(w111.tags, { highway: 'path', foot: 'permissive' })
+  assert.equal(JSON.parse(fs.readFileSync(zonder.replace('.ndjson', '.json'), 'utf8')).routeWays, undefined)
   const nd = path.join(tmp, 'kenmerken.ndjson')
-  py(path.join(GRAAF, 'bron_pbf.py'), pbf, nd, '4.1309', '51.8358', '4.6582', '52.2682')
+  process.env.KENMERKEN = '1'
+  try {
+    py(path.join(GRAAF, 'bron_pbf.py'), pbf, nd, '4.1309', '51.8358', '4.6582', '52.2682')
+  } finally {
+    delete process.env.KENMERKEN
+  }
   const regels = fs.readFileSync(nd, 'utf8').trim().split('\n').map((r) => JSON.parse(r))
   const way = (id) => regels.find((e) => e.soort === 'way' && e.osm === id)
   assert.deepEqual(way(111).tags, { highway: 'path', foot: 'permissive', bicycle: 'designated', mtb: 'yes', 'mtb:scale': '1', route_mtb: 'yes' })
