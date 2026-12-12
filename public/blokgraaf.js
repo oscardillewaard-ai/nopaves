@@ -188,7 +188,7 @@ export function bouwVoorafGraaf(blokken, { trail = true, alles = false, kaartje 
       }
       return oi
     }))
-    for (const p of b.pois) pois.push({ type: 'poi', soort: p[0], naam: p[1], lat: p[2], lon: p[3] })
+    for (const p of b.pois) pois.push(p[4] ? { type: 'poi', soort: p[0], naam: p[1], lat: p[2], lon: p[3], sub: p[4] } : { type: 'poi', soort: p[0], naam: p[1], lat: p[2], lon: p[3] })
     for (let s = 0; s < b.m; s++) {
       if (!mee[s]) continue
       const v = b.vlag[s]

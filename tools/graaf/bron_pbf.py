@@ -77,7 +77,11 @@ class Lezer(osmium.SimpleHandler):
             return
         for (k, v), s in POI.items():
             if t.get(k) == v:
-                self.schrijf({'soort': 'poi', 'poi': s, 'naam': naam, 'lat': n.location.lat, 'lon': n.location.lon})
+                d = {'soort': 'poi', 'poi': s, 'naam': naam, 'lat': n.location.lat, 'lon': n.location.lon}
+                if s == 'winkel':
+                    # bevoorrading (docs/BEVOORRADING.md): supermarkt en buurtwinkel tellen, een bakker niet
+                    d['sub'] = {'supermarket': 'super', 'convenience': 'buurt', 'bakery': 'bakker'}.get(t.get('shop'))
+                self.schrijf(d)
                 return
 
     def way(self, w):

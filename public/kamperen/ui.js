@@ -21,7 +21,8 @@ import { boekingslijst, telStatus } from './boeking.js'
 import { bewerkOpties, plekVoorGat, besteVolgorde } from './plan.js'
 import { maakTochtGpx, gpxBestandsnaam } from './gpx.js'
 import { reisgidsHtml } from './reisgids.js'
-import { dagWaarschuwingen, dagTijden, droogsteStuk } from './waarschuwing.js'
+import { dagWaarschuwingen, dagTijden, droogsteStuk, bevoorrading } from './waarschuwing.js'
+import * as W from './winkels.js'
 import { maakSheet } from '../sheet.js'
 import { zoekPlaats, zetGraafSoort, zoekHaltes, natuurTegel } from '../bronnen.js'
 import { natuurLangs, natuurRaster } from './natuur.js'
@@ -821,6 +822,7 @@ async function rekenPlan({ vanaf = 1, tot = Infinity } = {}) {
       st.etappes = nieuw
       afsluitVoor(d - 1)
       veerVoor(d - 1)
+      winkelsVoor(d - 1)
     } catch (e) {
       if (ac.signal.aborted) return
       st.etappes[d - 1] = { ...st.etappes[d - 1], route: null, fout: foutTekst(e) }
@@ -861,6 +863,32 @@ async function afsluitVoor(i) {
   if (st.details && st.details.soort === 'dag' && st.details.i === i) toonRechts()
 }
 
+/**
+ * Bevoorrading (docs/BEVOORRADING.md, fase 1): de winkels van dag i langs de route en bij de slaapplek, met
+ * openingstijden op je datum en geschatte tijd. Uit de POI-laag 'supermarkten'; zonder die laag (regio Delft) alleen
+ * de punten uit de graaf, zonder openingstijden.
+ */
+async function winkelsVoor(i) {
+  const e = st.etappes[i]
+  if (!e || e.rust || !e.route) return
+  const route = e.route
+  const datum = e.datum
+  const plek = e.slaapplek && e.slaapplek.coords
+  const laag = await laadPoiLaag('supermarkten', undefined, { omhullende: Geo.omhullende(route.coords.filter((_, k) => k % 20 === 0).concat(plek ? [plek] : [route.coords[route.coords.length - 1]]), 2000) })
+  const nu = st.etappes[i]
+  if (!nu || nu.route !== route || nu.datum !== datum) return
+  const volgende = st.etappes.slice(i + 1).find((x) => !x.rust)
+  const vertrek = /^(\d{1,2}):(\d{2})$/.exec(st.trip.tempo.vertrek || '')
+  // op de route zelf: st.etappes wordt tijdens het rekenen van de volgende dag vervangen door een kopie van vóór
+  // deze await, en dan zou een veld op de etappe verloren gaan; de route blijft hetzelfde object
+  route.winkels = W.winkelsDag(nu, laag, {
+    venster: dagTijden(nu, st.trip.tempo).venster,
+    vertrekMorgen: volgende && vertrek ? +vertrek[1] * 60 + +vertrek[2] : null,
+  })
+  toonLinks()
+  if (st.details && st.details.soort === 'dag' && st.details.i === i) toonRechts()
+}
+
 /** Naam, rederij en vaartijd van de veerponten op dag i, uit de POI-laag; daarna de tijd van die dag opnieuw. */
 async function veerVoor(i) {
   const e = st.etappes[i]
@@ -881,7 +909,7 @@ async function vernieuw() {
   vanNaar()
   st.etappes = await P.rekenEtappes(st.trip, st.etappes, ctx(), { vanaf: Infinity })
   alles()
-  st.etappes.forEach((_, i) => afsluitVoor(i))
+  st.etappes.forEach((_, i) => { afsluitVoor(i); winkelsVoor(i) })
 }
 
 function kiesDag(i, { details = false } = {}) {
@@ -1180,10 +1208,12 @@ function checklist() {
   items.push({ id: 'gpx', tekst: 'GPX op je telefoon of horloge', uitleg: 'Elke dag een eigen track, met de slaapplekken als punt.' })
   et.forEach((e, i) => {
     const d = e.route ? droogsteStuk(e.route) : null
-    if (d && d.bekend && d.km > t.waterKm) items.push({ id: `water-${i}`, tekst: `Genoeg water voor dag ${i + 1}`, uitleg: `${Math.round(d.km)} km zonder drinkwater of winkel langs de route.` })
+    if (d && d.bekend && d.km > t.waterKm) items.push({ id: `water-${i}`, tekst: `Genoeg water voor dag ${i + 1}`, uitleg: `${Math.round(d.km)} km zonder kraan, winkel of café langs de route.` })
     if (e.route && e.route.veerM > 0) items.push({ id: `veer-${i}`, tekst: `Vaartijden van de veerpont op dag ${i + 1} nagekeken` })
     if (e.route && dagTijden(e, t.tempo).naDonker) items.push({ id: `lamp-${i}`, tekst: 'Hoofdlamp mee', uitleg: `Dag ${i + 1} eindigt na zonsondergang.` })
   })
+  const eten = bevoorrading(et, { etenDagen: t.etenDagen })
+  if (eten) items.push({ id: 'eten', tekst: `Eten mee voor ${eten.reeks.length} dagen`, uitleg: eten.tekst })
   if (t.eind && st.stations) {
     const s = S.dichtsteStation(t.eind.coords, st.stations)
     if (s) items.push({ id: 'terug', tekst: 'Terugreis gepland', uitleg: `Station ${s.naam} ligt ${s.km.toLocaleString('nl-NL')} km (hemelsbreed) van het eind.` })
@@ -1575,6 +1605,7 @@ document.addEventListener('change', (e) => {
   else if (id === 'v-moe') wijzig((t) => { t.vermoeidheid = +el.value }, zonder)
   else if (id === 'v-strook') wijzig((t) => { t.corridorKm = +el.value }, zonder)
   else if (id === 'v-water') wijzig((t) => { t.waterKm = +el.value }, zonder)
+  else if (id === 'v-eten') wijzig((t) => { t.etenDagen = +el.value }, zonder)
   else if (id === 'v-overlap') wijzig((t) => { t.maxOverlap = +el.value }, zonder)
   else if (id === 'v-omweg') wijzig((t) => { t.omweg = +el.value }, zonder)
   else if (id === 'f-open') wijzig((t) => { t.filters.openOpDatum = el.checked }, zonder)

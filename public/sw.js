@@ -3,7 +3,7 @@
 // (BRouter en PDOK); offline zie je alleen de app en je bewaarde punten.
 // Paadjes: nieuwe naam (was nopaves-app-v63; v2: kant-en-klare tochten). De datacache (datacache.js) houdt zijn naam: kaartdata opnieuw
 // ophalen kost alleen bandbreedte, en kopiëren duurt lang. Caches met 'onverhard-' raken we nooit aan (Tezt).
-const CACHE = 'paadjes-app-v2'
+const CACHE = 'paadjes-app-v3'
 const SHELL = [
   './',
   'index.html',
@@ -66,7 +66,7 @@ const SHELL = [
   'kamperen/tijd.js',
   'kamperen/ui.js',
   'kamperen/voorstellen.js',
-  'kamperen/waarschuwing.js',
+  'kamperen/waarschuwing.js', 'kamperen/winkels.js',
   'kamperen/zon.js',
   'data/kampeerplekken.geojson',
   'manifest.webmanifest',

@@ -50,15 +50,22 @@ test('teLang: veel langer dan je doel (35% en minstens 6 km erboven)', () => {
   assert.equal(teLang(null, 18), false)
 })
 
-test('bevoorrading (R5): twee dagen achter elkaar zonder winkel, of pas laat de eerste winkel', async () => {
+test('bevoorrading (R5): langer zonder winkel dan je eten wilt meedragen', async () => {
   const { bevoorrading } = await import('../public/kamperen/waarschuwing.js')
   const dag = (winkel) => ({ route: { km: 18, water: { punten: winkel ? [{ soort: 'winkel', km: 5 }] : [{ soort: 'water', km: 3 }] } } })
-  assert.equal(bevoorrading([dag(true), dag(false), dag(true)]), null, 'één dag zonder: geen melding')
-  assert.match(bevoorrading([dag(false), dag(false), dag(true)]).tekst, /pas op dag 3.*2 dagen/)
-  const r = bevoorrading([dag(true), dag(false), dag(false), dag(false)])
+  // met "eten mee voor hoogstens 1 dag" de oude werking: twee dagen zonder winkel geeft een melding
+  const een = { etenDagen: 1 }
+  assert.equal(bevoorrading([dag(true), dag(false), dag(true)], een), null, 'één dag zonder: geen melding')
+  assert.match(bevoorrading([dag(false), dag(false), dag(true)], een).tekst, /pas op dag 3.*2 dagen, meer dan de 1 dag/)
+  const r = bevoorrading([dag(true), dag(false), dag(false), dag(false)], een)
   assert.deepEqual(r.reeks, [2, 3, 4])
   assert.match(r.tekst, /dag 2, 3 en 4\. Doe boodschappen op dag 1 voor 3 dagen/)
-  assert.match(bevoorrading([dag(false), dag(false)]).tekst, /hele tocht/)
-  assert.equal(bevoorrading([dag(false), { route: { km: 10 } }]), null, 'winkels onbekend: niet meetellen')
-  assert.equal(bevoorrading([dag(false), { rust: true }, dag(false)]).reeks.length, 2, 'een rustdag telt niet als dag zonder winkel')
+  assert.match(bevoorrading([dag(false), dag(false)], een).tekst, /hele tocht/)
+  assert.equal(bevoorrading([dag(false), { route: { km: 10 } }], een), null, 'winkels onbekend: niet meetellen')
+  assert.equal(bevoorrading([dag(false), { rust: true }, dag(false)], een).reeks.length, 2, 'een rustdag telt niet als dag zonder winkel')
+  // standaard 2 dagen: twee dagen zonder winkel is goed, drie niet
+  assert.equal(bevoorrading([dag(false), dag(false), dag(true)]), null)
+  assert.match(bevoorrading([dag(false), dag(false), dag(false), dag(true)]).tekst, /pas op dag 4.*3 dagen, meer dan de 2 dagen/)
+  // alles mee: nooit een melding
+  assert.equal(bevoorrading([dag(false), dag(false), dag(false)], { etenDagen: 0 }), null)
 })

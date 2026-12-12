@@ -9,6 +9,7 @@ import { profielSvg } from './profielgrafiek.js'
 import { aandachtspunten } from './reisgids.js'
 import { telLink } from './boeking.js'
 import { dagTijden, dagWaarschuwingen, bevoorrading } from './waarschuwing.js'
+import { winkelRegel, winkelsVoorPaneel } from './winkels.js'
 import { uitlegTijd, duur } from './tijd.js'
 import { loopKm, veerKm, onverhardLopen, vaarMinutenRoute, veerStukken } from './veer.js'
 import { teLang } from './plan.js'
@@ -211,6 +212,7 @@ export function opzetHtml(st) {
       <label class="veld"><span>Elke dag korter</span><select id="v-moe">${[[0, 'Nee'], [0.05, '5%'], [0.1, '10%']].map(([v, n]) => `<option value="${v}"${t.vermoeidheid === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <div class="naast"><label class="veld"><span>Zoekstrook langs de route</span><select id="v-strook">${[1, 2, 3, 5, 8].map((v) => `<option value="${v}"${t.corridorKm === v ? ' selected' : ''}>${v} km</option>`).join('')}</select></label>
       <label class="veld"><span>Waarschuw bij geen water na</span><select id="v-water">${[10, 15, 20, 25].map((v) => `<option value="${v}"${t.waterKm === v ? ' selected' : ''}>${v} km</option>`).join('')}</select></label></div>
+      <label class="veld"><span>Eten mee voor hoogstens</span><select id="v-eten">${[[1, '1 dag'], [2, '2 dagen'], [3, '3 dagen'], [4, '4 dagen'], [5, '5 dagen'], [0, 'Alles mee, geen melding']].map(([v, n]) => `<option value="${v}"${t.etenDagen === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <p class="klein">Tijd = afstand × tempo, plus ${t.tempo.klimPer100m} min per 100 m klimmen en ${t.tempo.pauzePer2u} min pauze per 2 uur lopen. Een schatting.</p>
     </details>
   </section>
@@ -374,7 +376,7 @@ export function planHtml(st) {
   ${totaalHtml(et)}
   ${dubbelHtml(st)}
   ${zelfHtml(st)}
-  ${(() => { const b = bevoorrading(et); return b ? `<div class="melding">${ico('let-op')}<div><p>${esc(b.tekst)}</p></div></div>` : '' })()}
+  ${(() => { const b = bevoorrading(et, { etenDagen: t.etenDagen }); return b ? `<div class="melding">${ico('let-op')}<div><p>${esc(b.tekst)}</p></div></div>` : '' })()}
   <ol class="dagen">${dagen}</ol>
   ${gatenHtml(st)}
   <div class="knoppen"><button type="button" class="knop" data-actie="boeken">${ico('boek')}Boeken</button><button type="button" class="knop" data-actie="checklist">${ico('lijst')}Checklist</button>
@@ -473,6 +475,14 @@ export function dagDetailsHtml(st, i) {
     const kw = r.kwaliteit && hoofdMelding(r.kwaliteit)
     const w = [...(kw ? [kw.tekst] : []), ...dagWaarschuwingen(e, t).map((x) => x.tekst), ...aandachtspunten({ ...e, waarschuwingen: [] }, e.datum)]
     if (w.length) delen.push(`<h3>Let op</h3>${w.map((x) => `<div class="melding">${ico('let-op')}<div><p>${esc(x)}</p></div></div>`).join('')}`)
+    const wk = e.winkels || r.winkels
+    if (wk && (wk.langs.length || wk.bijNacht.length)) {
+      const route = winkelsVoorPaneel(wk.langs)
+      const regels = [...route.map((x) => winkelRegel(x)), ...wk.bijNacht.slice(0, 2).map((x) => winkelRegel(x, { bijNacht: true }))]
+      const klein = route.some((x) => x.soort === 'bakker' || x.soort === 'klein')
+      delen.push(`<h3>Boodschappen</h3>${regels.map((x) => `<p>${esc(x)}</p>`).join('')}
+        <p class="klein">Openingstijden volgens OpenStreetMap, op je datum en geschatte tijd.${klein ? ' Een bakker of kleine winkel telt niet als boodschappen voor meer dagen.' : ''}</p>`)
+    }
     const variant = t.etappes[i].variant
     const knoppen = e.rondje
       ? `<div class="knoppen"><button type="button" class="knop" data-actie="ander-rondje" data-i="${i}">Ander rondje</button></div>`

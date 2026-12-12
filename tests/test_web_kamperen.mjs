@@ -103,6 +103,14 @@ await page.click('[data-actie="soort"][data-soort="Trekkersveld"]')
 await foto('opzet')
 stap('start en eind via de Locatieserver, datum, nachten en filter met telling')
 
+// bevoorrading (fase 1): hoeveel dagen eten je wilt meedragen, onder Meer instellingen
+await page.locator('details.meer summary').first().click()
+await page.selectOption('#v-eten', '1')
+assert.equal(await page.locator('#v-eten').inputValue(), '1')
+assert.equal(await page.evaluate(() => [...document.querySelectorAll('#v-eten option')].map((o) => o.textContent).at(-1)), 'Alles mee, geen melding')
+await page.selectOption('#v-eten', '2')
+stap('eten mee voor hoogstens: de keuze onder Meer instellingen')
+
 // ---- voorstellen ----
 await page.click('[data-actie="voorstellen"]')
 await page.waitForSelector('.voorstel, .melding.fout', { timeout: 180000 })
@@ -137,6 +145,10 @@ assert.match(await page.locator('#rechts-titel').textContent(), /^Dag 1:/)
 assert.ok(await page.locator('#rechts-inhoud .profiel, #rechts-inhoud .leeg').count() >= 1, 'hoogteprofiel (of eerlijk: geen profiel)')
 await foto('dag1')
 stap('details van dag 1: cijfers, strook en profiel')
+if (await page.locator('#rechts-inhoud h3', { hasText: 'Boodschappen' }).count()) {
+  assert.match(await page.locator('#rechts-inhoud').innerText(), /Boodschappen\n+[^\n]+: (km \d+|[\d,]+ km van je slaapplek)/)
+  stap('dag 1: boodschappen langs de route of bij de slaapplek')
+}
 
 // Ronde 2 (R4): afbreken staat rustig in het menu van een dag, niet meer als knop over de kaart
 assert.equal(await page.locator('.kaartvak [data-actie="nood"]').count(), 0, 'geen noodknop over de kaart')
