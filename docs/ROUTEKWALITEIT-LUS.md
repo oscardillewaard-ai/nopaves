@@ -683,3 +683,17 @@ Op de proefgraaf `graaf-nl20261212-r6` (grensstrook en de kenmerken `bicycle`, `
 Besluit: de knoppen `mtb` en `wandel` staan in de code (bronnen.js, standaard 1, dus zonder effect) en de
 MTB-voor/na-paren gaan naar keurstapel 4: of een MTB-pad vermijden de natuur waard is, is een oordeel en geen maat.
 Vindt Oscar 'na' (zonder MTB) vaker beter, dan wordt MTB vermijden onderdeel van de meetlat en daarna van de router.
+
+### Ronde 15: meer rondjes om uit te kiezen (onderzoek, afgewezen) en keurstapel 4
+
+- **10 kandidaat-rondjes in plaats van 6:** op de vaste oefenset veranderen maar 4 rondjes, 1 beter, samen −26 punten
+  (NL9802062-rondje20 −16: minder natuur, meer drukke weg), en 20% trager. De keuze tussen rondjes (de score van de app
+  plus de knoppen van eerdere rondes) wijkt dus nog af van de meetlat; meer kandidaten maakt dat erger, niet beter.
+  Niet gehouden.
+- **Tochten nagezocht:** de terugval bij Van Gogh terug 1n (dag 1: 12,4 → 18,8 km, natuur 89 → 76%) komt niet van de
+  router zelf. De opgeslagen lijn loopt 2 km langs zijn eigen tussenpunt (de planner schoof het tussenpunt van een
+  doodlopend pad af, `zonderUitstulping`), de nieuwe lijn gaat er wel over. Of dat schuiven gebeurt, hangt van kleine
+  verschillen in de eerste route af. De opgeslagen tocht blijft staan (advies 'slechter' vervangt niets).
+- **Keurstapel 4** (naam `keuring-4`, 18 items): 10 voor/na-paren met en zonder MTB-ontmoediging (ronde 14, op graaf
+  r6; alleen oefen en verkenner) en 8 losse routes van nieuwe plekken (verkenner r14). Regel: kiest Oscar bij de
+  -r14-paren vaker de route zonder MTB ('na'), dan komt MTB vermijden in de meetlat en daarna in de router.

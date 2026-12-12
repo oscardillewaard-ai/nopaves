@@ -112,7 +112,7 @@ if (isMain) {
         // een dag zonder route telt als fout: tochtScore en oordeelTocht slaan hem anders stil over
         nieuweFouten = b.oordeel.fouten + b.rapporten.filter((r) => !r).length
         nieuw = tochtScore(dagScores)
-        nieuwDagen = b.rapporten.map((r) => (r ? { natuur: r.natuur, onverhard: r.verhard == null ? null : +(1 - r.verhard).toFixed(3), km: r.loopKm } : null))
+        nieuwDagen = b.rapporten.map((r) => (r ? { natuur: r.natuur, onverhard: r.verhard == null ? null : +(1 - r.verhard).toFixed(3), km: r.loopKm, drukKm: r.drukKm, straten: r.straten } : null))
       } catch (fout) {
         console.log(`${t.id}: FOUT ${fout.message}`)
       }
