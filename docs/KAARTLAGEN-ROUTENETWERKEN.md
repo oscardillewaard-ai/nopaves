@@ -26,6 +26,56 @@ Voorstel voor vervolg (elk apart werk, na de lopende rondes van de routekwalitei
 - **C. Informatie bij een route**: "deze route volgt 3,2 km het Groene Hartpad" of "LAW 6, etappe 7". Nuttig voor
   de kant-en-klare tochten en de kampeerplanner, want bewegwijzering helpt onderweg.
 
+## Meting B: wat leveren bewegwijzerde routes op? (12 dec 2026)
+
+Script: `tools/onverhard/meet_wandelroutes.mjs` (alleen meten, raakt de router niet). Per gebied 5×5 tegels op zoom 14
+(ongeveer 12 × 12 km). Wegen en ondergrond zoals de app ze uit de tegels leest (`osmKlasse`); routes uit
+`transportation_name`. Elke 5 m routelijn telt bij de dichtstbijzijnde weg binnen 3 m. Alle routemeters vonden een
+weg, dus het koppelen werkt.
+
+| Gebied | km weg | waarvan zacht | km wandelroute | route is zacht | zacht pad in een route |
+|---|---:|---:|---:|---:|---:|
+| Veluwe (Hoog Soeren) | 429 | 73% | 14 | 21% | 1% |
+| Utrechtse Heuvelrug | 934 | 48% | 36 | 26% | 2% |
+| Drenthe (Dwingelderveld) | 386 | 59% | 43 | 53% | 10% |
+| Kennemerduinen | 932 | 25% | 42 | 17% | 3% |
+| Brabant (Loonse en Drunense Duinen) | 600 | 55% | 24 | 29% | 2% |
+| Delft en Midden-Delfland | 1583 | 12% | 14 | 31% | 2% |
+
+"Zacht" is onverhard plus half verhard. "Route is zacht": welk deel van de wandelroutemeters onverhard is.
+"Zacht pad in een route": welk deel van alle zachte meters in een wandelroute ligt.
+
+**Wat dit zegt (gecontroleerd):**
+
+- In de tegels liggen wandelroutes **vaker op verhard dan op onverhard**: 17 tot 53% zacht, terwijl het gebied zelf
+  vaak meer zacht pad heeft (Veluwe: route 21% zacht, gebied 73%). Ook de lange-afstandspaden: de Koninklijke Weg
+  in het Veluwe-vak is maar 4% zacht.
+- Een bonus voor "ligt in een wandelroute" zou de router dus **naar verhard** kunnen trekken. Alleen als bonus
+  *binnen* de zachte klassen (onverhard of half verhard en in een route) is het veilig.
+
+**Waarom de dekking een ondergrens is (sterk vermoeden, niet bewezen):**
+
+- In het Veluwe-vak hebben alle 54 wegstukken met een wandelroute in `transportation_name` ook een naam; geen
+  enkel naamloos stuk heeft er een. Van de 387 paden en zandwegen in `transportation` hebben de meeste geen naam.
+  Ik vermoed dus dat OpenMapTiles naamloze stukken (de meeste bospaden) uit deze laag laat, ook als ze in een route
+  liggen. Dan zijn de 1 tot 10% te laag en is ook "route is zacht" scheef naar verhard (wegen hebben vaker een naam).
+- De echte meting moet daarom uit het Geofabrik-extract komen, met de routerelaties erbij. Dat is ook precies wat
+  nodig is om het als kenmerk in de graaf te zetten (zie hieronder).
+
+**Al in de app (gecontroleerd):** bij BRouter-routes kent de app de LAW-paden al: BRouter geeft
+`route_hiking_nwn`/`iwn` mee, `isLaw` en `lawAandeel` in `public/kern.js` gebruiken die, en `routeKosten` heeft een
+`lawFactor`. De eigen router en de vooraf bewerkte graaf hebben dit niet, omdat `bron_pbf.py` geen relaties leest.
+
+**Voorstel aan de routekwaliteitslus** (die beslist met zijn eigen meetlat en ratel):
+
+1. `bron_pbf.py` leest wandelrelaties (`type=route`, `route=hiking|foot|walking`, netwerk `lwn|rwn|nwn|iwn`) en geeft
+   per way een vlag mee, zoals de app al met BRouter-tags doet (`route_hiking_<netwerk>=yes`). Kenmerk in de graaf,
+   geen gewicht.
+2. Eerst de dekking meten op de echte graaf (deze tabel opnieuw, maar uit Geofabrik), per regio.
+3. Dan één ronde met de ratel: kleine bonus (bijvoorbeeld ×0,95) **alleen** op zachte stukken die in een route
+   liggen, als tiebreaker tussen gelijkwaardige zachte paden. Nooit op verhard. Verwachting: weinig effect op de
+   score, wel meer routes over paden die echt open en bewegwijzerd zijn.
+
 ## Wat elk van de drie is
 
 | | Wat het is | Data | Kosten en voorwaarden | Nut voor Paadjes |
@@ -59,8 +109,7 @@ Voorstel voor vervolg (elk apart werk, na de lopende rondes van de routekwalitei
 
 ## Aannames en wat ik niet weet
 
-- **Dekking**: ik weet niet welk deel van de onverharde paden in een wandelroute ligt. De steekproef telt
-  wegstukken, geen meters, en is klein. Dat is stap B.
+- **Dekking**: zie meting B. De tegels geven een ondergrens; de echte dekking komt pas uit het Geofabrik-extract.
 - **Volledigheid van `transportation_name`**: ik neem aan dat OpenMapTiles routes alleen meeneemt op wegstukken die
   in die laag terechtkomen. Of er stukken zonder naam wegvallen, heb ik niet gecontroleerd. Het Geofabrik-extract is
   de volledige bron.
