@@ -642,3 +642,11 @@ in de tabel; geen onderdeel van de gidsscore. `MTB=uit` slaat de meting over.
 Vooral Veluwe, Sallandse Heuvelrug, Engbertsdijksvenen, Dwingelderveld. De thread van de grensstrook bouwt een graaf
 met deze kenmerken (`bicycle`, `mtb`, `mtb:scale`, `route_mtb`, `route_hiking_*`); daarop volgt de ronde die MTB-paden
 ontmoedigt.
+
+### Keurstapel 3 (beoordeeld 12 dec)
+
+Ronde 10 (rondere rondjes, 11 paren): 3 keer 'na' beter (met als reden onder meer minder asfalt), 0 keer 'voor', 4 keer
+allebei goed, 4 keer allebei slecht. Ronde 10 blijft. Ronde 4 (minder lusjes, 8 paren): 8 keer allebei slecht, dus
+geen voorkeur; de regel (terug als 'voor' vaker wint) geeft geen reden om terug te draaien, en de meetlat zag minder
+lusjes. Losse routes: 6 goed, 3 twijfel, 1 slecht (vr04-050: heen en weer). Bij het rondje bij Wolfheze (vr10-044,
+allebei slecht) vroeg Oscar naar het MTB-pad: zie ronde 13.
