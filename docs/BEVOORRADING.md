@@ -332,3 +332,36 @@ op soort en positie. Openingstijden met `opening_hours` 3.x (land NL), gemeten o
 (breedte) × 0,0144° (lengte), ongeveer 1 × 1 km, binnen de ringen uit `tools/routekwaliteit/sets/natura2000-v1.json`;
 afstanden hemelsbreed. De scripts zijn wegwerpwerk en staan niet in de repo; met deze beschrijving zijn ze in een
 half uur na te maken.
+
+## 8. Fase 1 gebouwd (12 dec 2026)
+
+Wat er nu in de planner zit (de route zelf verandert niet; gidsscore en routecheck zijn dus niet geraakt):
+
+- **Openingstijden op jouw moment.** `public/kamperen/winkels.js` leest het gangbare deel van OSM `opening_hours`
+  (weekdagen, tijden, `off`, `PH`, `24/7`, komma's tussen regels) en zet dat af tegen je datum en de geschatte tijd
+  waarop je bij de winkel bent. Gemeten op de 3.661 supermarkten met openingstijden: **99,3% leesbaar**, en daarvan
+  geeft 99,9% hetzelfde antwoord als de npm-bibliotheek `opening_hours` op 35 vaste momenten in een gewone week. Wat
+  niet leesbaar is (maanden, opmerkingen) heet "openingstijden onbekend", niet "dicht".
+- **Feestdagen**: Pasen, Koningsdag, Hemelvaart, Pinksteren, Kerst en Nieuwjaar worden berekend; zonder `PH`-regel
+  zegt de planner "misschien dicht".
+- **Supermarkt en buurtwinkel tellen, bakker en kleine winkel niet** (§6). Een winkelpunt langs de route wordt een
+  supermarkt als er een supermarkt uit de POI-laag binnen 80 m ligt; anders beslist de naam. Nieuwe grafen dragen het
+  soort winkel zelf mee (`bron_pbf.py` → `bouw.mjs` → `blokgraaf.js`, vijfde veld `sub`).
+- **Winkels bij de slaapplek**: supermarkten tot 1,5 km van de nacht tellen als ze na aankomst (tot 21:00) of voor
+  het vertrek van de volgende dag open zijn.
+- **Instelling** "Eten mee voor hoogstens" (1–5 dagen, standaard 2, of "Alles mee, geen melding") onder Meer
+  instellingen. De melding komt pas als de langste reeks dagen zonder open winkel langer is.
+- **Water eerlijker**: toilet en tankstation tellen niet meer als waterpunt; de tekst zegt "zonder kraan, winkel of
+  café".
+- **Dagpaneel**: een blok Boodschappen met de winkels van die dag, wanneer je er bent en of ze dan open zijn; in de
+  checklist "Eten mee voor N dagen" als dat nodig is.
+
+Nagelopen op de Brabant-tocht uit de testset met een zondag erin (11–14 juni 2027, NL-graaf): dag 3 (zondag) noemt
+Nettorama en Jumbo in Gilze rond 13:00, open tot 18:00; dag 1 komt alleen langs een bakker en telt dus niet.
+
+![Dag 3 op de telefoon (thema Bos)](bevoorrading/telefoon-donker-dag3.png)
+![Dag 3 op de computer](bevoorrading/desktop-licht-dag3.png)
+![De instelling onder Meer instellingen](bevoorrading/desktop-licht-instelling.png)
+
+Nog niet (fase 2 en 3): de route of de nachten aanpassen om langs een winkel te komen, RIVM-tappunten in de graaf,
+boerderijwinkels op de kaart.

@@ -68,7 +68,7 @@ export async function laadElementen(regio, bron) {
     if (e.soort === 'way') {
       const tags = tagsVanOsm(e.tags)
       if (tags) elementen.push({ type: 'way', id: ++id, osm: e.osm, tags, geometry: e.geometry.map(([lat, lon]) => ({ lat, lon })) })
-    } else if (e.soort === 'poi') elementen.push({ type: 'poi', id: ++id, soort: e.poi, naam: e.naam, lat: e.lat, lon: e.lon })
+    } else if (e.soort === 'poi') elementen.push({ type: 'poi', id: ++id, soort: e.poi, naam: e.naam, lat: e.lat, lon: e.lon, sub: e.sub || null })
     else if (e.soort === 'station') elementen.push({ ...e, type: 'station', id: ++id, soort: 'station' })
   }
   const kop = JSON.parse(fs.readFileSync(bron.replace(/\.ndjson$/, '.json'), 'utf8'))
@@ -343,7 +343,7 @@ async function hoofd() {
     if (gezienPoi.has(k)) continue
     gezienPoi.add(k)
     const bi = blokIndex.get(z12Van(e.lat, e.lon).join('/'))
-    if (bi !== undefined) poisPerBlok[bi].push([e.soort, e.naam, e.lat, e.lon])
+    if (bi !== undefined) poisPerBlok[bi].push(e.sub ? [e.soort, e.naam, e.lat, e.lon, e.sub] : [e.soort, e.naam, e.lat, e.lon])
   }
   const RICHTING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]
   const map = path.join(uitBasis, versie)

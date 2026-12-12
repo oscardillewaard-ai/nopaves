@@ -39,7 +39,8 @@ export function nieuweTocht(over = {}) {
     maxOverlap: 0.1, // lus: hoogstens 10% van de lengte dubbel
     corridorKm: 3,
     afwijkingVariant: 0.3, // varianten verschillen minstens 30% in wegstukken
-    waterKm: 15, // waarschuw bij een stuk zonder drinkwater of winkel langer dan dit
+    waterKm: 15, // waarschuw bij een stuk zonder kraan, winkel of café langer dan dit
+    etenDagen: 2, // bevoorrading: eten mee voor hoogstens zoveel dagen; 0 = alles mee (geen melding)
     etappes: [],
     ...over,
   })
@@ -91,6 +92,7 @@ export function normaliseer(t) {
     corridorKm: getal(t.corridorKm, 0.5, 15, 3),
     afwijkingVariant: getal(t.afwijkingVariant, 0.1, 0.8, 0.3),
     waterKm: getal(t.waterKm, 3, 50, 15),
+    etenDagen: Math.round(getal(t.etenDagen, 0, 7, 2)),
     etappes: Array.isArray(t.etappes)
       ? t.etappes.map((e) => ({
         slaapplek: e && e.slaapplek ? String(e.slaapplek) : null,

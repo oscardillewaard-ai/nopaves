@@ -40,13 +40,17 @@ export function dagTijden(e, tempo) {
   }
 }
 
+/** Punten waar je water kunt krijgen: kraan, winkel of horeca (een toilet of tankstation telt niet). */
+export const WATERSOORT = new Set(['water', 'winkel', 'horeca'])
+
 /**
- * Het langste stuk zonder drinkwater of winkel op deze dag, in km, met waar het begint. Start en eind tellen als
- * waterpunt: een camping of trekkersveld heeft een kraan (aanname; bij het Groene Boekje meestal ook).
+ * Het langste stuk zonder drinkwater, winkel of horeca op deze dag, in km, met waar het begint. Start en eind
+ * tellen als waterpunt: een camping of trekkersveld heeft een kraan (aanname; bij het Groene Boekje meestal ook).
+ * Punten zonder soort (oude data) tellen mee.
  */
 export function droogsteStuk(route) {
   if (!route || !Number.isFinite(route.km)) return null
-  const punten = ((route.water && route.water.punten) || []).filter((p) => Number.isFinite(p.km)).map((p) => p.km)
+  const punten = ((route.water && route.water.punten) || []).filter((p) => Number.isFinite(p.km) && (!p.soort || WATERSOORT.has(p.soort))).map((p) => p.km)
   // op de boot loop je niet (en is er meestal water): de steigers tellen als waterpunt, de overtocht niet
   const boot = veerStukken(route.stukken)
   const grens = [0, ...punten, ...boot.flat(), route.km].sort((a, b) => a - b)
@@ -69,7 +73,7 @@ export function dagWaarschuwingen(e, trip) {
   const droog = droogsteStuk(e.route)
   const grens = trip.waterKm ?? 15
   if (droog && droog.bekend && droog.km > grens) {
-    uit.push({ soort: 'water', tekst: `${Math.round(droog.km)} km zonder drinkwater of winkel langs de route (km ${Math.round(droog.van)} tot ${Math.round(droog.tot)}). Neem genoeg water mee.` })
+    uit.push({ soort: 'water', tekst: `${Math.round(droog.km)} km zonder kraan, winkel of café langs de route (km ${Math.round(droog.van)} tot ${Math.round(droog.tot)}). Neem genoeg water mee.` })
   }
   // tijdelijke afsluitingen op de datum (B7; e.afsluit komt uit afsluitingen.js, zie ui.js)
   const dicht = (e.afsluit || []).filter((a) => a.status === 'dicht')
@@ -92,15 +96,20 @@ export function dagWaarschuwingen(e, trip) {
 }
 
 /**
- * Ronde 2 (R5): bevoorrading over de hele tocht. Welke dagen komen langs een winkel (binnen 500 m van de route,
- * uit de graaf)? Twee of meer dagen achter elkaar zonder winkel: dan moet je eten voor die dagen meenemen.
- * Alleen dagen waarvan de winkels bekend zijn tellen mee. Geeft null als er niets te melden is.
+ * Bevoorrading over de hele tocht (ronde 2, R5; fase 1 uit docs/BEVOORRADING.md). Per loopdag: kom je langs een
+ * supermarkt of buurtwinkel die open is als je er bent, of ligt er een bij je slaapplek die na aankomst of voor
+ * vertrek open is? e.winkels komt uit winkels.js (winkelsDag); zonder die gegevens telt, zoals eerst, elke winkel
+ * binnen 500 m van de route. Meldt pas iets als de langste reeks dagen zonder winkel langer is dan 'etenDagen'
+ * (de instelling "eten mee voor hoogstens"; 0 = alles mee, geen melding).
  * @returns {{ zonder: number[], reeks: number[], tekst: string } | null}  dagnummers vanaf 1
  */
-export function bevoorrading(etappes) {
-  const dagen = (etappes || []).map((e, i) => ({ nr: i + 1, e })).filter(({ e }) => e && !e.rust && e.route && e.route.water)
+export function bevoorrading(etappes, { etenDagen = 2 } = {}) {
+  if (etenDagen === 0) return null
+  const wvan = (e) => e.winkels || (e.route && e.route.winkels) || null
+  const dagen = (etappes || []).map((e, i) => ({ nr: i + 1, e })).filter(({ e }) => e && !e.rust && e.route && (wvan(e) || e.route.water))
   if (dagen.length < 2) return null
-  const metWinkel = (e) => (e.route.water.punten || []).some((p) => p.soort === 'winkel')
+  const status = (e) => (wvan(e) && wvan(e).status) || ((e.route.water.punten || []).some((p) => p.soort === 'winkel') ? 'ja' : 'nee')
+  const metWinkel = (e) => status(e) !== 'nee'
   const zonder = dagen.filter(({ e }) => !metWinkel(e)).map(({ nr }) => nr)
   if (!zonder.length) return null
   // de langste reeks loopdagen achter elkaar zonder winkel (een rustdag ertussen breekt de reeks niet)
@@ -110,15 +119,28 @@ export function bevoorrading(etappes) {
     nu = metWinkel(e) ? [] : [...nu, nr]
     if (nu.length > reeks.length) reeks = nu
   })
-  if (zonder.length === dagen.length) return { zonder, reeks, tekst: 'Geen winkel langs de route op de hele tocht (binnen 500 m). Neem eten voor alle dagen mee, of zoek een winkel bij een slaapplek.' }
-  if (reeks.length < 2) return null
+  const dicht = reeks.some((nr) => { const w = wvan(etappes[nr - 1]); return w && w.langs.some((x) => x.open === false) })
+  const reden = dicht ? ' (de winkels langs de route zijn dicht als je er bent)' : ''
+  if (reeks.length <= etenDagen) return null
+  if (zonder.length === dagen.length) return { zonder, reeks, tekst: `Geen open winkel langs de route of bij een slaapplek op de hele tocht${reden}. Neem eten voor alle dagen mee.` }
   const eerste = dagen.find(({ e }) => metWinkel(e))
   const dagenTekst = `dag ${reeks.slice(0, -1).join(', ')} en ${reeks.at(-1)}`
+  const voor = dagen[dagen.findIndex((d) => d.nr === reeks[0]) - 1]
+  const waar = voor && wvan(voor.e) ? boodschapPlek(wvan(voor.e)) : ''
+  const meer = `, meer dan de ${etenDagen} ${etenDagen === 1 ? 'dag' : 'dagen'} die je wilt meedragen`
   return {
     zonder,
     reeks,
     tekst: reeks[0] === dagen[0].nr
-      ? `Eerste winkel langs de route pas op dag ${eerste.nr}. Neem eten mee voor ${reeks.length} dagen.`
-      : `Geen winkel langs de route op ${dagenTekst}. Doe boodschappen op dag ${dagen[dagen.findIndex((d) => d.nr === reeks[0]) - 1].nr} voor ${reeks.length} dagen.`,
+      ? `Eerste open winkel pas op dag ${eerste.nr}${reden}. Neem eten mee voor ${reeks.length} dagen${meer}.`
+      : `Geen open winkel op ${dagenTekst}${reden}. Doe boodschappen op dag ${voor.nr}${waar} voor ${reeks.length} dagen${meer}.`,
   }
+}
+
+function boodschapPlek(w) {
+  const route = w.langs.filter((x) => (x.soort === 'super' || x.soort === 'buurt') && x.open === true).at(-1)
+  const nacht = w.bijNacht.find((x) => x.open === true)
+  if (nacht) return ` (${nacht.naam}, ${nacht.km.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} km van je slaapplek)`
+  if (route) return ` (${route.naam}, km ${Math.round(route.km)})`
+  return ''
 }
