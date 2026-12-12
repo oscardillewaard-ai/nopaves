@@ -1,6 +1,6 @@
 # De route door Paadjes: hoe je van idee naar route komt
 
-Gevraagd door Oscar op 11 dec 2026: "zoek uit wat de beste workflow is" in de app, voor
+Gevraagd door Oscar op 11 dec 2026: uitzoeken wat de beste workflow is in de app, voor
 Rondje, A naar B, Kamperen en Meer. Dit is onderzoek en een voorstel. Er is nog niets gebouwd.
 
 **Hoe het onderzocht is.** Nagekeken: de app op `main` (f218f12) doorgelopen via de knoppen

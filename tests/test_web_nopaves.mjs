@@ -998,13 +998,21 @@ assert.deepEqual(fouten.filter((f) => !/Failed to load resource/.test(f)), [], '
   assert.ok(ab.knopen, 'versleepbaar')
   if (!mobiel) {
     const voor = await v.evaluate(() => window.onverhard.krijgPlan().traject.coords.length)
+    // het planblok klapt na het plannen in (Paadjes), dan verandert het kaartvak nog: eerst laten uitlopen, dan pas
+    // het punt op het scherm uitrekenen (anders pak je naast de lijn en schuift de kaart in plaats van de route)
+    await v.waitForTimeout(800)
+    await v.evaluate(() => {
+      const c = window.onverhard.krijgPlan().traject.coords
+      const [lon, lat] = c[Math.floor(c.length / 2)]
+      window.onverhard.kaart.invalidateSize({ animate: false })
+      window.onverhard.kaart.setView([lat, lon], 16, { animate: false })
+    })
+    await v.waitForTimeout(500)
     const pt = await v.evaluate(() => {
       const c = window.onverhard.krijgPlan().traject.coords
       const [lon, lat] = c[Math.floor(c.length / 2)]
-      window.onverhard.kaart.setView([lat, lon], 16, { animate: false })
       return window.onverhard.kaart.latLngToContainerPoint([lat, lon])
     })
-    await v.waitForTimeout(500)
     const vak = await v.locator('#kaart').boundingBox()
     await v.mouse.move(vak.x + pt.x, vak.y + pt.y)
     await v.mouse.down()

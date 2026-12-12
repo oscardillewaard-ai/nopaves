@@ -79,7 +79,7 @@ Daarom in twee sporen:
 - Seintje: de thread van ronde 2 meldt het als zijn PR is samengevoegd; daarnaast één
   vervolgbericht per ~5 uur dat `main` nakijkt.
 - Volgorde van samenvoegen: eerst ronde 2, dan Paadjes, dan de kant-en-klare tochten.
-- Oscar (11 dec, 15:55): "Ok als alle 3 de threaths klaar zijn online zetten". Dus pas samenvoegen
+- Oscar (11 dec, 15:55): online zetten zodra alle drie de threads klaar zijn. Dus pas samenvoegen
   (en daarmee live zetten) als ronde 2, Paadjes en de tochten alle drie klaar en groen zijn.
 - Oscar (11 dec, 15:56): na een gebruikslimiet automatisch doorgaan. Daarom staat er steeds één
   vervolgbericht klaar ("ga verder volgens docs/PAADJES.md").
@@ -88,7 +88,7 @@ Daarom in twee sporen:
 
 | Stap | Status | Notities |
 |---|---|---|
-| W Workflow door de app | klaar: punten 2 t/m 6 gebouwd (Oscar koos 15:01 "meebouwen") | [paadjes/WORKFLOW.md](paadjes/WORKFLOW.md) |
+| W Workflow door de app | klaar: punten 2 t/m 6 gebouwd (Oscar koos 15:01 om ze mee te bouwen) | [paadjes/WORKFLOW.md](paadjes/WORKFLOW.md) |
 | 0 Leidraad in de repo | klaar | stond er nog niet; uit de upload gezet als docs/MERK-PAADJES.md |
 | 1 Inventaris | klaar | hieronder |
 | 2 Tokens en thema's | klaar | kleuren en kaarten (spoor A), keuze in Voorkeuren, snelknoppen, Kaart donker (spoor B) |
@@ -259,7 +259,7 @@ Keuzes en afwijkingen van de leidraad, met de reden:
 
 ## Spoor B (11 dec, bovenop ronde 2)
 
-Oscar (16:54): "Ik denk dat je dat zelf wel kan" → spoor B niet wachten op `main`, maar bovenop de branch van
+Oscar (16:54) liet ons zelfstandig doorgaan → spoor B niet wachten op `main`, maar bovenop de branch van
 ronde 2 (`claude/project-thread-mgm2df`, gemerged in `bdc403e`). Zodra ronde 2 op `main` staat: `git merge origin/main`.
 
 Keuzes, met de reden:

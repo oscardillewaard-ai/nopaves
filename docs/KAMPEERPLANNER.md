@@ -132,8 +132,8 @@ Wat dit zegt (gecontroleerd op de kaartbeelden):
 
 ### Brabant als harde poort (de routegids als meetlat)
 
-Oscar (11 dec): "raar dat ik je een pdf geef met voorbeeldroutes en dat het dan bij het testen fout gaat maar je wel
-doorgaat". Terecht: Brabant was een gewone tocht in de testset, en een dag langs de rand van de duinen was alleen
+Oscar wees er op 11 dec op dat de voorbeeldroutes uit de gids bij het testen faalden terwijl het werk gewoon
+doorging. Terecht: Brabant was een gewone tocht in de testset, en een dag langs de rand van de duinen was alleen
 een waarschuwing. Nu is het een poort (`tools/routecheck/poort.mjs`, criteria in `tochten.json`; alleen de
 criteria, geen route uit de gids): elke dag 15–23 km, natuur ≥ 30% (de hele tocht ≥ 40%), verhard ≤ 20%,
 bebouwd ≤ 10%, drukke wegen ≤ 1 km, en door de Kampina (≥ 2 km) en de Loonse en Drunense Duinen (≥ 3 km).
@@ -413,7 +413,7 @@ PR #26), de open issues en PR's, de workflows en `git log` sinds begin november.
 **Wat er van de graaf af is**
 - Regio Delft (48 blokken, 14,7 MB): de vooraf bewerkte graaf is daar **sinds v1.1.0 (2026-11-20) de
   standaard** voor rondje en station, en sinds v1.2.0 rekent de Nopave-router daar ook A naar B.
-  `?graaf=tegels` geeft de oude werking. Open punt 1 uit de opdracht ("vooraf standaard maken in Delft")
+  `?graaf=tegels` geeft de oude werking. Open punt 1 uit de opdracht (de vooraf bewerkte graaf standaard maken in Delft)
   is dus al gedaan; alleen de beslisregel in GRAAF-PROEF.md meet nog "route A" in plaats van het totaal (A1).
 - De wekelijkse workflow `graaf.yml` (Delft) draait elke maandag met succes (runs van 30-11 en 7-12) en
   opent een PR `chore: graaf vJJJJMMDD-rN`. Drie van die PR's staan open en zijn nooit samengevoegd
