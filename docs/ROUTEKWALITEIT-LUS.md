@@ -430,3 +430,33 @@ Ratel groen (mediaan oefen 72,1 blijft 72,1), Brabant-poort goed, kernset alleen
 weer 360 naar 120 m, natuur 36% naar 39%. Eerlijk: de gidsscore zakt een fractie, want die telt de vorm van een
 rondje nauwelijks (alleen heen en weer). De keuring zegt dat lusjes storen; de score zegt het niet. Daarom gaan in
 de volgende keurstapel paren voor/na van deze ronde mee: valt het oordeel tegen, dan gaat de aftrek terug naar 0.
+
+### Ronde 5: A naar B kiest zwaarder tegen drukke wegen
+
+Verkenner van ronde 4 (seed r04-20261212) opnieuw gebruikt. Gevonden: de meerdaagse tochten scoren het laagst
+(gemiddeld 43); van de fouten in 23 verkenner-tochten gaan er 5 over drukke wegen (3 tot 6 km op één dag). Drie dingen
+geprobeerd:
+
+1. **Drukke wegen zwaarder in de kosten** (2 in plaats van 1,5): verkenner beter (fouten 11 naar 6), maar op de vaste
+   set oefen-mediaan 72,1 naar 71,5 en fouten 4 naar 7. Ratel rood, afgewezen. De ratel deed precies waarvoor hij
+   er is.
+2. **Aftrek voor heen en weer bij rondjes** (per 100 m boven 100 m): heen en weer maar 6% minder. Gemeten waar het zit:
+   80% is het toegangspad bij de start (van de parkeerplaats naar de paden en terug), dat delen alle kandidaten.
+   Afgewezen; staat als optie (`UIT`), uit.
+3. **A naar B kiest zwaarder tegen drukke wegen** (gehouden): bij het kiezen tussen kandidaten 1,5 punt per procent
+   drukke weg in plaats van 0,5 (de kosten blijven 1,5).
+
+| Maat | voor | na |
+|---|---:|---:|
+| Vaste set: oefen-mediaan / slechtste 10% | 72,1 / 29,6 | 72,1 / 29,6 |
+| Vaste set: etappes oefen (gemiddeld) | 55,9 | 56,0 |
+| Verkenner (110): fouten | 11 | 10 |
+| Verkenner: drukke weg per route (km) | 0,33 | 0,29 |
+| Verkenner: slechtste 10% | 26,2 | 26,5 |
+
+Ratel groen, Brabant-poort goed. Kleine winst. De vier tocht-dagen met veel drukke weg bleven: daar is binnen de
+lengtegrens geen kandidaat zonder. Volgende stap daarvoor zit in de planner (andere nachten of een tussenpunt), niet
+in de router.
+
+Ook nieuw: `stapel.mjs --voor <meting> --na <meting>` maakt voor/na-paren voor de keurpagina (keurstapel 2 toetst
+ronde 4).

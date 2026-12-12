@@ -11,7 +11,7 @@ import * as T from './osmtegels.js'
 import * as H from './hoogte.js'
 import * as BG from './blokgraaf.js'
 import { natuurRaster } from './kamperen/natuur.js'
-import { raakpunten } from './kamperen/kwaliteit.js'
+import { raakpunten, uitstulpingen } from './kamperen/kwaliteit.js'
 
 const BROUTER_URL = 'https://brouter.de/brouter'
 const BGT_BRON = 'de officiële kaart (PDOK)'
@@ -1209,7 +1209,9 @@ async function voorafGraafVoor(tegels, instel, meld, signal, soort = 'ab') {
 // zonder landbouw of bebouwing ter plekke). Per route klopt dat veel beter (afwijking van de meetlat 18 → 5
 // procentpunt op 60 routes), maar de rondjes werden er niet beter van (vaste set 71,4 → 71,3; op zoom 13 71,2): in
 // een groot Natura 2000-gebied is dan bijna alles natuur en weegt de ondergrond weer zwaarder.
-let omgeving = { ruim: false, druk: 1.5, rondje: { natuur: 0.85, bebouwd: 1.3, kiesNatuur: 0.5, kiesBebouwd: 0.5 }, ab: { natuur: 1, bebouwd: 1, kiesNatuur: 0, kiesBebouwd: 0 } }
+// Ronde 5: bij A naar B (ook de dagen van een tocht) kiezen tussen kandidaten zwaarder tegen drukke wegen (1,5 in
+// plaats van KIES_DRUK 0,5); in de kosten zwaarder (2 in plaats van 1,5) maakte de ratel rood.
+let omgeving = { ruim: false, druk: 1.5, kiesDrukAb: 1.5, rondje: { natuur: 0.85, bebouwd: 1.3, kiesNatuur: 0.5, kiesBebouwd: 0.5 }, ab: { natuur: 1, bebouwd: 1, kiesNatuur: 0, kiesBebouwd: 0 } }
 /** De weging voor een soort route ('rondje' of 'ab'), of null als de weging uit staat. */
 function weging(soort) {
   if (!omgeving) return null
@@ -1276,9 +1278,19 @@ let raakStraf = 0.05
 export function zetRaakStraf(w) {
   raakStraf = w
 }
+// Ronde 5: heen en weer over hetzelfde pad (een uitstulping) kostte bij het kiezen alleen via het aandeel dubbel
+// (1,5 × dubbel: 400 m heen en weer in 15 km is 0,08). Op de vaste set liep een op de drie rondjes meer dan 150 m
+// heen en weer, een op de zeven meer dan 400 m. Nu ook per 100 m boven de eerste 100 m van elke uitstulping uitStraf.
+let uitStraf = 0
+export function zetUitStraf(w) {
+  uitStraf = w
+}
 function raakAftrek(traject) {
-  if (!raakStraf || !traject || !traject.coords) return 0
-  return raakStraf * raakpunten(traject.coords.map((c) => [c[1], c[0]]))
+  if ((!raakStraf && !uitStraf) || !traject || !traject.coords) return 0
+  const ll = traject.coords.map((c) => [c[1], c[0]])
+  let a = raakStraf ? raakStraf * raakpunten(ll) : 0
+  if (uitStraf) for (const u of uitstulpingen(ll).uitstulpingen) a += (uitStraf * Math.max(0, u.lengteM - 100)) / 100
+  return a
 }
 
 /** Punten voor de omgeving bij het kiezen tussen kandidaten (0 zonder raster). */
@@ -1622,7 +1634,7 @@ export function kiesOpScore(kandidaten, grens = AB_LENGTEGRENS) {
   return kandidaten
     .filter((k, i) => i === 0 || k.an.lengte <= (1 + grens) * kortste + 1)
     // drukke wegen tellen ook bij het kiezen: anders won een kandidaat met mooiere ondergrond over de provinciale weg
-    .map((k) => ({ k, score: K.nopavesScore(k.an).score + 100 * omgevingPunten(k.omg) - (omgeving && k.druk != null ? KIES_DRUK * 100 * k.druk : 0) }))
+    .map((k) => ({ k, score: K.nopavesScore(k.an).score + 100 * omgevingPunten(k.omg) - (omgeving && k.druk != null ? (omgeving.kiesDrukAb ?? KIES_DRUK) * 100 * k.druk : 0) }))
     .sort((a, b) => b.score - a.score || a.k.an.lengte - b.k.an.lengte)
     .map(({ k }) => k)
 }

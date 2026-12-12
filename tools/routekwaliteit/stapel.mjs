@@ -3,8 +3,12 @@
 //     minstens 5 procentpunt natuur. Vindt Oscar de referentie ook beter, dan is het natuurgat terecht.
 //   - oordeel:   losse routes uit een meting (draai.mjs, map gevallen/), vooral uit het grijze midden (score 35–70) waar
 //     de gidsscore het minst zeker is, en een paar uit de staarten als ijkpunt.
+//   - voor/na:   dezelfde gevallen uit twee metingen (vóór en na een verbeterronde) naast elkaar, waar de route echt
+//     veranderde; met --maat de veranderingen die de ronde zocht eerst (bv. raakpunten). Vindt Oscar 'na' vaker beter,
+//     dan blijft de ronde staan; anders gaat hij terug.
 //
 //   node tools/routekwaliteit/stapel.mjs <uit.json> --naam <naam> [--lijnen <map>] [--run <map>] [--paren 15] [--los 15]
+//     [--voor <map> --na <map> [--voorna 10] [--maat raakpunten] [--ronde 4]]
 import fs from 'node:fs'
 import path from 'node:path'
 import { toeval } from './maakset.mjs'
@@ -29,6 +33,21 @@ export function kiesParen(lijnen, max, minGat = 0.05) {
     .filter((l) => l.ref && !l.ref.eigen && l.ref.coords && l.ref.natuur - (l.eigen.natuur || 0) >= minGat)
     .sort((a, b) => b.ref.natuur - b.eigen.natuur - (a.ref.natuur - a.eigen.natuur))
     .slice(0, max)
+}
+
+/** Voor/na-paren: gevallen die in beide metingen een route hebben en duidelijk veranderden (lengte of maat), hoogstens max. */
+export function kiesVoorNa(voor, na, max, maat = null) {
+  const v = new Map(voor.map((x) => [x.geval.id, x]))
+  const paren = []
+  for (const n of na) {
+    const o = v.get(n.geval.id)
+    if (!o || !o.uitslag?.coords?.length || !n.uitslag?.coords?.length || n.geval.soort === 'tocht') continue
+    const anders = Math.abs((n.uitslag.km || 0) - (o.uitslag.km || 0)) > 0.2 || Math.abs((n.uitslag.natuur || 0) - (o.uitslag.natuur || 0)) > 0.02
+    if (!anders) continue
+    const winst = maat ? (o.uitslag[maat] ?? 0) - (n.uitslag[maat] ?? 0) : 0
+    paren.push({ voor: o, na: n, winst, verschil: Math.abs(n.uitslag.score - o.uitslag.score) })
+  }
+  return paren.sort((a, b) => b.winst - a.winst || b.verschil - a.verschil).slice(0, max)
 }
 
 /** Losse routes: tweederde gelijk verdeeld over het grijze midden, de rest over de staarten. Vast per zaad. */
@@ -91,6 +110,23 @@ if (isMain) {
         id: g.id, soort: 'oordeel', titel: titel(g), gebied: g.gebiedNaam || null,
         vraag: 'Is dit een route zoals de gids hem zou maken?',
         routes: [{ coords: u.coords, stukken: u.stukken, keerpunten: u.keerpunten, van: g.start.coords, naar: g.soort === 'rondje' ? g.start.coords : g.eind.coords, cijfers: cijfers(u) }],
+      })
+    }
+  }
+  const voorMap = opt('voor')
+  const naMap = opt('na')
+  if (voorMap && naMap) {
+    const lees = (m) => fs.readdirSync(path.join(m, 'gevallen')).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(m, 'gevallen', f), 'utf8')))
+    const ronde = opt('ronde', '')
+    for (const { voor, na } of kiesVoorNa(lees(voorMap), lees(naMap), +opt('voorna', 10), opt('maat', null))) {
+      const g = na.geval
+      const naar = g.soort === 'rondje' ? g.start.coords : g.eind.coords
+      const r = (u) => ({ coords: u.coords, stukken: u.stukken, keerpunten: u.keerpunten, van: g.start.coords, naar, cijfers: cijfers(u) })
+      items.push({
+        id: `${g.id}-r${ronde}`, soort: 'vergelijk', titel: titel(g), gebied: g.gebiedNaam || null,
+        vraag: 'Welke zou jij lopen, met de gids in je hand?',
+        routes: [r(na.uitslag), r(voor.uitslag)],
+        wie: ['na', 'voor'],
       })
     }
   }
