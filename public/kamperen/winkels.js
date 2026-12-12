@@ -150,8 +150,10 @@ export function openTot(oh, datum, minuut) {
   if (oh.altijd) return '24:00'
   const nu = intervallen(oh, datum) || []
   const i = nu.find(([van, tot]) => minuut >= van && minuut < tot)
-  const tot = i ? i[1] : 24 * 60
-  const t = tot >= 24 * 60 && tot !== 24 * 60 ? tot - 24 * 60 : tot
+  // niet in een interval van vandaag: dan in de nacht van gisteren (bv. vr 20:00-02:00, om 01:00 op zaterdag)
+  const g = i ? null : (intervallen(oh, plusDag(datum, -1)) || []).find(([, tot]) => tot > 24 * 60 && minuut < tot - 24 * 60)
+  const tot = i ? i[1] : g ? g[1] - 24 * 60 : 24 * 60
+  const t = tot > 24 * 60 ? tot - 24 * 60 : tot
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
 }
 

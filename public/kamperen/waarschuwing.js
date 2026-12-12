@@ -108,7 +108,7 @@ export function bevoorrading(etappes, { etenDagen = 2 } = {}) {
   const wvan = (e) => e.winkels || (e.route && e.route.winkels) || null
   const dagen = (etappes || []).map((e, i) => ({ nr: i + 1, e })).filter(({ e }) => e && !e.rust && e.route && (wvan(e) || e.route.water))
   if (dagen.length < 2) return null
-  const status = (e) => (wvan(e) && wvan(e).status) || ((e.route.water.punten || []).some((p) => p.soort === 'winkel') ? 'ja' : 'nee')
+  const status = (e) => (wvan(e) && wvan(e).status) || ((((e.route.water && e.route.water.punten) || [])).some((p) => p.soort === 'winkel') ? 'ja' : 'nee')
   const metWinkel = (e) => status(e) !== 'nee'
   const zonder = dagen.filter(({ e }) => !metWinkel(e)).map(({ nr }) => nr)
   if (!zonder.length) return null

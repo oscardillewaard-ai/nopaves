@@ -24,6 +24,8 @@ test('leesOpeningstijden: gangbare vormen, de rest onbekend', () => {
   assert.equal(openOp(leesOpeningstijden('08:00-20:00'), ZO, m('12:00')), true)
   // over middernacht: de nacht erna telt mee
   assert.equal(openOp(leesOpeningstijden('Fr 18:00-02:00'), '2027-06-12', m('01:00')), true)
+  assert.equal(openTot(leesOpeningstijden('Fr 18:00-02:00'), '2027-06-12', m('01:00')), '02:00')
+  assert.equal(openTot(leesOpeningstijden('Fr 18:00-02:00'), '2027-06-11', m('23:00')), '02:00')
   // maanden, opmerkingen: liever onbekend dan gokken
   assert.equal(leesOpeningstijden('Jul-Aug Mo-Fr 08:00-20:00; Mo-Fr 08:00-19:00'), null)
   assert.equal(leesOpeningstijden('PH "unknown"; Mo-Sa 08:00-21:00'), null)
