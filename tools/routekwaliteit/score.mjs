@@ -48,7 +48,9 @@ export function lengteAfwijking(km, { doelKm = null, rondjeKm = null } = {}) {
 export function vormStraf(r, { rondje = false } = {}) {
   const grootste = (r.uitstulpingen || []).reduce((a, u) => Math.max(a, u.lengteM), 0)
   let straf = (rondje ? Math.max(0, grootste - 150) : grootste) / 400
-  if (!rondje && r.omwegFactor) straf += Math.max(0, r.omwegFactor - 1.4) / 0.8
+  // ronde 12: is de kortste looproute zelf al een grote boog (water), dan telt de boog vanaf die route
+  const omweg = r.omwegVermijdbaar ?? r.omwegFactor
+  if (!rondje && omweg) straf += Math.max(0, omweg - 1.4) / 0.8
   return Math.min(1, straf)
 }
 

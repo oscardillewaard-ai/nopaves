@@ -595,3 +595,28 @@ dichtstbijzijnde natuur.
 Geprobeerd en niet gehouden: rondjes kiezen zwaarder tegen drukke wegen (`KDR`). Met 2: oefen-rondjes 72,2 → 72,2,
 drukke weg 0,31 → 0,27 km per rondje, nieuwe plekken 67,7 → 68,0 (slechtste 10% 25,3 → 26,5); maar de ratel werd rood
 op de controleset (mediaan 81,4 → 81,3). Met 4 ook een slechtere staart op de oefenset (27,9 → 26,8). Teruggedraaid.
+
+### Ronde 12: een boog die nodig is, is geen fout (meetlat)
+
+Van de 7 fouten bij de verkenner r10 waren er 3 "route is 2,2–2,5× de afstand hemelsbreed", en op de kaart gaan alle
+drie over water: de pont van Hoek van Holland naar de Maasvlakte, de pont bij Druten, Voornes Duin rond het
+Haringvliet. Daar is geen kortere looproute; de router deed niets fout. Ook in de vaste set (Biesbosch, Goeree).
+
+Nu: komt de boog boven de waarschuwing (1,6× hemelsbreed), dan rekent `draai.mjs` ook de kortste looproute (variant
+`kort`) en telt `kwaliteit.js` de boog vanaf `max(hemelsbreed, kortste / 1,3)` (`kortKm`, `omwegVermijdbaar`); 1,3 is
+een gewone kortste route. De gidsscore (vorm) gebruikt die maat ook. Een echte omweg blijft een waarschuwing of fout:
+NL9801017 loopt 22,7 km waar de kortste 15,3 is (1,93: waarschuwing), NL9802054 blijft een fout. `KORT=uit` meet zoals
+daarvoor. De app zelf geeft nog geen `kortKm` door: daar verandert niets.
+
+| Alleen de meetlat (zelfde routes) | voor | na |
+|---|---:|---:|
+| Vaste set: fouten oefen / controle | 4 / 2 | 2 / 2 |
+| Vaste set: oefen-mediaan | 72,5 | 72,7 |
+| Verkenner r10, etappes: fouten "boog" | 3 | 0 |
+
+Kanttekening: de variant `kort` is niet altijd de echte kortste (bij de Biesbosch 27,2 km, langer dan onze 24,8 km,
+omdat hij het grotere zoekgebied van ronde 3 niet gebruikt). Dan wint de maat met hemelsbreed of telt de route als
+niet langer dan nodig; dat is mild maar niet fout.
+
+Idee van de thread over kaartlagen (PR 50, meting B): wandelroutes (lwn/rwn/nwn) als klein voordeel op zachte stukken.
+Vraagt een nieuwe graaf met de wandelrelaties als kenmerk; staat op de lijst voor als de grensstrook-graaf er is.

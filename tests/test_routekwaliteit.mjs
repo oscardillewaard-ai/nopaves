@@ -269,3 +269,20 @@ test('lusVorm: cirkel bijna 1, vierkant 0,79, smalle lus laag', () => {
   assert.ok(Math.abs(lusVorm(vierkant) - Math.PI / 4) < 0.01, `vierkant ${lusVorm(vierkant)}`)
   assert.ok(lusVorm(smal) < 0.15, `smal ${lusVorm(smal)}`)
 })
+
+// --- ronde 12: een boog die de kortste looproute ook maakt, is geen fout ---
+import { rapport as kwaliteitRapport } from '../public/kamperen/kwaliteit.js'
+
+test('omweg: 2,5× hemelsbreed is een fout, tenzij de kortste looproute ook zo lang is', () => {
+  const van = [52, 5]
+  const naar = [52, 5 + 4 / 68.5] // 4 km oost
+  const lijn = [van, [52.05, 5.02], [52.05, 5.04], naar]
+  const route = { coords: lijn, km: 10, stukken: [] }
+  const zonder = kwaliteitRapport(route, { van, naar })
+  assert.ok(zonder.fouten.some((f) => f.code === 'omweg'))
+  const metKort = kwaliteitRapport(route, { van, naar, kortKm: 9.5 }) // over het water kan niet: kortste is 9,5 km
+  assert.ok(!metKort.fouten.some((f) => f.code === 'omweg'))
+  assert.ok(metKort.omwegVermijdbaar < 1.4, `vermijdbaar ${metKort.omwegVermijdbaar}`)
+  const nodeloos = kwaliteitRapport(route, { van, naar, kortKm: 5 }) // de kortste is gewoon 5 km
+  assert.ok(nodeloos.fouten.some((f) => f.code === 'omweg'))
+})

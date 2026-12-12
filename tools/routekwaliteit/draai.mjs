@@ -122,7 +122,18 @@ export async function draaiGeval(g, { routeer, ringen, ref = null }) {
   }
   route.natuur = await natuurLangs(route.coords, natuurTegel, MEET)
   const rondje = g.soort === 'rondje'
-  const r = Q.rapport(route, { van: g.start.coords, naar: rondje ? g.start.coords : g.eind.coords, doelKm: rondje ? null : g.doelKm, rondje })
+  const opt = { van: g.start.coords, naar: rondje ? g.start.coords : g.eind.coords, doelKm: rondje ? null : g.doelKm, rondje }
+  let r = Q.rapport(route, opt)
+  // ronde 12: een grote boog (vanaf de waarschuwing) kan nodig zijn (water, een haven): dan ook de kortste looproute
+  // rekenen; de boog telt vanaf die route (kwaliteit.js kortKm). KORT=uit meet zoals daarvoor.
+  let kortKm = null
+  if (!rondje && r.omwegFactor > 1.6 && process.env.KORT !== 'uit') {
+    try {
+      const kort = await routeer(punten, { variant: 'kort' })
+      kortKm = kort && kort.km > 0 ? kort.km : null
+      if (kortKm) r = Q.rapport(route, { ...opt, kortKm })
+    } catch (fout) { /* zonder kortste route: meten zoals daarvoor */ }
+  }
   const s = gidsscore(r, { doelKm: rondje ? null : g.doelKm, rondjeKm: rondje ? g.km : null, rondje, vrijeLengte: !!g.vrijeLengte })
   // REF=1: een geval zonder bewaarde referentie (de verkenner) krijgt er ter plekke een (5–25 s extra)
   if (!ref && process.env.REF === '1') {
@@ -144,7 +155,7 @@ export async function draaiGeval(g, { routeer, ringen, ref = null }) {
     natuurGat: r.natuur == null ? null : ref ? (ref.natuur == null ? 0 : +(ref.natuur - r.natuur).toFixed(3)) : aanbod == null ? null : +(aanbod - r.natuur).toFixed(3),
     gatBron: ref ? 'referentie' : 'aanbod',
     park: r.park, bebouwd: r.bebouwd, verhard: r.verhard, straten: r.straten, drukKm: r.drukKm,
-    omweg: r.omwegFactor, uitstulpingM: r.uitstulpingen.reduce((a, u) => Math.max(a, u.lengteM), 0), raakpunten: Q.raakpunten(route.coords),
+    omweg: r.omwegFactor, omwegVermijdbaar: r.omwegVermijdbaar, kortKm: kortKm == null ? null : +kortKm.toFixed(2), uitstulpingM: r.uitstulpingen.reduce((a, u) => Math.max(a, u.lengteM), 0), raakpunten: Q.raakpunten(route.coords),
     inGebied: deelInGebied(route.coords, ringen),
     natuurCompleet: route.natuur ? route.natuur.compleet : false,
     oordeel: r.oordeel, fouten: r.fouten.map((f) => f.tekst), waarschuwingen: r.waarschuwingen.map((f) => f.tekst),

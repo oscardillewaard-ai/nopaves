@@ -204,11 +204,14 @@ function voegToe(lijst, van, tot) {
 const pct = (x) => `${Math.round(x * 100)}%`
 const kmT = (m) => `${(m / 1000).toFixed(1).replace('.', ',')} km`
 
+// een gewone kortste looproute is ~1,3× hemelsbreed (zie omwegfactor bovenin)
+const KORT_NORMAAL = 1.3
+
 /**
  * Het rapport van één route.
  * @param {object} route zie boven
  * @param {object} o { van, naar ([lat, lon]), via (tussenpunten), doelKm (km per dag of null), groen (groene omweg, bool),
- *   omweg (gevraagde extra lengte, 0,5 = +50%), rondje (bool) }
+ *   omweg (gevraagde extra lengte, 0,5 = +50%), rondje (bool), kortKm (lengte van de kortste looproute, als bekend) }
  * @returns {{ km, hemelsbreedKm, omwegFactor, uitstulpingen, uitstulpingM, dubbelM, verhard, straten, drukKm,
  *   zonderToegangM, boveDoel, fouten: [{code, tekst}], waarschuwingen: [{code, tekst}], oordeel }}
  */
@@ -233,11 +236,16 @@ export function rapport(route, o = {}) {
   else if (!o.rondje && lijst.length) waarsch.push({ code: 'uitstulping', tekst: `Kort stukje heen en weer (${grootste} m)` })
   if (o.rondje && grootste > g.uitstulpingFoutM * 2) waarsch.push({ code: 'uitstulping', tekst: `Rondje loopt ${grootste} m heen en weer over hetzelfde pad` })
   let omwegFactor = null
+  let omwegVermijdbaar = null
   if (!o.rondje && hemelsbreedKm > 1) {
     omwegFactor = (ond.veer ? loopKm + ond.veer / 1000 : km) / hemelsbreedKm
+    // is de kortste looproute zelf al een grote boog (water, een haven, een snelweg zonder oversteek), dan is dat
+    // geen fout van deze route: de boog telt dan vanaf de kortste route, met de gewone marge (ronde 12)
+    if (o.kortKm > 0) omwegVermijdbaar = (ond.veer ? loopKm + ond.veer / 1000 : km) / Math.max(hemelsbreedKm, o.kortKm / KORT_NORMAAL)
+    const f = omwegVermijdbaar ?? omwegFactor
     const extra = o.groen ? (1 + (o.omweg ?? 0.5)) * g.omwegGroen / g.omwegWaarschuwing : 1
-    if (omwegFactor > g.omwegFout * extra) fouten.push({ code: 'omweg', tekst: `Route is ${omwegFactor.toFixed(1).replace('.', ',')}× de afstand hemelsbreed` })
-    else if (omwegFactor > g.omwegWaarschuwing * extra) waarsch.push({ code: 'omweg', tekst: `Route maakt een boog: ${omwegFactor.toFixed(1).replace('.', ',')}× de afstand hemelsbreed` })
+    if (f > g.omwegFout * extra) fouten.push({ code: 'omweg', tekst: `Route is ${omwegFactor.toFixed(1).replace('.', ',')}× de afstand hemelsbreed` })
+    else if (f > g.omwegWaarschuwing * extra) waarsch.push({ code: 'omweg', tekst: `Route maakt een boog: ${omwegFactor.toFixed(1).replace('.', ',')}× de afstand hemelsbreed` })
   }
   let boveDoel = null
   if (o.doelKm > 0) {
@@ -261,6 +269,7 @@ export function rapport(route, o = {}) {
     loopKm: +loopKm.toFixed(2),
     hemelsbreedKm: hemelsbreedKm == null ? null : +hemelsbreedKm.toFixed(2),
     omwegFactor: omwegFactor == null ? null : +omwegFactor.toFixed(2),
+    omwegVermijdbaar: omwegVermijdbaar == null ? null : +omwegVermijdbaar.toFixed(2),
     uitstulpingen: lijst,
     uitstulpingM: uitM,
     dubbelM,
