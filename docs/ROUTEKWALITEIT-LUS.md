@@ -460,3 +460,24 @@ in de router.
 
 Ook nieuw: `stapel.mjs --voor <meting> --na <meting>` maakt voor/na-paren voor de keurpagina (keurstapel 2 toetst
 ronde 4).
+
+### Ronde 6: geen veilige verbetering (onderzoek)
+
+Vier pogingen, alle vier teruggedraaid. Wat ze leerden:
+
+1. **Rondjes: natuur zwaarder** (kosten 0,7 in plaats van 0,85, of kiezen 1,0 in plaats van 0,5): oefen 71,1 naar
+   70,8 en 71,1. Geen winst.
+2. **Rondjes: meer kandidaten om uit te kiezen** (10 of 16 in plaats van 5): 71,1 naar 71,0 en 70,9. Hoe meer keus,
+   hoe slechter, omdat de keuzemaat van de app (onverhard, smalle paadjes, natuur, bebouwing) niet dezelfde is als de
+   gidsscore. Dat is bewust: smalle paadjes zijn voor trailrunners de kern van de app en staan niet in de gids. Niet
+   "rechttrekken" naar de meetlat.
+3. **Nachtkeuze: drempel voor verhard boven 20%** (zoals bebouwing al een drempel had): Brabant werd slechter (dag 3
+   22% verhard en 11% bebouwd). Ook met een grens op de omweg naar de natuur (`natuurlijker` mag geen gidsgrens
+   breken die de directe route haalt) blijft dag 3 op 23% zodra A naar B anders weegt.
+4. **Waarom de slechtste routes zo laag scoren**: in de verkenner hebben de 15 slechtste routes een natuuraanbod van
+   0 tot 5% (stations in steden, polders, Weerribben rond het water). Daar valt met de router weinig te winnen; de
+   score zegt daar vooral iets over de plek.
+
+Ook gemeten: de 5 oefen-etappes die via BRouter gaan, liggen allemaal bij de grens. Met de Nopave-router geforceerd
+lukken ze alle vijf (geen fout), maar 3 van de 5 scoren lager (BRouter loopt door Duitsland of België). Echt
+onafhankelijk worden daar vraagt een graaf met een grensstrook, niet een andere weging.
